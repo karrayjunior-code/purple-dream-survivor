@@ -4,7 +4,7 @@
 // ---------- Subida de nivel ----------
 function addXP(v) {
   P.xp += v;
-  while (P.xp >= P.next) { P.xp -= P.next; P.lvl++; P.next = Math.floor((BAL.xp[0] + P.lvl * BAL.xp[1] + P.lvl * P.lvl * BAL.xp[2]) * BAL.xpMul); pendingLv++; }
+  while (P.xp >= P.next) { P.xp -= P.next; P.lvl++; P.next = xpNeed(P.lvl); pendingLv++; }
   if (pendingLv > 0 && state === 'play') openLevelUp();
 }
 let curOpts = [];

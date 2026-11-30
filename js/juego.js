@@ -38,7 +38,7 @@ function reset() {
   for (const k of ['eyes', 'beams', 'choir']) { W[k].forEach(m => scene.remove(m)); W[k].length = 0; } for (const k of ['faro', 'bigClock']) if (W[k]) { scene.remove(W[k]); W[k] = null; }
   resetExtras();   // élites, cofres, altar y setas curativas (cofres.js)
   if (W.lantern) W.lantern.visible = false; if (W.bell) W.bell.visible = false;
-  P = { pos: new THREE.Vector3(), hp: BAL.playerHp, maxHp: BAL.playerHp, lvl: 1, xp: 0, next: Math.floor((BAL.xp[0] + BAL.xp[1] + BAL.xp[2]) * BAL.xpMul), inv: 0, kills: 0, powers: { eye: 1 }, passives: {}, mods: [], dmgBy: {}, hurtBy: {}, bosses: 0,
+  P = { pos: new THREE.Vector3(), hp: BAL.playerHp, maxHp: BAL.playerHp, lvl: 1, xp: 0, next: xpNeed(1), inv: 0, kills: 0, powers: { eye: 1 }, passives: {}, mods: [], dmgBy: {}, hurtBy: {}, bosses: 0,
     evo: {}, fused: {}, fuseSrc: {}, chests: 0, elites: 0, evoAt: [], fuseAt: [] };
   time = 0; spawnT = 0.5; nextBoss = BAL.bossAt; boss = null; bossCount = 0; waveIdx = 1; pendingLv = 0;
   Object.assign(W, W0);

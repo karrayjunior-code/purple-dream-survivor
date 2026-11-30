@@ -116,7 +116,7 @@ const DB = {
   slots: { powers: 6, relics: 6 },
   // Números de equilibrio ajustados con el simulador (?sim). En simulación se pueden variar con ?bal={"playerHp":150,...}
   // hoodGap: separación mínima entre disparos de encapuchados de toda la horda (0 = sin límite)
-  balance: { playerHp: 115, invuln: 0.85, xpMul: 1, xp: [5, 9, 0.09], bossHp: 930, bossAt: 150, bossDmg: 8, bossBolt: 4,
+  balance: { playerHp: 115, invuln: 0.85, xpMul: 1, xp: [3, 19.2, 0.56], bossHp: 930, bossAt: 150, bossDmg: 8, bossBolt: 4,
     hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
     // Setas curativas: cada 30-45 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
     heal: { every: [30, 45], max: 3, pct: 0.2, grow: 2 },
@@ -128,6 +128,8 @@ const DB = {
 };
 try { const m = location.search.match(/[?&]bal=([^&]+)/); if (m) Object.assign(DB.balance, JSON.parse(decodeURIComponent(m[1]))); } catch (e) { console.warn('bal', e); }
 const BAL = DB.balance;
+// Exp para pasar del nivel l al l+1: 3 + 19,2·l + 0,56·l², con los 4 primeros niveles más baratos (52%, 64%, 76%, 88%)
+const xpNeed = l => Math.floor((BAL.xp[0] + l * BAL.xp[1] + l * l * BAL.xp[2]) * Math.min(1, 0.4 + 0.12 * l) * BAL.xpMul);
 for (const k in DB.powers) { const d = DB.powers[k]; d.max = Object.values(d.st)[0].length; d.relic = DB.evolutions[k].relic; }
 // Qué gana un poder al pasar al nivel 'lv' (se escribe solo a partir de las tablas 'st')
 function upText(k, lv) {
