@@ -122,6 +122,7 @@ Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90)
 
 ## Forma de trabajar
 - El dueño prueba desde el **móvil** usando el enlace de GitHub Pages: después de cada cambio, haz commit y push a `main` para que se publique.
+- Al terminar cada respuesta con cambios subidos, pon siempre el enlace para jugar: https://karrayjunior-code.github.io/purple-dream-survivor/
 - Una o dos mejoras por vez; antes de subir, comprueba que el juego arranca sin errores.
 - Mantén el juego ligero (rendimiento en móviles) y sin recursos externos que no estén en el repo.
 - Código dividido en `js/` (scripts clásicos, sin build). Para un archivo nuevo, añádelo a `index.html` en el orden correcto y apúntalo en la lista de arriba.
