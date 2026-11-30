@@ -167,7 +167,8 @@ function onLevel() {
   if (!hasGift('lucidDream')) return;
   const R = 15; groundRing(P.pos.x, P.pos.z, 0x3ef0ff, 0.95, 1, R, 0.6); groundRing(P.pos.x, P.pos.z, 0xe2c4ff, 0.7, 0.5, R * 0.8, 0.8);
   burst(P.pos.x, 1, P.pos.z, 40, 0x3ef0ff, 10, 3, 0.6);
-  for (const e of enemiesNear(P.pos.x, P.pos.z, R)) if (!e.big) hurt(e, e.hp + 1, null);
+  // quita la mitad de la vida máxima a los enemigos normales y los empuja (no afecta a élites ni jefes)
+  for (const e of enemiesNear(P.pos.x, P.pos.z, R)) if (!e.big) { hurt(e, e.maxHp * 0.5, null); const p = e.g.position, dx = p.x - P.pos.x, dz = p.z - P.pos.z, l = Math.hypot(dx, dz) || 1; p.x += dx / l * 2; p.z += dz / l * 2; }
 }
 function onOrb() {
   P.orbN++; if (!hasGift('stormEye') || P.orbN % 50) return;

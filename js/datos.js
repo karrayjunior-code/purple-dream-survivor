@@ -113,7 +113,7 @@ const DB = {
     thirdEye:     { ic: 'thirdeye',    name: 'Tercer Ojo',         desc: '+1 opción en cada subida de nivel.', rarity: 'epico' },
     dreamTwin:    { ic: 'twin',        name: 'Gemelo Onírico',     desc: 'Un clon tuyo lanza tus poderes al 40% de daño.', rarity: 'legendario', mods: { dmg: 0.4 } },
     fullMoon:     { ic: 'fullmoon',    name: 'Luna Llena',         desc: '+1 proyectil a todos los poderes.', rarity: 'legendario', mods: { proj: 1 } },
-    lucidDream:   { ic: 'lucid',       name: 'Sueño Lúcido',       desc: 'Al subir de nivel, una onda limpia la pantalla.', rarity: 'epico' },
+    lucidDream:   { ic: 'lucid',       name: 'Sueño Lúcido',       desc: 'Al subir de nivel, una onda quita media vida a los enemigos cercanos y los empuja.', rarity: 'epico' },
     doubleSoul:   { ic: 'soul',        name: 'Alma Doble',         desc: 'Resucitas una vez con la mitad de la vida.', rarity: 'epico' },
     gluttony:     { ic: 'glutton',     name: 'Gula de Cristal',    desc: 'Las bolitas dan +50% de exp, pero las setas curativas curan la mitad.', rarity: 'raro' },
     mistBody:     { ic: 'mist',        name: 'Cuerpo de Niebla',   desc: '15% de probabilidad de esquivar golpes.', rarity: 'raro', mods: { dodge: 0.15 } },
@@ -128,20 +128,20 @@ const DB = {
   // Curvas de dificultad (t en minutos). Ver "Equilibrio" en docs/DISENO.md
   curve: {
     hp: t => (1 + 0.12 * Math.min(t, 15) + 0.012 * Math.min(t, 15) ** 2) * Math.pow(1.15, Math.max(0, t - 15)),
-    dmg: t => 1 + 0.06 * t,
+    dmg: t => 1 + 0.12 * t,
     speed: t => 1 + Math.min(0.3, 0.02 * t),
     cap: t => t < 5 ? 30 + 24 * t : t < 10 ? 150 + 30 * (t - 5) : Math.min(400, 300 + 20 * (t - 10)),
   },
   slots: { powers: 6, relics: 6 },
   // Números de equilibrio ajustados con el simulador (?sim). En simulación se pueden variar con ?bal={"playerHp":150,...}
   // hoodGap: separación mínima entre disparos de encapuchados de toda la horda (0 = sin límite)
-  balance: { playerHp: 130, invuln: 0.85, xpMul: 0.7, xp: [3, 19.2, 0.56],
+  balance: { playerHp: 120, invuln: 0.85, xpMul: 0.7, xp: [3, 19.2, 0.56],
     // Jefes del escenario 1 (Fase 4): minuto (s), vida, daño por contacto y daño de sus ataques con aviso. Vida = tiempo
     // objetivo (jefe 1: 45-60 s, jefe 2: 60-90 s, final: 90-120 s) × DPS medido con el simulador en ese minuto
     bosses: [
       { type: 'helioth',   at: 300, hp: 2000,  dmg: 8,  bolt: 4 },
       { type: 'gnomeking', at: 600, hp: 10000, dmg: 10, slam: 14, fan: 6 },
-      { type: 'giant',     at: 900, hp: 32000, dmg: 12, slam: 20, bolt: 12, beam: 16 } ],
+      { type: 'giant',     at: 900, hp: 50000, dmg: 12, slam: 20, bolt: 12, beam: 16 } ],
     hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
     // Setas curativas: cada 30-45 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
     heal: { every: [30, 45], max: 3, pct: 0.2, grow: 2 },
