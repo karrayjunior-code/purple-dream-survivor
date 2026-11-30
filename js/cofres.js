@@ -122,7 +122,7 @@ function openChest() {
   showReveal('Cofre del sueño', 'chest', 'chestopen', rows, rows.some(r => r.evo));
 }
 
-// ---------- Altar de fusión (aparece al derrotar a Helioth) ----------
+// ---------- Altar de fusión (aparece al derrotar a Helioth o en el minuto 6; te sigue si te alejas) ----------
 function altarMesh() {
   const g = new THREE.Group(), stone = mat(0x3a2a6a, 0x0a0420), vein = new THREE.MeshBasicMaterial({ color: 0x1e5bff });
   part(G.cyl, stone, 1.6, 0.35, 1.6, 0, 0.17, 0, g); part(G.cyl, stone, 1.2, 0.3, 1.2, 0, 0.5, 0, g); part(G.cyl, vein, 1.22, 0.04, 1.22, 0, 0.5, 0, g);
@@ -141,7 +141,13 @@ function readyFusion() {
   return null;
 }
 function updateAltar(dt) {
-  if (!altar) return; const u = altar.mesh.userData, ready = readyFusion(); altar.cd -= dt; altar.ready = ready;
+  if (!altar && time >= 360) spawnAltar();   // si Helioth sigue vivo al minuto 6, el altar sale igualmente
+  if (!altar) return;
+  // nunca se queda atrás: si te alejas más de 40, reaparece a unos 16 de ti (fuera de pantalla) y lo avisa el indicador
+  if (Math.hypot(P.pos.x - altar.x, P.pos.z - altar.z) > 40 && state === 'play') {
+    const a = rand(0, TAU), q = { x: P.pos.x + Math.cos(a) * 16, z: P.pos.z + Math.sin(a) * 16 }; pushOut(q, 2);
+    altar.x = q.x; altar.z = q.z; altar.mesh.position.set(q.x, 0, q.z); altar.inside = false;
+  } const u = altar.mesh.userData, ready = readyFusion(); altar.cd -= dt; altar.ready = ready;
   u.sp.rotation.z += dt * (ready ? 3 : 0.6); u.glow.material.opacity = ready ? 0.7 + Math.sin(time * 6) * 0.25 : 0.35; u.pil.material.opacity = ready ? 0.3 : 0.1;
   if (ready && Math.random() < 0.5) emit(altar.x + rand(-1, 1), 0.8, altar.z + rand(-1, 1), 0, rand(1, 3), 0, pick([0xb04aff, 0x3ef0ff, 0xffb300]), 0.8);
   // al pisarlo (y solo al entrar, no mientras sigues encima) se abre el menú de fusiones
@@ -246,7 +252,7 @@ function updateMarks() {
   if (state === 'play' || state === 'pause') {
     for (const c of chests) list.push([c.x, c.z, 'chest', 'gold']);
     for (const h of healShrooms) if (h.t > BAL.heal.grow * 0.6) list.push([h.x, h.z, 'healshroom', 'acid']);
-    if (altar && altar.ready) list.push([altar.x, altar.z, 'altar', 'violet']);
+    if (altar) list.push([altar.x, altar.z, 'altar', altar.ready ? 'violet' : 'violet dim']);   // siempre marcado; apagado si aún no hay fusión
     if (boss && !boss.dead) list.push([boss.g.position.x, boss.g.position.z, BOSS_INFO[boss.type].ic, 'fire']);
   }
   const W0 = innerWidth, H0 = innerHeight, mx = 30, top = 92, bot = 70;
@@ -257,7 +263,8 @@ function updateMarks() {
     if (_mv.z <= 1 && px > mx && px < W0 - mx && py > top && py < H0 - bot) continue;   // se ve en pantalla
     const cx = W0 / 2, cy = (top + H0 - bot) / 2, dx = px - cx, dy = py - cy, k = Math.min((W0 / 2 - mx) / Math.abs(dx || 1e-3), ((H0 - top - bot) / 2) / Math.abs(dy || 1e-3));
     let el = markPool[n]; if (!el) { el = document.createElement('div'); el.className = 'mark'; el.innerHTML = '<i></i><b></b>'; $('marks').appendChild(el); markPool.push(el); }
-    if (el.dataset.ic !== ic) { el.dataset.ic = ic; el.querySelector('b').innerHTML = icon(ic); el.className = 'mark ' + cls; }
+    if (el.dataset.ic !== ic) { el.dataset.ic = ic; el.querySelector('b').innerHTML = icon(ic); }
+    if (el.dataset.cls !== cls) { el.dataset.cls = cls; el.className = 'mark ' + cls; }
     el.style.display = 'block'; el.style.transform = `translate(${cx + dx * k}px,${cy + dy * k}px)`; el.querySelector('i').style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
     n++;
   }
