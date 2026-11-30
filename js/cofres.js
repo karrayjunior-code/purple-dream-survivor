@@ -34,7 +34,8 @@ function spawnElite() {
 }
 function eliteDie(e) {
   P.elites++; const p = e.g.position; dropGem(p.x + 0.8, p.z, 25); dropGem(p.x - 0.8, p.z, 25);
-  dropChest(p.x, p.z + 1); burst(p.x, 1, p.z, 40, 0xff2a4a, 6, 4, 0.7); burst(p.x, 1, p.z, 20, 0xffb300, 4, 5, 0.6);
+  dropChest(p.x, p.z + 1); { const q = { x: p.x + 1.5, z: p.z - 1 }; pushOut(q, 1); addHealShroom(q.x, q.z, 0); }   // los élites también dejan una seta curativa
+  burst(p.x, 1, p.z, 40, 0xff2a4a, 6, 4, 0.7); burst(p.x, 1, p.z, 20, 0xffb300, 4, 5, 0.6);
 }
 function updateElites(dt) {
   const E = BAL.elite;
@@ -179,7 +180,7 @@ $('revealBtn').onclick = closeReveal;
 addEventListener('keydown', e => { if (state === 'chest' && (e.key === 'Enter' || e.key === ' ')) closeReveal(); });
 
 // ---------- Setas curativas ----------
-// Cada 40-60 s (÷ (1 + suerte)) crece una seta cerca del jugador, fuera de la pantalla o en el borde; como mucho 3.
+// Cada 30-45 s (÷ (1 + suerte)) crece una seta cerca del jugador, fuera de la pantalla o en el borde; como mucho 3.
 // Crece en 2 s con un brillo verde ácido que se ve de lejos; al pasar por encima te la comes y cura el 20% de la vida máxima.
 const HEAL_M = { cap: mat(0x8cff1a, 0x3a9a00), stem: mat(0xe2c4ff, 0x2a1450), spot: new THREE.MeshBasicMaterial({ color: 0xfff6e8 }) };
 function healShroomMesh() {
@@ -197,13 +198,11 @@ function edgePoint(min, max) {
   while (d < max && _frus.containsPoint(_v.set(P.pos.x + cx * d, 0.5, P.pos.z + cz * d))) d += 1;
   const q = { x: P.pos.x + cx * d, z: P.pos.z + cz * d }; pushOut(q, 1); return q;
 }
+function addHealShroom(x, z, t) { const m = healShroomMesh(); m.position.set(x, 0, z); scene.add(m); healShrooms.push({ mesh: m, x, z, t }); }
 function updateHealShrooms(dt) {
   if ((healT -= dt) <= 0) {
     healT = rand(BAL.heal.every[0], BAL.heal.every[1]) / (1 + luck());
-    if (healShrooms.length < BAL.heal.max) {
-      const q = edgePoint(10, 22), m = healShroomMesh(); m.position.set(q.x, 0, q.z); scene.add(m);
-      healShrooms.push({ mesh: m, x: q.x, z: q.z, t: 0 });
-    }
+    if (healShrooms.length < BAL.heal.max) { const q = edgePoint(10, 22); addHealShroom(q.x, q.z, 0); }
   }
   for (let i = healShrooms.length - 1; i >= 0; i--) {
     const h = healShrooms[i], u = h.mesh.userData; h.t += dt;

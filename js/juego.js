@@ -85,7 +85,7 @@ function kill(e, src) {
   burst(p.x, 0.8, p.z, e.def.boss ? 60 : 5, e.def.boss ? 0xffb300 : 0xb04aff, e.def.boss ? 9 : 2.5, 3, 0.5);
   if (e.def.boss) {
     dropGem(p.x, p.z, 100); for (let i = 0; i < 4; i++) dropGem(p.x + rand(-3, 3), p.z + rand(-3, 3), 25);   // ~3 niveles de golpe
-    dropChest(p.x + 2, p.z); if (!altar) spawnAltar();   // cofre normal (cofre de jefe en la Fase 4) y altar de fusión
+    dropChest(p.x + 2, p.z); addHealShroom(p.x - 2, p.z, 0); if (!altar) spawnAltar();   // cofre normal (cofre de jefe en la Fase 4) y altar de fusión
     if (SIM) SIM.cur.bossKill.push(time - (e.firstHit !== undefined ? e.firstHit : e.spawnT));   // tiempo de combate: desde el primer golpe
     boss = null; bossCount++; P.bosses++; nextBoss = time + 180; bossLight.intensity = 0; $('bosswrap').style.display = 'none';
     banner('¡Has derrotado a Helioth! Sigue sobreviviendo…', 3, 'star'); SND.play('bossDie'); SND.music('calm');
@@ -149,10 +149,14 @@ function styleOrb(gm) {
 }
 function dropGem(x, z, v) {
   { const q = { x, z }; pushOut(q, 0.3); x = q.x; z = q.z; }
-  if (gems.length >= 300) {   // fusiona con la más lejana (que no esté ya volando hacia el jugador)
-    let far = null, fd = -1;
-    for (const gm of gems) { if (gm.pull) continue; const d = (gm.mesh.position.x - P.pos.x) ** 2 + (gm.mesh.position.z - P.pos.z) ** 2; if (d > fd) { fd = d; far = gm; } }
-    if (far) { far.val += v; styleOrb(far); return; }
+  if (gems.length >= 300) {   // tope de 300: la exp nunca se pierde ni se va lejos del sitio donde muere el enemigo
+    let near = null, nd = 16, far = null, fd = -1;
+    for (const gm of gems) {
+      if (gm.pull) continue; const p = gm.mesh.position, dn = (p.x - x) ** 2 + (p.z - z) ** 2, dp = (p.x - P.pos.x) ** 2 + (p.z - P.pos.z) ** 2;
+      if (dn < nd) { nd = dn; near = gm; } if (dp > fd) { fd = dp; far = gm; }
+    }
+    if (near) { near.val += v; styleOrb(near); return; }                                          // se suma a una bolita cercana (a menos de 4)
+    if (far) { far.val += v; far.mesh.position.set(x, 0.5, z); styleOrb(far); return; }          // o la más lejana del jugador viene aquí con todo su valor
   }
   const m = new THREE.Mesh(ORB_GEO, ORB_MAT[0]); m.add(new THREE.Mesh(ORB_CORE_GEO, ORB_CORE)); m.position.set(x, 0.5, z); scene.add(m);
   const gm = { mesh: m, val: v, pull: false, tier: -1 }; styleOrb(gm); gems.push(gm);

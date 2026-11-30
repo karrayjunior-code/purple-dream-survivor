@@ -116,10 +116,10 @@ const DB = {
   slots: { powers: 6, relics: 6 },
   // Números de equilibrio ajustados con el simulador (?sim). En simulación se pueden variar con ?bal={"playerHp":150,...}
   // hoodGap: separación mínima entre disparos de encapuchados de toda la horda (0 = sin límite)
-  balance: { playerHp: 115, invuln: 0.85, xpMul: 1, xp: [10, 11, 0.08], bossHp: 930, bossAt: 150, bossDmg: 8, bossBolt: 4,
+  balance: { playerHp: 115, invuln: 0.85, xpMul: 1, xp: [5, 9, 0.09], bossHp: 930, bossAt: 150, bossDmg: 8, bossBolt: 4,
     hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
-    // Setas curativas: cada 40-60 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
-    heal: { every: [40, 60], max: 3, pct: 0.2, grow: 2 },
+    // Setas curativas: cada 30-45 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
+    heal: { every: [30, 45], max: 3, pct: 0.2, grow: 2 },
     // Élites: minutos del diseño (en s); nunca mientras hay un jefe (el de las 2:30 espera a que muera Helioth).
     // hp ×40 sobre un enemigo normal de ese minuto; golpe en área con aviso cada 'every' s
     elite: { at: [150, 240, 390, 480, 690, 780], hp: 40, sc: 1.8, r: 1.6, dmg: 2, speed: 1, every: 4, warn: 0.9, slam: 12, slamR: 3.6 },

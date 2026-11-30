@@ -248,7 +248,7 @@ Cada escenario: música propia, paleta dentro de la Guía visual y unos 5 tipos 
 
 No hay pociones: ni los enemigos ni los jefes sueltan curación.
 
-- Cada 40-60 s (dividido entre 1 + suerte) crece una seta del suelo cerca del jugador, fuera de la pantalla o en el borde. Como mucho 3 a la vez.
+- Cada 30-45 s (dividido entre 1 + suerte) crece una seta del suelo cerca del jugador, fuera de la pantalla o en el borde. Como mucho 3 a la vez. Además, cada élite y cada Helioth dejan una al morir.
 - Crece en unos 2 s con un pequeño rebote, tierra y esporas, y tiene un brillo verde ácido y un haz de luz que se ven de lejos. Si queda fuera de la pantalla, un indicador en el borde la señala.
 - Al pasar por encima te la comes: cura el 20% de la vida máxima, con partículas y sonido.
 - El Don **Gula de Cristal** las deja en la mitad y al **Hijo del Sol** no le curan (en el código, `healK()` en `js/cofres.js`; se activará en las Fases 4 y 5).
@@ -263,7 +263,7 @@ No hay pociones: ni los enemigos ni los jefes sueltan curación.
 | Grande | 25 | Oro |
 | De jefe | 100 | Rojo con aura |
 
-- Vuelan hacia ti con estela y "pop" que sube de tono en racha. Con más de 300 en el suelo, las lejanas se fusionan.
+- Vuelan hacia ti con estela y "pop" que sube de tono en racha. Con más de 300 en el suelo, la nueva se suma a una cercana al sitio donde muere el enemigo (o la más lejana del jugador se mueve allí): la exp nunca se pierde lejos.
 - Golpe: parpadeo blanco, pequeño retroceso y número de daño (críticos en oro).
 - Muerte: se disuelve en partículas de su color, sin gore.
 - Jefe: 2 s de presentación con su nombre, pausa de impacto y cámara lenta al morir.
@@ -318,7 +318,7 @@ Fórmulas: vida = 1 + 0,12·t + 0,012·t²; daño = 1 + 0,06·t; velocidad +2% p
 | Botas de niebla | +6% velocidad | +30% |
 | Imán de cristales | +20% radio de recogida | +100% |
 | Vela negra | +8% duración | +40% |
-| Trébol podrido | +8% suerte (setas curativas cada (40-60 s) / (1 + suerte); más cofres de 3 y 5; bolitas dobles con probabilidad suerte / 2) | 40% |
+| Trébol podrido | +8% suerte (setas curativas cada (30-45 s) / (1 + suerte); más cofres de 3 y 5; bolitas dobles con probabilidad suerte / 2) | 40% |
 | Pluma de cuervo | +10% velocidad de proyectil | +50% |
 | Espejo gemelo | +1 proyectil (solo 2 niveles) | +2 |
 
