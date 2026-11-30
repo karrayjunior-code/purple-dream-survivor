@@ -17,6 +17,7 @@
 
 // ---------- Bucle principal ----------
 function update(dt) {
+  dt *= introStep(dt);   // presentación de un jefe: 2 s a cámara lenta
   time += dt;
   while (waveIdx < WAVES.length && time >= WAVES[waveIdx].t) { banner(WAVES[waveIdx].msg, 2.5, WAVES[waveIdx].ic); waveIdx++; }
 
@@ -46,7 +47,7 @@ function update(dt) {
     for (let i = 0; i < n && enemies.length < cap; i++) spawnEnemy(chooseType(), cx + rand(-spr, spr), cz + rand(-spr, spr));
     spawnT = Math.max(0.45, 1.6 - time * 0.005);
   }
-  if (!boss && time >= nextBoss) spawnBoss();
+  updateBossSchedule(dt); updateWarns(dt);   // jefes de los minutos 5, 10 y 15 y avisos de sus ataques (jefes-ataques.js)
   updateExtras(dt);   // élites, cofres, altar y setas curativas (cofres.js)
 
   // Enemigos
@@ -57,9 +58,9 @@ function update(dt) {
     e.slow -= dt; e.moonCd -= dt; e.stun -= dt; e.tslow -= dt;
     // aturdido (Campana) = quieto, salvo jefes; Reloj roto frena más que el ajedrez
     e.fear -= dt; e.hold -= dt; e.rootCd -= dt;
-    const s = (e.stun > 0 && !e.big) || e.hold > 0 ? 0 : e.speed * (e.tslow > 0 ? e.tslowK : e.slow > 0 ? 0.55 : 1) * (e.fear > 0 && !e.big ? -0.8 : 1);   // miedo (Coro de Réquiem): huyen
+    const s = (e.stun > 0 && !e.big) || e.hold > 0 ? 0 : e.speed * (e.speedK || 1) * (e.tslow > 0 ? e.tslowK : e.slow > 0 ? 0.55 : 1) * (e.fear > 0 && !e.big ? -0.8 : 1);   // miedo (Coro de Réquiem): huyen
     let vx = dx / d * s * dt, vz = dz / d * s * dt;
-    if (!e.def.boss) {   // obstáculos: si el paso choca, rodea el obstáculo por un lado fijo (no se queda atascado de frente)
+    if (!e.def.fly) {   // obstáculos: si el paso choca, rodea el obstáculo por un lado fijo (no se queda atascado de frente)
       e.sideT -= dt;
       const ob = solidAt(g.position.x + vx, g.position.z + vz, e.r * 0.8);
       if (ob) {
@@ -69,23 +70,12 @@ function update(dt) {
       }
     }
     g.position.x += vx; g.position.z += vz;
-    if (!e.def.boss) pushOut(g.position, e.r * 0.8);
+    if (!e.def.fly) pushOut(g.position, e.r * 0.8);
     if (!e.def.boss && e.hold <= 0) g.rotation.y = Math.atan2(dx, dz) + (e.fear > 0 && !e.big ? Math.PI : 0);
-    if (e.def.boss) {
-      g.userData.float.position.y = g.userData.fy + Math.sin(time * 3 + e.ph) * 0.25;
-      animBoss(g, e, dt);
-
-    } else e.hitA -= dt;
-    if (e.hitT > 0) { e.hitT -= dt; g.scale.setScalar(e.sc * (1 + e.hitT * 2)); } else g.scale.setScalar(e.sc);
-    if (d < e.r + 0.5 && P.inv <= 0) damagePlayer(e.dmg, e.type);
+    if (e.def.boss) updateBoss(e, dt); else e.hitA -= dt;
+    if (e.hitT > 0) { e.hitT -= dt; g.scale.setScalar(e.sc * (1 + e.hitT * (e.def.boss ? 0.5 : 2))); } else g.scale.setScalar(e.sc);
+    if (d < e.r + 0.5 && P.inv <= 0 && !e.air && introT <= 0) damagePlayer(e.dmg, e.type);
     if (e.def.shoots) { e.shootT -= dt; if (e.shootT <= 0 && d < BAL.hoodRange && time - hoodLast >= BAL.hoodGap) { hoodLast = time; enemyBolt(g.position.x, g.position.z, dx / d, dz / d, BAL.hoodSpeed, BAL.hoodBolt * DB.curve.dmg(time / 60)); e.shootT = rand(BAL.hoodEvery[0], BAL.hoodEvery[1]); } }
-    if (e.def.boss) {
-      g.userData.rays.rotation.z += dt * 0.25;
-      bossLight.position.set(g.position.x, 4, g.position.z);
-      e.shootT -= dt;
-      if (e.shootT <= 0) { e.shootT = 3; const off = rand(0, TAU); for (let i = 0; i < 14; i++) { const a = off + i / 14 * TAU; enemyBolt(g.position.x, g.position.z, Math.cos(a), Math.sin(a), 6, BAL.bossBolt, 2, 'boss-disparo'); } }
-      $('bossfill').style.width = Math.max(0, e.hp / e.maxHp * 100) + '%';
-    }
   }
   // Separación para que no se amontonen (rejilla espacial: evita comparar todos con todos)
   sepGrid.clear();

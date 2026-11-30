@@ -9,6 +9,32 @@ const TAU = Math.PI * 2;
 // ---------- Iconos pixel art propios (12x12, se convierten en SVG nítido) ----------
 const ICON_PAL = { k: '#12041f', d: '#2a0a52', p: '#7a1cff', v: '#b04aff', l: '#e2c4ff', b: '#1e5bff', c: '#3ef0ff', g: '#8cff1a', G: '#2f9a0c', r: '#b0001e', R: '#ff2a4a', o: '#ff5a00', y: '#ffb300', Y: '#fff08a', w: '#fff6e8', n: '#8a9ad8' };
 const ICONS = {
+  crown: [
+    '............',
+    '............',
+    '..k...k...k.',
+    '.kgk.kRk.kgk',
+    '.kyk.kyk.kyk',
+    '.kyykyyykyyk',
+    '.kyyyyyyyyyk',
+    '.kyYyyRyyYyk',
+    '.kyyyyyyyyyk',
+    '.koooooooook',
+    '.kkkkkkkkkkk',
+    '............'],
+  giant: [
+    '..kkkkkkkk..',
+    '.kdpppdpppk.',
+    '.kpdbppbpdk.',
+    '.kkkkppkkkk.',
+    '.kcckddkcck.',
+    '.kddkppkddk.',
+    '.kpddppddpk.',
+    '.kkcccccckk.',
+    '.kdkkkkkkdk.',
+    '.kpbddddbpk.',
+    '..kkpddpkk..',
+    '....kkkk....'],
   chest: [
     '............',
     '..kkkkkkkk..',

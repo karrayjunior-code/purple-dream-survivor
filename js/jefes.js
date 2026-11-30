@@ -1,4 +1,4 @@
-// Purple Dream Survivor — Jefes: Helioth, el Sol que Sueña (modelo y animación).
+// Purple Dream Survivor — Modelos y animación de los jefes: Helioth, Rey Gnomo y Gigante de Piedra (la lógica de ataques va en jefes-ataques.js).
 // Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
 
 // Jefe Helioth, el Sol que Sueña (modelo único, no instanciado): cara hecha por código con rasgos grandes y de colores
@@ -173,4 +173,144 @@ function animBoss(g, e, dt) {
   u.lower.position.y = -u.mouthOpen * 0.22;
   uLava.uGlow.value = e.hitT > 0 ? 0.35 : 0;
 }
-const B = { boss: buildBoss };
+
+// ---------- Jefes 2 y 3: piezas de Rig fusionadas por grupos (cada grupo es una articulación que se anima) ----------
+const bossMat = charMat.clone(); bossMat.onBeforeCompile = sh => charShader(sh, { rimK: 1.35 });
+const giantMat = charMat.clone(); giantMat.onBeforeCompile = sh => charShader(sh, { rimK: 1.0, veinScale: 0.42 });   // venas más grandes y espaciadas
+const rigMesh = (R, mat = bossMat) => new THREE.Mesh(mergeParts(R.parts), mat);
+const joint = (parent, x, y, z) => { const j = new THREE.Group(); j.position.set(x, y, z); parent.add(j); return j; };
+
+// Rey Gnomo: gnomo enorme (≈5 m) de piel lila, barba blanca hasta la tripa, nariz rosa, ojos verde ácido que brillan,
+// gorro rojo con corona de oro y gemas, capa roja con cuello de armiño y cetro con orbe verde
+function buildGnomeKing() {
+  const S = 3.2, g = new THREE.Group(), root = joint(g, 0, 0, 0); root.scale.setScalar(S);
+  const SK = 0xa070ff, ROBE = 0x5a12c8, CAPE = PAL.blood, GOLD = PAL.gold, BEARD = 0xeef8ff, BOOT = 0x1a0638, HAT = 0xd0102a;
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const L = joint(root, 0.17 * s, 0.32, 0), R = Rig();
+    R.add(CG.cyl, 0x2a1070, 0.11, 0.24, 0.11, 0, -0.12, 0); R.add(CG.box, BOOT, 0.22, 0.13, 0.36, 0, -0.27, 0.06, 0, 0, 0, 0.2);
+    R.fx(0.5).add(CG.box, GOLD, 0.23, 0.04, 0.05, 0, -0.2, 0.25, 0, 0, 0, 0).fx(0);
+    L.add(rigMesh(R)); legs.push(L);
+  }
+  const body = joint(root, 0, 0.3, 0); let R = Rig();
+  R.add(CG.sph, ROBE, 0.44, 0.4, 0.38, 0, 0.32, 0);                                     // tripa con túnica morada
+  R.add(CG.cylT, ROBE, 0.45, 0.22, 0.4, 0, 0.08, 0, 0, 0, 0, 0.3);
+  R.fx(0.35).add(CG.cylT, GOLD, 0.45, 0.07, 0.4, 0, 0.18, 0, 0, 0, 0, 0.1);              // cinturón de oro con hebilla
+  R.fx(1).add(CG.oct, PAL.acid, 0.08, 0.08, 0.04, 0, 0.18, 0.4, 0, 0, 0, 0).fx(0);
+  R.add(CG.box, CAPE, 0.9, 0.85, 0.06, 0, 0.32, -0.36, 0.12, 0, 0, 0.5);                  // capa roja
+  R.add(CG.cylT, 0xf4f0ff, 0.5, 0.14, 0.44, 0, 0.66, -0.02, 0, 0, 0, 0.2);               // cuello de armiño
+  for (let i = 0; i < 7; i++) { const a = -1.4 + i * 0.47; R.add(CG.sph, 0x12041f, 0.035, 0.05, 0.03, Math.sin(a) * 0.48, 0.66, Math.cos(a) * 0.42 - 0.02); }
+  body.add(rigMesh(R));
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const A = joint(body, 0.42 * s, 0.56, 0); R = Rig();
+    R.add(CG.cyl, ROBE, 0.12, 0.42, 0.12, 0, -0.2, 0); R.add(CG.cylT, 0xf4f0ff, 0.13, 0.07, 0.13, 0, -0.4, 0, Math.PI, 0, 0, 0.1); R.add(CG.sph, SK, 0.12, 0.12, 0.12, 0, -0.48, 0);
+    if (s > 0) {   // cetro de oro con orbe verde ácido
+      R.fx(0.3).add(CG.cyl, GOLD, 0.035, 1.1, 0.035, 0, -0.32, 0.12, Math.PI / 2, 0, 0, 0.2);
+      R.fx(0.4).add(CG.cylT, GOLD, 0.09, 0.08, 0.09, 0, -0.5, 0.66, Math.PI / 2, 0, 0, 0.1);
+      R.fx(1).add(CG.ico, PAL.acid, 0.15, 0.15, 0.15, 0, -0.5, 0.78).fx(0);
+    }
+    A.add(rigMesh(R)); A.rotation.z = s * 0.35; arms.push(A);
+  }
+  const head = joint(body, 0, 0.74, 0.04); R = Rig();
+  R.add(CG.sph, SK, 0.36, 0.34, 0.34, 0, 0.22, 0);
+  R.add(CG.cone, BEARD, 0.36, 0.72, 0.22, 0, -0.12, 0.24, Math.PI - 0.12, 0, 0, 0.35);    // barba larga
+  R.add(CG.sph, BEARD, 0.3, 0.16, 0.14, 0, 0.1, 0.28, 0, 0, 0, 0.2);
+  for (const s of [-1, 1]) R.add(CG.sph, BEARD, 0.2, 0.07, 0.08, 0.15 * s, 0.1, 0.36, 0, 0, s * 0.5, 0.2);   // bigote
+  R.add(CG.sph, 0xff1a7a, 0.15, 0.14, 0.15, 0, 0.2, 0.38, 0, 0, 0, 0.25);                // nariz rosa
+  for (const s of [-1, 1]) {
+    R.add(CG.sph, 0x12041f, 0.13, 0.12, 0.05, 0.15 * s, 0.32, 0.27);                     // cuenca oscura
+    R.fx(1).add(CG.sph, PAL.acid, 0.09, 0.1, 0.05, 0.15 * s, 0.32, 0.3, 0, 0, 0, 0.1);    // ojos verde ácido
+    R.fx(0).add(CG.sph, 0x0a0006, 0.035, 0.055, 0.03, 0.15 * s, 0.31, 0.34, 0, 0, 0, 0);
+    R.add(CG.box, 0x14030c, 0.2, 0.06, 0.06, 0.15 * s, 0.44, 0.3, 0, 0, -s * 0.4, 0);       // cejas enfadadas
+  }
+  R.add(CG.cylT, HAT, 0.36, 0.1, 0.36, 0, 0.44, -0.02, -0.1, 0, 0, 0.2);                  // gorro rojo
+  R.push(0, 0.46, -0.03, -0.2); R.add(CG.cone, HAT, 0.33, 0.85, 0.33, 0, 0.42, 0); R.add(CG.cone, HAT, 0.16, 0.5, 0.16, 0, 0.92, -0.16, -0.7, 0, 0); R.pop();
+  R.fx(0.45).add(CG.cylT, GOLD, 0.4, 0.15, 0.4, 0, 0.53, -0.03, -0.1, 0, 0, 0.15);        // corona de oro
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * TAU, x = Math.sin(a) * 0.37, z = Math.cos(a) * 0.37 - 0.03;
+    R.fx(0.45).add(CG.cone, GOLD, 0.07, 0.2, 0.07, x, 0.68, z, 0, 0, 0, 0.1);
+    R.fx(1).add(CG.oct, i % 2 ? PAL.acid : 0xff2a4a, 0.05, 0.05, 0.05, x * 1.06, 0.55, z * 1.06).fx(0);
+  }
+  head.add(rigMesh(R));
+  const orb = glowSprite(PAL.acid, 1.6); orb.position.set(0, -0.5, 0.78); arms[1].add(orb); orb.material.opacity = 0.5;
+  Object.assign(g.userData, { root, body, head, legs, arms, orb, walk: 0, crouch: 0, raise: 0, point: 0, yaw: 0 });
+  return g;
+}
+function animGnomeKing(g, e, dt) {
+  const u = g.userData, mv = e.moving ? 1 : 0;
+  u.walk += dt * 7 * mv;
+  const sw = Math.sin(u.walk) * mv;
+  u.legs[0].rotation.x = sw * 0.6; u.legs[1].rotation.x = -sw * 0.6;
+  u.body.rotation.z = sw * 0.08; u.body.position.y = 0.3 + Math.abs(Math.cos(u.walk)) * 0.05 * mv - u.crouch * 0.12;
+  u.root.scale.set(3.2 * (1 + u.crouch * 0.12), 3.2 * (1 - u.crouch * 0.18), 3.2 * (1 + u.crouch * 0.12));
+  u.head.rotation.x = Math.sin(time * 1.3) * 0.05 + u.raise * -0.25;
+  // brazos: el izquierdo (invocar) y el derecho (cetro) se levantan antes de atacar
+  u.arms[0].rotation.set(-u.raise * 2.4 + sw * 0.4, 0, -0.35 - u.raise * 0.5);
+  u.arms[1].rotation.set(-u.raise * 2.4 - u.point * 1.3 - sw * 0.4, 0, 0.35 + u.raise * 0.5);
+  u.orb.material.opacity = 0.45 + 0.5 * Math.max(u.raise, u.point) + 0.1 * Math.sin(time * 6);
+}
+
+// Gigante de Piedra: coloso (≈7 m) de piedra morada oscura con venas de rayos azules, ojos y boca cian que brillan,
+// núcleo de lava dorada en el pecho y cristales violeta en hombros y espalda
+function buildGiant() {
+  const S = 2.6, g = new THREE.Group(), root = joint(g, 0, 0, 0); root.scale.setScalar(S);
+  const ST = 0x3a2a70, STD = 0x24184c, STL = 0x54409a, CRY = 0xb04aff;
+  const legs = [];
+  for (const s of [-1, 1]) {
+    const L = joint(root, 0.34 * s, 0.92, 0), R = Rig(); R.fx(0, 1);
+    R.add(CG.box, ST, 0.42, 0.5, 0.42, 0, -0.24, 0, 0.05, 0, s * 0.05, 0.3);
+    R.add(CG.box, STD, 0.38, 0.42, 0.38, 0, -0.62, 0.02, -0.05, 0, 0, 0.3);
+    R.add(CG.box, STL, 0.5, 0.18, 0.6, 0, -0.85, 0.08, 0, 0, 0, 0.3);
+    L.add(rigMesh(R, giantMat)); legs.push(L);
+  }
+  const body = joint(root, 0, 0.92, 0); let R = Rig(); R.fx(0, 1);
+  R.add(CG.box, STD, 0.8, 0.32, 0.5, 0, 0.1, 0);                                        // cadera
+  R.push(0, 0.75, 0.05, 0.18);                                                          // torso echado hacia delante
+  R.add(CG.box, ST, 1.35, 0.95, 0.8, 0, 0.1, 0, 0, 0, 0, 0.4);
+  R.add(CG.box, STL, 0.9, 0.5, 0.2, 0, 0.25, 0.38, 0.1, 0, 0, 0.3);                     // pectoral
+  R.fx(0, 0).add(CG.sph, 0x12041f, 0.26, 0.26, 0.1, 0, 0.05, 0.42);                     // hueco del núcleo
+  R.fx(1, 0).add(CG.oct, 0xffa020, 0.17, 0.2, 0.12, 0, 0.05, 0.47).fx(0, 1);              // núcleo de lava dorada
+  for (const s of [-1, 1]) R.add(CG.ico, STL, 0.42, 0.36, 0.42, 0.72 * s, 0.5, 0, 0, 0, 0, 0.4);   // hombros de roca
+  R.fx(1, 0);                                                                           // cristales violeta y cian
+  for (const [x, y, z, rx, rz, h, c] of [[-0.75, 0.82, -0.1, -0.3, 0.5, 0.5, CRY], [-0.6, 0.78, 0.12, 0.1, 0.3, 0.32, PAL.cyan], [0.78, 0.84, -0.05, -0.2, -0.55, 0.55, CRY], [0.55, 0.78, -0.18, -0.4, -0.2, 0.3, PAL.cyan],
+    [0, 0.62, -0.4, -0.9, 0, 0.6, CRY], [-0.3, 0.45, -0.4, -1.0, 0.3, 0.45, PAL.cyan], [0.32, 0.5, -0.42, -1.0, -0.3, 0.5, CRY]])
+    R.add(CG.oct, c, 0.12, h, 0.12, x, y, z, rx, 0, rz, 0.5);
+  R.pop(); body.add(rigMesh(R, giantMat));
+  const head = joint(body, 0, 1.5, 0.36); R = Rig(); R.fx(0, 1);
+  R.add(CG.box, ST, 0.7, 0.58, 0.6, 0, 0.2, 0, 0, 0, 0, 0.3);
+  R.add(CG.box, STD, 0.82, 0.16, 0.26, 0, 0.36, 0.24, 0.15, 0, 0, 0.2);                   // ceja de roca
+  R.add(CG.box, STL, 0.64, 0.24, 0.56, 0, -0.08, 0.06, 0, 0, 0, 0.3);                     // mandíbula
+  R.fx(0, 0);
+  for (const s of [-1, 1]) { R.add(CG.box, 0x0a0418, 0.22, 0.14, 0.06, 0.17 * s, 0.2, 0.31); R.fx(1, 0).add(CG.sph, PAL.cyan, 0.1, 0.08, 0.05, 0.17 * s, 0.2, 0.34).fx(0, 0); }
+  R.add(CG.box, 0x0a0418, 0.46, 0.1, 0.06, 0, -0.02, 0.35);
+  R.fx(1, 0).add(CG.box, 0x5fe0ff, 0.4, 0.045, 0.05, 0, -0.02, 0.37).fx(0, 0);             // boca que brilla
+  head.add(rigMesh(R, giantMat));
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const A = joint(body, 0.88 * s, 1.25, 0.12), R = Rig(); R.fx(0, 1);
+    R.add(CG.box, ST, 0.36, 0.6, 0.36, 0, -0.32, 0, 0, 0, s * 0.08, 0.3);
+    R.add(CG.box, STD, 0.42, 0.62, 0.42, 0, -0.9, 0.04, 0, 0, 0, 0.3);
+    R.add(CG.ico, STL, 0.34, 0.3, 0.34, 0, -1.3, 0.06, 0, 0, 0, 0.4);                    // puño
+    R.fx(1, 0).add(CG.oct, s > 0 ? PAL.cyan : CRY, 0.07, 0.24, 0.07, 0.12 * s, -0.75, -0.18, -0.6, 0, s * 0.6, 0.5);
+    A.add(rigMesh(R, giantMat)); arms.push(A);
+  }
+  const core = glowSprite(0xffa020, 2.2); core.position.set(0, 0.85, 0.55); body.add(core); core.material.opacity = 0.55;
+  const eyeGlow = glowSprite(PAL.cyan, 1.5); eyeGlow.position.set(0, 0.2, 0.42); head.add(eyeGlow); eyeGlow.material.opacity = 0.5;
+  Object.assign(g.userData, { root, body, head, legs, arms, core, eyeGlow, walk: 0, raise: 0, raise1: 0, beam: 0, yaw: 0 });
+  return g;
+}
+function animGiant(g, e, dt) {
+  const u = g.userData, mv = e.moving ? 1 : 0;
+  u.walk += dt * 3.2 * mv;
+  const sw = Math.sin(u.walk) * mv;
+  u.legs[0].rotation.x = sw * 0.45; u.legs[1].rotation.x = -sw * 0.45;
+  u.body.rotation.z = sw * 0.05; u.body.rotation.x = u.beam * 0.25 - u.raise * 0.15; u.body.position.y = 0.92 + Math.abs(Math.cos(u.walk)) * 0.04 * mv;
+  u.head.rotation.x = Math.sin(time * 0.9) * 0.04 + u.beam * 0.2;
+  // brazos: los dos arriba para el golpe, el derecho para llamar a los rayos
+  u.arms[0].rotation.set(-u.raise * 2.6 - sw * 0.35, 0, -0.12 - u.raise * 0.2);
+  u.arms[1].rotation.set(-Math.max(u.raise, u.raise1) * 2.6 + sw * 0.35, 0, 0.12 + u.raise1 * 0.4);
+  u.core.material.opacity = 0.5 + 0.15 * Math.sin(time * 3) + 0.4 * u.beam;
+  u.eyeGlow.material.opacity = 0.45 + 0.5 * Math.max(u.beam, u.raise1);
+}
+const B = { helioth: buildBoss, gnomeking: buildGnomeKing, giant: buildGiant };

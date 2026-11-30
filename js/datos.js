@@ -60,7 +60,7 @@ const DB = {
   },
   // Topes globales de los bonus sumando todas las fuentes (reliquias, árbol, Dones, objetos, personaje). Ver Equilibrio en DISENO.md.
   caps: { dmg: 1.5, cd: 0.5, area: 1, speed: 0.6, proj: 3, armor: 10, dodge: 0.3 },
-  // Evoluciones (Fase 3): poder a nivel 7 + su reliquia + abrir un cofre (élite o Helioth). Efectos en poderes.js (P.evo[k]).
+  // Evoluciones (Fase 3): poder a nivel 7 + su reliquia + abrir un cofre (élite o jefe). Efectos en poderes.js (P.evo[k]).
   evolutions: {
     eye:     { active: true, relic: 'twin',    name: 'Mil Ojos',          desc: 'Seis ojos en anillo con rayos continuos.' },
     moons:   { active: true, relic: 'candle',  name: 'Eclipse Eterno',    desc: 'Lunas que nunca desaparecen y crecen.' },
@@ -116,11 +116,17 @@ const DB = {
   slots: { powers: 6, relics: 6 },
   // Números de equilibrio ajustados con el simulador (?sim). En simulación se pueden variar con ?bal={"playerHp":150,...}
   // hoodGap: separación mínima entre disparos de encapuchados de toda la horda (0 = sin límite)
-  balance: { playerHp: 115, invuln: 0.85, xpMul: 1, xp: [3, 19.2, 0.56], bossHp: 930, bossAt: 150, bossDmg: 8, bossBolt: 4,
+  balance: { playerHp: 130, invuln: 0.85, xpMul: 0.7, xp: [3, 19.2, 0.56],
+    // Jefes del escenario 1 (Fase 4): minuto (s), vida, daño por contacto y daño de sus ataques con aviso. Vida = tiempo
+    // objetivo (jefe 1: 45-60 s, jefe 2: 60-90 s, final: 90-120 s) × DPS medido con el simulador en ese minuto
+    bosses: [
+      { type: 'helioth',   at: 300, hp: 2000,  dmg: 8,  bolt: 4 },
+      { type: 'gnomeking', at: 600, hp: 10000, dmg: 10, slam: 14, fan: 6 },
+      { type: 'giant',     at: 900, hp: 32000, dmg: 12, slam: 20, bolt: 12, beam: 16 } ],
     hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
     // Setas curativas: cada 30-45 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
     heal: { every: [30, 45], max: 3, pct: 0.2, grow: 2 },
-    // Élites: minutos del diseño (en s); nunca mientras hay un jefe (el de las 2:30 espera a que muera Helioth).
+    // Élites: minutos del diseño (en s); nunca mientras hay un jefe (los que tocan durante un jefe esperan a que muera).
     // hp ×40 sobre un enemigo normal de ese minuto; golpe en área con aviso cada 'every' s
     elite: { at: [150, 240, 390, 480, 690, 780], hp: 40, sc: 1.8, r: 1.6, dmg: 2, speed: 1, every: 4, warn: 0.9, slam: 12, slamR: 3.6 },
     // Cofre normal: sube 1, 3 o 5 cosas (probabilidad de 5 y de 3, que crece con la suerte)

@@ -3,7 +3,7 @@
 
 // ---------- Estado ----------
 const player = buildPlayer(); scene.add(player);
-let hoodLast = -9, P, state = 'start', time = 0, spawnT = 0, nextBoss = 150, boss = null, bossCount = 0, waveIdx = 1, pendingLv = 0;
+let hoodLast = -9, P, state = 'start', time = 0, spawnT = 0, boss = null, waveIdx = 1, pendingLv = 0;
 const enemies = [], bolts = [], gems = [], fx = [], zones = [], portals = [], shrooms = [], meteors = [], ivies = [], lavas = [], clocks = [], flames = [], pools = [];
 // Temporizadores de los poderes (al empezar la partida) y mallas que acompañan al mago
 const W0 = { eyeT: 0.5, moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5, bellT: 1.5, bell2T: 0, starsT: 1, novaT: 6, mirrorT: 0.6, ivyT: 0, skullT: 1, howlT: 2, choirA: 0, lavaT: 1, lanternT: 1, faroA: 0, faroT: 0, whipT: 0.8, clockT: 2, bigClockT: 0, zapT: 0, eclipse: 0 };
@@ -40,7 +40,7 @@ function reset() {
   if (W.lantern) W.lantern.visible = false; if (W.bell) W.bell.visible = false;
   P = { pos: new THREE.Vector3(), hp: BAL.playerHp, maxHp: BAL.playerHp, lvl: 1, xp: 0, next: xpNeed(1), inv: 0, kills: 0, powers: { eye: 1 }, passives: {}, mods: [], dmgBy: {}, hurtBy: {}, bosses: 0,
     evo: {}, fused: {}, fuseSrc: {}, chests: 0, elites: 0, evoAt: [], fuseAt: [] };
-  time = 0; spawnT = 0.5; nextBoss = BAL.bossAt; boss = null; bossCount = 0; waveIdx = 1; pendingLv = 0;
+  time = 0; spawnT = 0.5; boss = null; waveIdx = 1; pendingLv = 0; resetBosses();
   Object.assign(W, W0);
   bossLight.intensity = 0; $('bosswrap').style.display = 'none';
   player.position.set(0, 0, 0);
@@ -55,19 +55,13 @@ function spawnEnemy(type, x, z) {
   if (x === undefined) [x, z] = spawnPoint();
   if (!def.boss) { const q = { x, z }; pushOut(q, def.r * 0.8); x = q.x; z = q.z; }   // nunca dentro de un obstáculo
   g.position.set(x, 0, z); if (!rk) scene.add(g);
-  const t = time / 60, hpMul = def.boss ? (1 + bossCount * 0.6) * BAL.bossHp / def.hp : DB.curve.hp(t), dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
-  const e = { big: !!def.boss, fear: 0, bleedT: 0, bleedD: 0, rootCd: 0, hold: 0, type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? BAL.bossDmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1, side: 1, sideT: 0, stun: 0, tslow: 0, tslowK: 1, burnT: 0, burnD: 0, burnTick: 0 };
+  const t = time / 60, hpMul = def.boss ? bossDef().hp / def.hp : DB.curve.hp(t), dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
+  const e = { big: !!def.boss, fear: 0, bleedT: 0, bleedD: 0, rootCd: 0, hold: 0, type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? bossDef().dmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1, side: 1, sideT: 0, stun: 0, tslow: 0, tslowK: 1, burnT: 0, burnD: 0, burnTick: 0 };
   enemies.push(e); return e;
 }
 function chooseType() {
   const pool = WAVES.filter(w => time >= w.t); let tot = pool.reduce((s, w) => s + w.w, 0), r = Math.random() * tot;
   for (const w of pool) { r -= w.w; if (r <= 0) return w.type; } return 'goblin';
-}
-function spawnBoss() {
-  boss = spawnEnemy('boss'); boss.spawnT = time;
-  bossLight.intensity = 2.2;
-  $('bosswrap').style.display = 'block';
-  banner('¡Despierta Helioth, el Sol que Sueña!', 3, 'sun'); SND.play('boss'); SND.music('boss');
 }
 // Golpe a un enemigo. Los dos poderes de una fusión hacen +50% de daño.
 function hurt(e, dmg, src) {
@@ -83,14 +77,7 @@ function kill(e, src) {
   else { e.g.scale.setScalar(e.sc); e.g.updateMatrix(); corpses.push({ rk: e.rk, m: e.g.matrix.clone(), t: 0 }); if (corpses.length > 160) corpses.shift(); }
   puff(p.x, p.z, e.def.color, e.def.boss ? 4 : 1);
   burst(p.x, 0.8, p.z, e.def.boss ? 60 : 5, e.def.boss ? 0xffb300 : 0xb04aff, e.def.boss ? 9 : 2.5, 3, 0.5);
-  if (e.def.boss) {
-    dropGem(p.x, p.z, 100); for (let i = 0; i < 4; i++) dropGem(p.x + rand(-3, 3), p.z + rand(-3, 3), 25);   // ~3 niveles de golpe
-    dropChest(p.x + 2, p.z); addHealShroom(p.x - 2, p.z, 0); if (!altar) spawnAltar();   // cofre normal (cofre de jefe en la Fase 4) y altar de fusión
-    if (SIM) SIM.cur.bossKill.push(time - (e.firstHit !== undefined ? e.firstHit : e.spawnT));   // tiempo de combate: desde el primer golpe
-    boss = null; bossCount++; P.bosses++; nextBoss = time + 180; bossLight.intensity = 0; $('bosswrap').style.display = 'none';
-    banner('¡Has derrotado a Helioth! Sigue sobreviviendo…', 3, 'star'); SND.play('bossDie'); SND.music('calm');
-    return;
-  }
+  if (e.def.boss) { bossDie(e); return; }
   if (e.elite) eliteDie(e);
   dropGem(p.x, p.z, e.def.xp * (Math.random() < luck() / 2 ? 2 : 1));   // suerte: bolitas dobles (la mitad de la suerte)
   if (src === 'moths' && P.evo.moths) mothSpawn(p.x, p.z);   // Plaga Lunar

@@ -10,7 +10,10 @@ const ETYPES = {
   minignome: { hp: 4,   speed: 3.0, dmg: 2,  r: 0.36, xp: 1, sc: 0.65, color: 0x6688ff },
   skeleton:  { hp: 24,  speed: 1.25, dmg: 5, r: 0.6,  xp: 3, sc: 1.1,  color: 0xeeeedd },
   hooded:    { hp: 16,  speed: 1.6, dmg: 4,  r: 0.6,  xp: 3, sc: 1.1,  color: 0xff3333, shoots: true },
-  boss:      { hp: 900, speed: 1.7, dmg: 25, r: 2.6,  xp: 0, sc: 1,    color: 0xffaa33, boss: true },
+  // Jefes (vida, daño y minuto en DB.balance.bosses): Helioth flota y no choca; el Rey Gnomo y el Gigante rodean obstáculos
+  helioth:   { hp: 900, speed: 1.7, dmg: 25, r: 2.6,  xp: 0, sc: 1,    color: 0xffaa33, boss: true, fly: true },
+  gnomeking: { hp: 900, speed: 2.3, dmg: 25, r: 2.2,  xp: 0, sc: 1,    color: 0x8cff1a, boss: true },
+  giant:     { hp: 900, speed: 1.5, dmg: 25, r: 2.3,  xp: 0, sc: 1,    color: 0x3ef0ff, boss: true },
 };
 const WAVES = [
   { t: 0, type: 'goblin', w: 4 },

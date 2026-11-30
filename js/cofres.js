@@ -39,7 +39,7 @@ function eliteDie(e) {
 }
 function updateElites(dt) {
   const E = BAL.elite;
-  // en los minutos del diseño; nunca mientras hay un jefe (el de las 2:30 espera a que muera Helioth) y separados 8 s
+  // en los minutos del diseño; nunca mientras hay un jefe (esperan a que muera) y separados 8 s
   if (eliteIdx < E.at.length && time >= E.at[eliteIdx] && !boss && time - eliteLast > 8) { spawnElite(); eliteIdx++; eliteLast = time; }
   for (let i = elites.length - 1; i >= 0; i--) {
     const e = elites[i], p = e.g.position, u = e.aura.userData;
@@ -247,7 +247,7 @@ function updateMarks() {
     for (const c of chests) list.push([c.x, c.z, 'chest', 'gold']);
     for (const h of healShrooms) if (h.t > BAL.heal.grow * 0.6) list.push([h.x, h.z, 'healshroom', 'acid']);
     if (altar && altar.ready) list.push([altar.x, altar.z, 'altar', 'violet']);
-    if (boss && !boss.dead) list.push([boss.g.position.x, boss.g.position.z, 'sun', 'fire']);
+    if (boss && !boss.dead) list.push([boss.g.position.x, boss.g.position.z, BOSS_INFO[boss.type].ic, 'fire']);
   }
   const W0 = innerWidth, H0 = innerHeight, mx = 30, top = 92, bot = 70;
   let n = 0;

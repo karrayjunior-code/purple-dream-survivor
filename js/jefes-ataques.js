@@ -1,0 +1,208 @@
+// Purple Dream Survivor — Jefes del escenario 1 (Fase 4): calendario (min 5, 10 y 15), presentación de 2 s,
+// avisos en el suelo, ataques de cada jefe, victoria y modo Pesadilla.
+// Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
+
+// Datos de presentación de cada jefe: nombre corto (barra de vida), nombre completo (presentación), icono del borde
+const BOSS_INFO = {
+  helioth:   { name: 'Helioth', full: 'Helioth', sub: 'el Sol que Sueña', ic: 'sun', anim: (g, e, dt) => animBoss(g, e, dt) },
+  gnomeking: { name: 'Rey Gnomo', full: 'El Rey Gnomo', sub: 'Señor de los Sombreros', ic: 'crown', anim: (g, e, dt) => animGnomeKing(g, e, dt) },
+  giant:     { name: 'Gigante de Piedra', full: 'El Gigante de Piedra', sub: 'el Trueno Dormido', ic: 'giant', anim: (g, e, dt) => animGiant(g, e, dt) },
+};
+let bossIdx = 0, introT = 0, nightmare = false, winT = -1;
+const warns = [];
+function resetBosses() {
+  bossIdx = 0; introT = 0; nightmare = false; winT = -1;
+  for (const w of warns) scene.remove(w.mesh); warns.length = 0;
+  $('bossintro').classList.add('hidden'); $('timer').classList.remove('night');
+}
+const bossDef = () => BAL.bosses[bossIdx];
+
+// ---------- Calendario y presentación ----------
+function updateBossSchedule(dt) {
+  const d = bossDef();
+  if (!boss && d && time >= d.at) spawnBoss();
+  if (winT > 0 && (winT -= dt) <= 0) showVictory();   // pantalla de victoria poco después de caer el Gigante
+}
+function spawnBoss() {
+  const d = bossDef(), info = BOSS_INFO[d.type];
+  // aparece delante del jugador (arriba en pantalla) para que se vea la presentación
+  const q = { x: P.pos.x + rand(-3, 3), z: P.pos.z - 12 }; if (!ETYPES[d.type].fly) pushOut(q, ETYPES[d.type].r);
+  boss = spawnEnemy(d.type, q.x, q.z); boss.spawnT = time; boss.atkT = 2.5; boss.atkLast = ''; boss.bd = d; boss.idx = bossIdx;
+  bossLight.intensity = 2.2;
+  $('bossname').innerHTML = icon(info.ic) + info.name + icon(info.ic); $('bosswrap').style.display = 'block'; $('bossfill').style.width = '100%';
+  introT = 2;   // 2 s de presentación: el mundo va a cámara lenta mientras el jefe sale del suelo
+  $('biName').textContent = info.full; $('biSub').textContent = info.sub; $('biIcon').innerHTML = icon(info.ic);
+  const el = $('bossintro'); el.classList.remove('hidden'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+  burst(q.x, 0.5, q.z, 50, 0xb04aff, 6, 5, 0.9); groundRing(q.x, q.z, 0xb04aff, 0.9, 0.5, 6, 0.8);
+  SND.play('boss'); SND.music('boss');
+}
+// Escala de tiempo del bucle: cámara lenta durante la presentación
+function introStep(dt) {
+  if (introT <= 0) return 1;
+  introT -= dt;
+  if (boss) { const k = Math.min(1, 1 - introT / 2); boss.g.position.y = -6 * (1 - k) * (1 - k); if (Math.random() < 0.6) burst(boss.g.position.x + rand(-2, 2), 0.2, boss.g.position.z + rand(-2, 2), 1, pick([0xb04aff, 0x3ef0ff, 0xffb300]), 3, 4, 0.6); }
+  if (introT <= 0) { $('bossintro').classList.add('hidden'); if (boss) boss.g.position.y = 0; }
+  return 0.3;
+}
+function bossDie(e) {
+  const p = e.g.position, info = BOSS_INFO[e.type], last = e.idx === BAL.bosses.length - 1;
+  // lluvia de bolitas que crece con cada jefe, cofre normal (el de jefe llega en la segunda mitad de la Fase 4) y seta curativa
+  for (let i = 0; i <= e.idx * 3; i++) dropGem(p.x + rand(-2, 2), p.z + rand(-2, 2), 100);
+  for (let i = 0; i < 4; i++) dropGem(p.x + rand(-3, 3), p.z + rand(-3, 3), 25);
+  dropChest(p.x + 2, p.z); addHealShroom(p.x - 2, p.z, 0); if (!altar) spawnAltar();
+  if (SIM) SIM.cur.bossKill[e.idx] = time - (e.firstHit !== undefined ? e.firstHit : e.spawnT);   // tiempo de combate: desde el primer golpe
+  for (const w of warns) scene.remove(w.mesh); warns.length = 0;
+  boss = null; bossIdx++; P.bosses++; bossLight.intensity = 0; $('bosswrap').style.display = 'none';
+  SND.play('bossDie'); SND.music('calm');
+  if (last) { banner('¡Has derrotado al ' + info.name + '!', 3, info.ic); winT = 2.5; }
+  else banner('¡Has derrotado ' + (e.type === 'helioth' ? 'a Helioth' : 'al ' + info.name) + '! Sigue sobreviviendo…', 3, 'star');
+}
+
+// ---------- Victoria y modo Pesadilla ----------
+function showVictory() {
+  winT = -1;
+  if (SIM) { SIM.win = true; return; }
+  state = 'win'; hideJoy(); SND.play('victory'); $('banner').style.opacity = 0; bannerT = 0;
+  const best = Math.max(getBest(), time); setBest(best);
+  const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`;
+  $('winStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + dmgRowsHtml();
+  $('best').innerHTML = icon('star') + 'Mejor sueño: ' + fmt(best);
+  $('win').classList.remove('hidden');
+}
+$('nightBtn').onclick = () => {
+  $('win').classList.add('hidden'); nightmare = true; state = 'play'; $('timer').classList.add('night');
+  banner('Modo Pesadilla: cada minuto, más fuertes', 3.5, 'skull'); SND.music('boss');
+};
+$('winAgainBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('win').classList.add('hidden'); state = 'play'; };
+
+// ---------- Avisos en el suelo ----------
+// Círculo o franja roja que se llena en 't' segundos; al llenarse se llama a fire(). Para jefes y sus ataques.
+function warnCircle(x, z, r, t, fire, color = 0xff2a4a) {
+  const m = new THREE.Group(), fill = new THREE.Mesh(G.circle, addMat(color, 0.35)), edge = new THREE.Mesh(G.ring, addMat(color, 0.9));
+  for (const o of [fill, edge]) { o.rotation.x = -Math.PI / 2; m.add(o); }
+  m.position.set(x, 0.14, z); m.scale.setScalar(r); scene.add(m);
+  const w = { kind: 'c', x, z, r, t, max: t, fire, mesh: m, fill, edge }; warns.push(w); return w;
+}
+function warnLine(x, z, ang, len, wid, t, fire, color = 0xff2a4a) {
+  const m = new THREE.Group(), fill = new THREE.Mesh(G.plane, addMat(color, 0.35)), edge = new THREE.Mesh(G.plane, addMat(color, 0.18));
+  for (const o of [fill, edge]) { o.rotation.x = -Math.PI / 2; m.add(o); }
+  edge.scale.set(wid, len, 1); edge.position.z = len / 2; fill.position.z = 0;
+  m.position.set(x, 0.14, z); m.rotation.y = ang; scene.add(m);
+  const w = { kind: 'l', x, z, ang, len, wid, t, max: t, fire, mesh: m, fill, edge }; warns.push(w); return w;
+}
+// ¿El punto (px, pz) está dentro del aviso?
+function inWarn(w, px, pz, pad = 0.3) {
+  if (w.kind === 'c') return Math.hypot(px - w.x, pz - w.z) < w.r + pad;
+  const dx = px - w.x, dz = pz - w.z, along = dx * Math.sin(w.ang) + dz * Math.cos(w.ang), side = dx * Math.cos(w.ang) - dz * Math.sin(w.ang);
+  return along > -pad && along < w.len + pad && Math.abs(side) < w.wid / 2 + pad;
+}
+function updateWarns(dt) {
+  for (let i = warns.length - 1; i >= 0; i--) {
+    const w = warns[i]; w.t -= dt; const k = Math.min(1, 1 - w.t / w.max);
+    if (w.kind === 'c') { w.fill.scale.setScalar(Math.max(0.01, k)); w.edge.material.opacity = 0.5 + 0.5 * Math.sin(time * 30); }
+    else { w.fill.scale.set(w.wid, Math.max(0.01, k * w.len), 1); w.fill.position.z = k * w.len / 2; w.edge.material.opacity = 0.15 + 0.15 * Math.sin(time * 30); }
+    if (w.t <= 0) { scene.remove(w.mesh); warns.splice(i, 1); w.fire(w); }
+  }
+}
+// Golpe de un ataque de jefe: si el jugador está dentro del aviso, recibe daño
+const bossHit = (w, dmg, src) => { if (inWarn(w, P.pos.x, P.pos.z, 0.2) && P.inv <= 0) damagePlayer(dmg, src); };
+function shockFx(x, z, r, c1, c2) {
+  SND.play('slam'); burst(x, 0.3, z, 34, c1, r * 2.5, 3, 0.6); burst(x, 0.3, z, 16, c2, r * 2, 2, 0.7); groundRing(x, z, c1, 0.9, 0.3, r, 0.35);
+}
+
+// ---------- Comportamiento de cada jefe ----------
+// Se llama cada fotograma para el jefe vivo. e.hold > 0 lo deja quieto (lo usa el movimiento común de main.js).
+function updateBoss(e, dt) {
+  const g = e.g, info = BOSS_INFO[e.type], dx = P.pos.x - g.position.x, dz = P.pos.z - g.position.z, d = Math.hypot(dx, dz) || 0.001;
+  // gira despacio hacia el jugador (Helioth lo hace en su animación)
+  if (e.type !== 'helioth' && !e.air) { let a = Math.atan2(dx, dz) - g.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); g.rotation.y += a * Math.min(1, dt * (e.hold > 0 ? 1.2 : 3)); }
+  e.moving = e.hold <= 0 && introT <= 0;
+  e.speedK = d > 26 ? 2.5 : 1;   // si te alejas mucho, te alcanza
+  info.anim(g, e, dt);
+  bossLight.position.set(g.position.x, 4, g.position.z);
+  $('bossfill').style.width = Math.max(0, e.hp / e.maxHp * 100) + '%';
+  if (introT > 0) { e.hold = 0.1; return; }
+  BOSS_AI[e.type](e, dt, d, dx / d, dz / d);
+}
+// Elige el siguiente ataque al azar sin repetir el último
+function nextAtk(e, list) { const opts = list.filter(a => a !== e.atkLast); const a = pick(opts.length ? opts : list); e.atkLast = a; return a; }
+const lerpTo = (u, k, v, dt, sp) => { u[k] += (v - u[k]) * Math.min(1, dt * sp); };
+
+const BOSS_AI = {
+  // Helioth: anillo de 14 bolas de fuego cada 3 s (aviso: abre la boca y se le encienden los ojos)
+  helioth(e, dt) {
+    const g = e.g; g.userData.float.position.y = g.userData.fy + Math.sin(time * 3 + e.ph) * 0.25; g.userData.rays.rotation.z += dt * 0.25;
+    e.shootT -= dt;
+    if (e.shootT <= 0) { e.shootT = 3; const off = rand(0, TAU); for (let i = 0; i < 14; i++) { const a = off + i / 14 * TAU; enemyBolt(g.position.x, g.position.z, Math.cos(a), Math.sin(a), 6, e.bd.bolt, 2, 'helioth-disparo'); } }
+  },
+  // Rey Gnomo: salto aplastante sobre tu posición, abanico de 5 bolas de ácido y llamada de gnomos
+  gnomeking(e, dt, d, nx, nz) {
+    const g = e.g, u = g.userData, p = g.position, bd = e.bd, fast = e.hp < e.maxHp * 0.5;
+    lerpTo(u, 'crouch', e.jump && e.jump.ph === 0 ? 1 : 0, dt, 8); lerpTo(u, 'raise', e.casting === 'summon' ? 1 : 0, dt, 5); lerpTo(u, 'point', e.casting === 'fan' ? 1 : 0, dt, 5);
+    if (e.jump) {   // fase 0: se agacha; fase 1: vuela hasta la marca
+      const j = e.jump; j.t += dt; e.hold = 0.2;
+      if (j.ph === 0 && j.t > 0.45) { j.ph = 1; j.t = 0; e.air = true; SND.play('jump'); }
+      if (j.ph === 1) {
+        const k = Math.min(1, j.t / j.dur); p.x = j.x0 + (j.x1 - j.x0) * k; p.z = j.z0 + (j.z1 - j.z0) * k; p.y = Math.sin(k * Math.PI) * 6;
+        if (Math.random() < 0.5) emit(p.x, p.y + 1, p.z, rand(-1, 1), -1, rand(-1, 1), pick([0x8cff1a, 0xffb300]), 0.5);
+        if (k >= 1) { p.y = 0; e.air = false; e.jump = null; e.hold = 0.5; }
+      }
+    }
+    if (e.casting) { e.castT -= dt; e.hold = 0.2; if (e.castT <= 0) e.casting = null; }
+    if ((e.atkT -= dt) > 0 || e.jump || e.casting) return;
+    e.atkT = fast ? 2.4 : 3.2;
+    const a = d > 16 ? 'jump' : nextAtk(e, ['jump', 'fan', 'summon']);
+    if (a === 'jump') {
+      const t = 1.25, tx = P.pos.x, tz = P.pos.z;
+      e.jump = { ph: 0, t: 0, dur: t - 0.45 + 0.4, x0: p.x, z0: p.z, x1: tx, z1: tz };
+      warnCircle(tx, tz, 3.4, t + 0.4, w => { bossHit(w, bd.slam, 'rey-salto'); shockFx(w.x, w.z, w.r, 0x8cff1a, 0xffb300); });
+    } else if (a === 'fan') {
+      e.casting = 'fan'; e.castT = 1.1; SND.play('charge');
+      const a0 = Math.atan2(nx, nz), n = fast ? 7 : 5;
+      for (let i = 0; i < n; i++) {
+        const an = a0 + (i - (n - 1) / 2) * 0.28;
+        warnLine(p.x, p.z, an, 14, 0.8, 0.9, w => { if (i === 0) SND.play('eshot'); enemyBolt(w.x, w.z, Math.sin(w.ang), Math.cos(w.ang), 10, bd.fan, 1.2, 'rey-ácido'); }, 0x8cff1a);
+      }
+    } else {
+      e.casting = 'summon'; e.castT = 1.2; SND.play('summon');
+      const n = fast ? 8 : 6;
+      for (let i = 0; i < n; i++) {
+        const an = i / n * TAU, x = p.x + Math.cos(an) * 3.6, z = p.z + Math.sin(an) * 3.6;
+        warnCircle(x, z, 0.8, 1.1, w => { if (enemies.length < MAX_ENEMIES) { spawnEnemy('gnome', w.x, w.z); burst(w.x, 0.4, w.z, 10, 0x8cff1a, 3, 3, 0.5); } }, 0x8cff1a);
+      }
+    }
+  },
+  // Gigante de Piedra: puñetazo al suelo delante de él, tormenta de rayos alrededor del jugador y rayo en línea recta
+  giant(e, dt, d, nx, nz) {
+    const g = e.g, u = g.userData, p = g.position, bd = e.bd, fast = e.hp < e.maxHp * 0.5;
+    lerpTo(u, 'raise', e.casting === 'slam' ? 1 : 0, dt, e.casting === 'slam' ? 3 : 10); lerpTo(u, 'raise1', e.casting === 'storm' ? 1 : 0, dt, 4); lerpTo(u, 'beam', e.casting === 'beam' ? 1 : 0, dt, 5);
+    if (e.casting) { e.castT -= dt; e.hold = 0.2; if (e.castT <= 0) e.casting = null; }
+    if (Math.random() < 0.3) { const a = rand(0, TAU); emit(p.x + Math.cos(a) * 1.5, rand(2, 6), p.z + Math.sin(a) * 1.5, 0, rand(0.3, 1), 0, pick([0x3ef0ff, 0x1e5bff, 0xb04aff]), 0.5); }   // chispas
+    if ((e.atkT -= dt) > 0 || e.casting) return;
+    e.atkT = fast ? 2.6 : 3.4;
+    const a = d < 8 ? nextAtk(e, ['slam', 'slam', 'storm', 'beam']) : nextAtk(e, ['storm', 'beam']);
+    if (a === 'slam') {   // los dos puños caen delante de él
+      e.casting = 'slam'; e.castT = 1.6;
+      const x = p.x + nx * 3.6, z = p.z + nz * 3.6;
+      warnCircle(x, z, 4.4, 1.4, w => { bossHit(w, bd.slam, 'gigante-puño'); shockFx(w.x, w.z, w.r, 0x3ef0ff, 0xb04aff); lightning(w.x, w.z); });
+    } else if (a === 'storm') {   // rayos que caen sobre ti y alrededor
+      e.casting = 'storm'; e.castT = 1.3; SND.play('charge');
+      const n = fast ? 9 : 6;
+      for (let i = 0; i < n; i++) {
+        const r = i === 0 ? 0 : rand(2.5, 7.5), an = rand(0, TAU), x = P.pos.x + Math.cos(an) * r, z = P.pos.z + Math.sin(an) * r;
+        warnCircle(x, z, 1.9, 1.2 + i * 0.12, w => { bossHit(w, bd.bolt, 'gigante-rayo'); lightning(w.x, w.z); SND.play('storm'); }, 0x3ef0ff);
+      }
+    } else {   // rayo de la boca en línea recta hacia ti
+      e.casting = 'beam'; e.castT = 1.6; SND.play('charge');
+      warnLine(p.x, p.z, Math.atan2(nx, nz), 20, 2.4, 1.25, w => { bossHit(w, bd.beam, 'gigante-rayo'); beamFx(w); });
+    }
+  },
+};
+// Rayo recto del Gigante: columna eléctrica tumbada a lo largo del aviso
+function beamFx(w) {
+  SND.play('beam');
+  const grp = new THREE.Group(), m1 = basicMat(0xe8f8ff, 1, true), m2 = basicMat(0x1e5bff, 0.7, true);
+  for (const [m, s] of [[m1, 0.35], [m2, 1.1]]) { const c = new THREE.Mesh(G.cyl, m); c.scale.set(s, w.len, s); c.rotation.x = Math.PI / 2; c.position.z = w.len / 2; grp.add(c); }
+  grp.position.set(w.x, 2.2, w.z); grp.rotation.y = w.ang; grp.userData.mats = [m1, m2]; addFx(grp, 0.35, 0, 1);
+  for (let i = 0; i < 24; i++) { const k = rand(0, w.len); burst(w.x + Math.sin(w.ang) * k, 0.4, w.z + Math.cos(w.ang) * k, 1, pick([0x3ef0ff, 0xe2c4ff, 0x1e5bff]), 3, 3, 0.4); }
+}

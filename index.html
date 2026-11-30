@@ -212,6 +212,15 @@
   .stats .k .ico{width:20px;height:20px}
   .stats b{font-weight:400;color:var(--goldl);text-align:right;font-size:24px}
   .stats .rec{grid-column:1/-1;text-align:center;color:var(--acid);font-size:20px}
+  /* Presentación de jefe (2 s) */
+  #bossintro{position:fixed;left:0;right:0;top:30%;display:flex;justify-content:center;pointer-events:none;animation:biIn 2s ease-out forwards}
+  .bi-band{display:flex;align-items:center;gap:14px;padding:12px 34px;background:linear-gradient(90deg,transparent,rgba(18,4,31,.88) 18%,rgba(42,10,82,.9) 50%,rgba(18,4,31,.88) 82%,transparent);box-shadow:0 2px 0 var(--fire),0 -2px 0 var(--fire)}
+  #biIcon .ico{width:52px;height:52px;filter:drop-shadow(0 0 10px var(--fire))}
+  #biName{font-family:'Pira';font-size:clamp(30px,7vw,56px);line-height:1;color:var(--goldl);text-shadow:0 0 16px var(--fire),0 3px 0 var(--ink)}
+  #biSub{font-size:clamp(20px,4vw,28px);color:#e2c4ff;text-shadow:0 2px 0 var(--ink);text-align:left}
+  @keyframes biIn{0%{opacity:0;transform:scale(1.4)}15%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+  #timer.night{color:var(--red);text-shadow:0 0 10px var(--red),0 2px 0 var(--ink)}
+  #win .linkbtn{font-size:22px}
 </style>
 </head>
 <body>
@@ -292,6 +301,16 @@
   <button class="btn" id="creditsBack">Volver</button>
 </div>
 
+<div id="bossintro" class="hidden"><div class="bi-band"><div id="biIcon"></div><div><div id="biName"></div><div id="biSub"></div></div></div></div>
+
+<div id="win" class="overlay hidden">
+  <h2>¡Has vencido al sueño!</h2>
+  <div class="hint">El Gigante de Piedra ha caído. ¿Te atreves a seguir soñando?</div>
+  <div class="stats frame" id="winStats"></div>
+  <button class="btn" id="nightBtn">Seguir en Pesadilla</button>
+  <button class="linkbtn" id="winAgainBtn">Volver a empezar</button>
+</div>
+
 <div id="over" class="overlay hidden">
   <h2>Has despertado…</h2>
   <div class="stats frame" id="overStats"></div>
@@ -313,6 +332,7 @@
 <script src="js/juego.js"></script>
 <script src="js/poderes.js"></script>
 <script src="js/cofres.js"></script>
+<script src="js/jefes-ataques.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/main.js"></script>

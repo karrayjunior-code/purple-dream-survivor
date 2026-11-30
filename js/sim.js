@@ -3,10 +3,11 @@
 
 // ---------- Modo simulación (?sim=50) ----------
 // Un bot se mueve en círculos, elige mejoras al azar y juega lo más rápido posible sin dibujar.
-// Registra minuto de muerte, nivel por minuto, DPS, reparto de daño por poder y tiempo en matar a Helioth.
+// Juega hasta vencer al Gigante (victoria), morir o el minuto 20 (&min=). Registra minuto de muerte, nivel por minuto,
+// DPS, reparto de daño por poder y tiempo de combate con cada jefe.
 const SIM = (() => {
   const m = location.search.match(/[?&]sim(?:=(\d+))?/); if (!m) return null;
-  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/); return { maxMin: mm ? +mm[1] : 15, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
+  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/); return { maxMin: mm ? +mm[1] : 20, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
 })();
 function simStart() {
   reset(); state = 'play'; $('start').classList.add('hidden');
@@ -32,6 +33,11 @@ function simStep(dt) {
   // y se aparta de los enemigos que tiene muy cerca (sin planificar nada más)
   let ax = 0, az = 0; for (const e of enemies) { if (e.dead) continue; const dx = P.pos.x - e.g.position.x, dz = P.pos.z - e.g.position.z, d = Math.hypot(dx, dz), R0 = 3 + e.r; if (d < R0 && d > 0.01) { const w = (R0 - d) / R0; ax += dx / d * w; az += dz / d * w; } }
   jx += ax * SIM.avoid; jz += az * SIM.avoid;
+  // y sale de los avisos rojos de los jefes (hacia fuera del círculo o a un lado de la franja)
+  for (const w of warns) if (inWarn(w, P.pos.x, P.pos.z, 1)) {
+    if (w.kind === 'c') { const dx = P.pos.x - w.x, dz = P.pos.z - w.z, l = Math.hypot(dx, dz) || 1; jx += dx / l * 2; jz += dz / l * 2; }
+    else { const side = (P.pos.x - w.x) * Math.cos(w.ang) - (P.pos.z - w.z) * Math.sin(w.ang) >= 0 ? 1 : -1; jx += Math.cos(w.ang) * side * 2; jz -= Math.sin(w.ang) * side * 2; }
+  }
   joy.x = jx; joy.y = jz;
   if (state === 'levelup') choose(Math.floor(Math.random() * curOpts.length));
   if (state !== 'play') return;
@@ -41,23 +47,27 @@ function simStep(dt) {
   camera.position.set(P.pos.x, Math.sin(el) * D + 0.8, P.pos.z + Math.cos(el) * D); camera.rotation.set(-pitch, 0, 0);
   const c = SIM.cur, min = Math.floor(time / 60);
   while (c.minute < min) { c.minute++; c.lvlAt[c.minute] = P.lvl; c.dmgAt[c.minute] = simDmg(); }
-  if (state === "play" && time >= (SIM.maxMin || 15) * 60) simEnd("sobrevive");
+  if (SIM.win) { SIM.win = false; simEnd('victoria'); }
+  else if (state === "play" && time >= (SIM.maxMin || 15) * 60) simEnd("sobrevive");
 }
 function simReport() {
   const R = SIM.runs, n = R.length, avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN, f1 = v => isNaN(v) ? '—' : v.toFixed(1);
   const deaths = R.filter(r => r.reason === 'muerte').map(r => r.t / 60).sort((a, b) => a - b);
   const pct = p => deaths.length ? deaths[Math.min(deaths.length - 1, Math.floor(p * deaths.length))] : NaN;
   let out = `SIMULACIÓN: ${n} partidas\n`;
-  out += `Sobreviven 15 min: ${n - deaths.length}/${n}\n`;
+  out += `Vencen al Gigante: ${R.filter(r => r.reason === 'victoria').length}/${n} (minuto medio ${f1(avg(R.filter(r => r.reason === 'victoria').map(r => r.t / 60)))}) · llegan al min 20 sin vencer: ${R.filter(r => r.reason === 'sobrevive').length}\n`;
   out += `Muerte (min): media ${f1(avg(deaths))} · p10 ${f1(pct(0.1))} · mediana ${f1(pct(0.5))} · p90 ${f1(pct(0.9))}\n`;
   out += `Nivel al morir/terminar: media ${f1(avg(R.map(r => r.lvl)))} · enemigos ${f1(avg(R.map(r => r.kills)))}\n\nMinuto | partidas vivas | nivel medio | DPS medio\n`;
-  for (let m = 1; m <= 15; m++) {
+  for (let m = 1; m <= 20; m++) {
     const alive = R.filter(r => r.lvlAt[m] !== undefined); if (!alive.length) break;
     const dps = alive.map(r => (r.dmgAt[m] - (r.dmgAt[m - 1] || 0)) / 60);
     out += `${String(m).padStart(6)} | ${String(alive.length).padStart(14)} | ${f1(avg(alive.map(r => r.lvlAt[m]))).padStart(11)} | ${f1(avg(dps)).padStart(9)}\n`;
   }
-  const bk = R.map(r => r.bossKill[0]).filter(v => v !== undefined);
-  out += `\nHelioth (1ª vez): muerto en ${bk.length}/${R.filter(r => r.t > 150).length} partidas que llegan · tiempo medio ${f1(avg(bk))} s · min ${f1(Math.min(...bk))} · max ${f1(Math.max(...bk))}\n`;
+  out += '\n';
+  BAL.bosses.forEach((b, i) => {
+    const bk = R.map(r => r.bossKill[i]).filter(v => v !== undefined), died = R.filter(r => r.reason === 'muerte' && r.t > b.at && r.bossKill[i] === undefined).length;
+    out += `${BOSS_INFO[b.type].name} (min ${b.at / 60}): muerto en ${bk.length}/${R.filter(r => r.t > b.at).length} partidas que llegan · mueren contra él ${died} · combate medio ${f1(avg(bk))} s · min ${f1(Math.min(...bk))} · max ${f1(Math.max(...bk))}\n`;
+  });
   const ev = R.flatMap(r => r.evoAt), first = R.map(r => r.evoAt[0]).filter(v => v !== undefined), fu = R.flatMap(r => r.fuseAt), evN = {};
   for (const r of R) for (const k of r.evo) evN[k] = (evN[k] || 0) + 1;
   out += `Élites muertos: media ${f1(avg(R.map(r => r.elites)))} · cofres: ${f1(avg(R.map(r => r.chests)))} · curado con setas: ${f1(avg(R.map(r => r.healed)))} de vida por partida\n`;

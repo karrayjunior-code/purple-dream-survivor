@@ -82,12 +82,17 @@ const SND = (() => {
     sprout: v => { tone({ f: 330, f2: 990, type: 'sine', a: 0.2, d: 0.5, v: 0.05 * v, echo: 0.6 }); noise({ f: 900, q: 2, a: 0.2, d: 0.3, v: 0.03 * v }); },
     checkmate: v => { tone({ f: pick([660, 880, 990, 1320]), type: 'square', d: 0.05, v: 0.05 * v }); noise({ type: 'lowpass', f: 900, f2: 200, d: 0.12, v: 0.15 * v }); },
     nova: v => { noise({ type: 'lowpass', f: 1500, f2: 60, a: 0.01, d: 1.3, v: 0.6 * v }); tone({ f: 70, f2: 25, type: 'sine', d: 1.1, v: 0.45 * v }); [84, 88, 91].forEach((m, i) => tone({ f: mtof(m), type: 'triangle', d: 0.5, v: 0.05 * v, t: ctx.currentTime + 0.1 + i * 0.07, echo: 0.6 })); },
+    jump: v => { noise({ f: 300, f2: 1600, q: 2, a: 0.3, d: 0.5, v: 0.2 * v }); tone({ f: 120, f2: 360, type: 'triangle', a: 0.3, d: 0.4, v: 0.08 * v }); },
+    summon: v => { [55, 58, 62].forEach((m, i) => tone({ f: mtof(m), type: 'square', a: 0.05, d: 0.5, v: 0.05 * v, t: ctx.currentTime + i * 0.12, echo: 0.5 })); noise({ f: 700, f2: 2400, q: 4, a: 0.3, d: 0.5, v: 0.12 * v }); },
+    beam: v => { noise({ type: 'highpass', f: 2500, d: 0.5, v: 0.35 * v }); tone({ f: 60, f2: 40, type: 'sawtooth', d: 0.6, v: 0.18 * v }); tone({ f: 1800, f2: 600, type: 'square', d: 0.3, v: 0.04 * v, echo: 0.5 }); },
+    charge: v => { tone({ f: 140, f2: 520, type: 'sawtooth', a: 0.5, d: 0.5, v: 0.06 * v, echo: 0.3 }); noise({ f: 500, f2: 3000, q: 6, a: 0.6, d: 0.3, v: 0.1 * v }); },
+    victory: v => { const t = ctx.currentTime; [60, 64, 67, 72, 67, 72, 76, 79, 84].forEach((m, i) => { tone({ f: mtof(m), type: 'triangle', d: 0.5, v: 0.12 * v, t: t + i * 0.14, echo: 0.5 }); tone({ f: mtof(m - 12), type: 'sine', d: 0.5, v: 0.06 * v, t: t + i * 0.14 }); }); [72, 76, 79, 84].forEach(m => tone({ f: mtof(m), type: 'sine', a: 0.1, d: 2.4, v: 0.07 * v, t: t + 1.3, echo: 0.6 })); },
     over: v => { [69, 65, 62, 57, 53].forEach((m, i) => { tone({ f: mtof(m), type: 'triangle', a: 0.05, d: 1.1, v: 0.13 * v, t: ctx.currentTime + i * 0.28, echo: 0.6 }); tone({ f: mtof(m - 12), type: 'sine', a: 0.05, d: 1.2, v: 0.08 * v, t: ctx.currentTime + i * 0.28 }); }); },
   };
   // Límite de voces: cuántos sonidos iguales a la vez, separación mínima y volumen menor si se repiten
   const LIMIT = { eye: [3, 0.05], moon: [3, 0.07], hit: [3, 0.045], die: [4, 0.04], gem: [3, 0.035], eshot: [2, 0.12], chess: [1, 0.2], portal: [2, 0.2], storm: [2, 0.08], shroom: [3, 0.08],
     bell: [1, 0.3], stars: [2, 0.2], meteor: [3, 0.08], mirror: [2, 0.1], ivy: [1, 0.25], moth: [3, 0.06], skull: [2, 0.2], lava: [2, 0.15], sizzle: [2, 0.08], lantern: [1, 0.3], whip: [2, 0.1], clock: [1, 0.4],
-    chest: [1, 0.5], evolve: [1, 0.5], elite: [1, 1], slam: [2, 0.1], eat: [1, 0.2], sprout: [1, 0.5], checkmate: [3, 0.05], nova: [1, 0.5] };
+    chest: [1, 0.5], evolve: [1, 0.5], elite: [1, 1], slam: [2, 0.1], eat: [1, 0.2], sprout: [1, 0.5], checkmate: [3, 0.05], nova: [1, 0.5], jump: [1, 0.3], summon: [1, 0.5], beam: [1, 0.3], charge: [2, 0.2], victory: [1, 2] };
   let gemN = 0, gemT = 0; const lastStart = {};
   function play(key) {
     if (!ctx || muted || ctx.state !== 'running') return;
