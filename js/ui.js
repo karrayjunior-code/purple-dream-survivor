@@ -16,8 +16,14 @@ function openLevelUp() {
   const fullP = Object.keys(P.powers).length >= DB.slots.powers, fullR = Object.keys(P.passives).length >= DB.slots.relics;
   for (const k in POWERS) { const l = P.powers[k] || 0; if (l < POWERS[k].max && (l > 0 || !fullP)) pool.push({ kind: 'power', key: k, lvl: l + 1 }); }
   for (const k in PASSIVES) { const l = P.passives[k] || 0; if (l < PASSIVES[k].max && (l > 0 || !fullR)) pool.push({ kind: 'passive', key: k, lvl: l + 1 }); }
-  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  curOpts = pool.slice(0, 3); if (!curOpts.length) curOpts = [{ kind: 'heal' }];
+  // Sorteo ponderado sin repetir: lo que ya tienes sale el doble de a menudo (ayuda a completar builds)
+  curOpts = [];
+  while (curOpts.length < 3 && pool.length) {
+    const w = pool.map(o => o.lvl > 1 ? 2 : 1); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
+    while (i < pool.length - 1 && (r -= w[i]) > 0) i++;
+    curOpts.push(pool.splice(i, 1)[0]);
+  }
+  if (!curOpts.length) curOpts = [{ kind: 'heal' }];
   const box = $('cards'); box.innerHTML = '';
   curOpts.forEach((o, i) => {
     let ic, nm, lv, ds;
@@ -26,7 +32,7 @@ function openLevelUp() {
     else {
       const d = o.kind === 'power' ? POWERS[o.key] : PASSIVES[o.key]; ic = d.ic; nm = d.name;
       isNew = o.lvl === 1; lv = isNew ? 'NUEVO' : 'Nivel ' + o.lvl + ' / ' + d.max;
-      ds = o.kind === 'power' && o.lvl > 1 ? d.up : d.desc;
+      ds = o.kind === 'power' && o.lvl > 1 ? upText(o.key, o.lvl) : d.desc;
     }
     const b = document.createElement('button'); b.className = 'card frame';
     b.innerHTML = `<span class="key">${i + 1}</span><div class="tile">${icon(ic)}</div><div><div class="nm">${nm}</div><div class="lv${isNew ? ' new' : ''}">${lv}</div><div class="ds">${ds}</div></div>`;

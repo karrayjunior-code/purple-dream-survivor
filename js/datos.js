@@ -6,37 +6,75 @@
 // Las escuelas de magia agrupan los poderes; las reliquias son las pasivas.
 const DB = {
   schools: { sueno: 'Sueño', vacio: 'Vacío', pantano: 'Pantano', fuego: 'Fuego' },
+  // Poderes: 7 niveles. 'st' tiene una columna por estadística con su valor en cada nivel (1..7);
+  // lo que gana cada nivel se escribe solo a partir de estas tablas (upText). 'n' = cuántos (ojos, lunas, rayos...).
   powers: {
-    eye:     { active: true,  school: 'sueno',   ic: 'eye',    name: 'Ojo vigilante',       max: 6, desc: 'Un ojo flotante dispara rayos al enemigo más cercano.', up: 'Dispara más rápido, más daño y atraviesa enemigos.', relic: 'twin' },
-    moons:   { active: true,  school: 'sueno',   ic: 'moons',  name: 'Lunas orbitales',     max: 5, desc: 'Lunas que giran a tu alrededor y golpean todo lo que tocan.', up: '+1 luna y más daño.', relic: 'candle' },
-    chess:   { active: true,  school: 'sueno',   ic: 'chess',  name: 'Suelo de ajedrez',    max: 5, desc: 'Aparece un tablero bajo tus pies que daña y ralentiza.', up: 'Tablero más grande y más frecuente.', relic: 'haste' },
-    bell:    { active: false, school: 'sueno',                 name: 'Campana del sueño',   max: 7, desc: 'Onda circular que aturde 1 s.' },
-    portal:  { active: true,  school: 'vacio',   ic: 'portal', name: 'Portal galáctico',    max: 5, desc: 'Una espiral de estrellas absorbe y tritura enemigos.', up: 'Portal más grande y más fuerte.', relic: 'magnet' },
-    storm:   { active: true,  school: 'vacio',   ic: 'storm',  name: 'Tormenta morada',     max: 5, desc: 'Caen rayos morados sobre enemigos cercanos.', up: 'Más rayos y más daño.', relic: 'power' },
-    stars:   { active: false, school: 'vacio',                 name: 'Lluvia de estrellas', max: 7, desc: 'Meteoritos que caen en zonas al azar.', relic: 'lens' },
-    mirror:  { active: false, school: 'vacio',                 name: 'Espejo roto',         max: 7, desc: 'Abanico de fragmentos hacia donde caminas.' },
-    shroom:  { active: true,  school: 'pantano', ic: 'shroom', name: 'Champiñón de ácido',  max: 5, desc: 'Dejas setas que explotan en ácido verde.', up: 'Explosión más grande y más daño.', relic: 'chalice' },
-    ivy:     { active: false, school: 'pantano',               name: 'Hiedra de espinas',   max: 7, desc: 'Deja un rastro de espinas al andar.' },
-    moths:   { active: false, school: 'pantano',               name: 'Mariposas nocturnas', max: 7, desc: 'Enjambre que persigue y muerde.' },
-    skull:   { active: false, school: 'pantano',               name: 'Calavera aullante',   max: 7, desc: 'Calavera que atraviesa filas y empuja.' },
-    lava:    { active: false, school: 'fuego',                 name: 'Bola de lava',        max: 7, desc: 'Bola que rebota entre enemigos y quema.', relic: 'scale' },
-    lantern: { active: false, school: 'fuego',                 name: 'Linterna de almas',   max: 7, desc: 'Cono de fuego delante del mago.' },
-    whip:    { active: false, school: 'fuego',                 name: 'Látigo de sombra',    max: 7, desc: 'Barrido rápido a ambos lados.' },
-    clock:   { active: false, school: 'fuego',                 name: 'Reloj roto',          max: 7, desc: 'Zona que ralentiza el tiempo a los enemigos.' },
+    eye:     { active: true, school: 'sueno',   ic: 'eye',     name: 'Ojo vigilante',       n: 'ojo', desc: 'Un ojo flotante dispara rayos al enemigo más cercano.',
+      st: { cd: [0.9, 0.85, 0.8, 0.75, 0.65, 0.55, 0.45], dmg: [8, 11, 11, 14, 17, 17, 22], pierce: [0, 0, 1, 1, 1, 2, 3], n: [1, 1, 1, 2, 2, 3, 3] } },
+    moons:   { active: true, school: 'sueno',   ic: 'moons',   name: 'Lunas orbitales',     n: 'luna', desc: 'Lunas que giran a tu alrededor y golpean todo lo que tocan.',
+      st: { n: [2, 2, 3, 3, 4, 4, 5], dmg: [5, 7, 8, 9, 10, 12, 14], r: [2.6, 2.6, 2.85, 2.85, 3.1, 3.1, 3.4], spin: [2.8, 2.8, 3, 3, 3.2, 3.2, 3.6] } },
+    chess:   { active: true, school: 'sueno',   ic: 'chess',   name: 'Suelo de ajedrez',    desc: 'Aparece un tablero bajo tus pies que daña y ralentiza.',
+      st: { cd: [4.9, 4.6, 4.3, 4, 3.6, 3.3, 2.8], r: [5.5, 6, 6.5, 7, 7.5, 8, 9], dmg: [3.5, 4.3, 5.1, 5.8, 6.6, 7.5, 8.9], dur: [2.6, 2.6, 2.6, 2.8, 2.8, 3, 3.2] } },
+    bell:    { active: true, school: 'sueno',   ic: 'bell',    name: 'Campana del sueño',   desc: 'Una campana dorada suena sobre ti: la onda daña y aturde 1 s.',
+      st: { cd: [5, 4.7, 4.4, 4.1, 3.8, 3.5, 3], r: [4, 4.4, 4.8, 5.2, 5.6, 6, 6.8], dmg: [18, 24, 29, 35, 40, 47, 58], stun: [1, 1, 1.1, 1.2, 1.3, 1.4, 1.6] } },
+    portal:  { active: true, school: 'vacio',   ic: 'portal',  name: 'Portal galáctico',    desc: 'Una espiral de estrellas absorbe y tritura enemigos.',
+      st: { cd: [6.7, 6.3, 5.9, 5.5, 5, 4.6, 4], r: [3.1, 3.3, 3.5, 3.8, 4, 4.3, 4.6], dmg: [2.7, 3.1, 3.6, 4, 4.5, 5, 5.9], dur: [3.2, 3.2, 3.4, 3.4, 3.6, 3.6, 4] } },
+    storm:   { active: true, school: 'vacio',   ic: 'storm',   name: 'Tormenta morada',     n: 'rayo', desc: 'Caen rayos morados sobre enemigos cercanos.',
+      st: { cd: [2.1, 1.95, 1.8, 1.65, 1.5, 1.35, 1.15], n: [1, 2, 2, 3, 3, 4, 5], dmg: [17, 20, 23, 26, 30, 33, 38], r: [1.3, 1.3, 1.4, 1.4, 1.5, 1.5, 1.7] } },
+    stars:   { active: true, school: 'vacio',   ic: 'stars',   name: 'Lluvia de estrellas', n: 'meteorito', desc: 'Meteoritos dorados caen cerca de ti y estallan.',
+      st: { cd: [3, 2.8, 2.6, 2.4, 2.2, 2, 1.8], n: [2, 2, 3, 3, 4, 4, 5], r: [1.8, 1.9, 2, 2.1, 2.2, 2.3, 2.6], dmg: [13, 16, 18, 20, 22, 25, 29] } },
+    mirror:  { active: true, school: 'vacio',   ic: 'mirror',  name: 'Espejo roto',         n: 'fragmento', desc: 'Lanzas un abanico de fragmentos de espejo hacia donde caminas.',
+      st: { cd: [1.6, 1.5, 1.4, 1.3, 1.2, 1.1, 1], n: [3, 3, 4, 4, 5, 5, 7], dmg: [16, 22, 22, 27, 30, 35, 42], pierce: [0, 0, 1, 1, 1, 2, 2] } },
+    shroom:  { active: true, school: 'pantano', ic: 'shroom',  name: 'Champiñón de ácido',  n: 'seta', desc: 'Dejas setas que explotan en ácido verde.',
+      st: { cd: [3.5, 3.2, 2.9, 2.7, 2.4, 2.2, 1.9], n: [1, 1, 1, 1, 2, 2, 2], r: [2.8, 3, 3.2, 3.4, 3.6, 3.8, 4.2], dmg: [25, 31, 37, 43, 50, 57, 66] } },
+    ivy:     { active: true, school: 'pantano', ic: 'ivy',     name: 'Hiedra de espinas',   desc: 'Al andar dejas un rastro de espinas que daña y frena.',
+      st: { every: [0.32, 0.3, 0.3, 0.28, 0.26, 0.24, 0.22], r: [0.9, 1, 1, 1.1, 1.2, 1.3, 1.45], dmg: [3, 4, 5, 6, 7, 8, 10], dur: [2.5, 2.7, 3, 3.2, 3.5, 3.8, 4.2] } },
+    moths:   { active: true, school: 'pantano', ic: 'moths',   name: 'Mariposas nocturnas', n: 'mariposa', desc: 'Un enjambre de polillas moradas persigue y muerde.',
+      st: { n: [2, 3, 3, 4, 5, 5, 6], dmg: [10, 10, 14, 14, 16, 20, 23], cd: [0.7, 0.7, 0.65, 0.6, 0.55, 0.5, 0.45] } },
+    skull:   { active: true, school: 'pantano', ic: 'howl',    name: 'Calavera aullante',   n: 'calavera', desc: 'Una calavera aúlla, atraviesa filas enteras y las empuja.',
+      st: { cd: [2.4, 2.2, 2.2, 2, 1.8, 1.7, 1.5], n: [1, 1, 2, 2, 2, 3, 3], dmg: [10, 13, 14, 16, 19, 21, 24], r: [1, 1, 1.1, 1.2, 1.3, 1.4, 1.6] } },
+    lava:    { active: true, school: 'fuego',   ic: 'lava',    name: 'Bola de lava',        n: 'bola', desc: 'Una bola de lava rebota entre enemigos y los deja ardiendo.',
+      st: { cd: [2.5, 2.3, 2.2, 2, 1.8, 1.7, 1.5], n: [1, 1, 1, 1, 1, 2, 2], bounce: [3, 4, 4, 5, 6, 6, 8], dmg: [19, 22, 27, 30, 35, 40, 48], burn: [5, 5, 6, 8, 9, 11, 14] } },
+    lantern: { active: true, school: 'fuego',   ic: 'lantern', name: 'Linterna de almas',   desc: 'Una linterna flotante escupe un cono de fuego hacia el enemigo más cercano.',
+      st: { cd: [2.2, 2.1, 2, 1.9, 1.8, 1.6, 1.4], r: [4, 4.4, 4.8, 5.2, 5.6, 6, 6.6], ang: [0.45, 0.45, 0.5, 0.5, 0.55, 0.55, 0.62], dmg: [16, 21, 23, 29, 34, 39, 47] } },
+    whip:    { active: true, school: 'fuego',   ic: 'whip',    name: 'Látigo de sombra',    desc: 'Un látigo de sombra barre a ambos lados del mago.',
+      st: { cd: [1.8, 1.7, 1.6, 1.5, 1.4, 1.3, 1.1], r: [3.5, 3.8, 4.1, 4.4, 4.7, 5, 5.6], dmg: [15, 19, 23, 26, 31, 36, 43] } },
+    clock:   { active: true, school: 'fuego',   ic: 'clock',   name: 'Reloj roto',          desc: 'Un reloj roto en el suelo frena el tiempo de los enemigos.',
+      st: { cd: [7, 6.6, 6.2, 5.8, 5.4, 5, 4.5], r: [3, 3.3, 3.6, 3.9, 4.2, 4.5, 5], dur: [3, 3.2, 3.4, 3.6, 3.8, 4, 4.5], k: [0.35, 0.33, 0.3, 0.28, 0.25, 0.22, 0.2], dmg: [3, 4.5, 4.5, 6, 7.5, 9, 10.5] } },
   },
+  // Reliquias (pasivas). Su efecto en juego.js (areaMul, durMul, nProj, projSpd, armor, regen, luck...).
   relics: {
-    speed:   { active: true,  ic: 'speed',  name: 'Botas de niebla',   max: 5, desc: '+8% velocidad de movimiento.' },
-    vit:     { active: true,  ic: 'vit',    name: 'Corazón astral',    max: 5, desc: '+20 vida máxima y te cura entero.' },
-    magnet:  { active: true,  ic: 'magnet', name: 'Imán de cristales', max: 5, desc: '+40% radio para recoger cristales.' },
-    power:   { active: true,  ic: 'power',  name: 'Orbe arcano',       max: 5, desc: '+12% daño de todos los poderes.' },
-    haste:   { active: true,  ic: 'haste',  name: 'Reloj de arena',    max: 5, desc: 'Los hechizos se lanzan un 8% más rápido.' },
-    lens:    { active: false, name: 'Lupa de cristal',   max: 5, desc: '+área de los poderes.' },
-    twin:    { active: false, name: 'Espejo gemelo',     max: 5, desc: '+1 proyectil.' },
-    candle:  { active: false, name: 'Vela negra',        max: 5, desc: '+duración de los poderes.' },
-    clover:  { active: false, name: 'Trébol podrido',    max: 5, desc: '+suerte.' },
-    scale:   { active: false, name: 'Escama de dragón',  max: 5, desc: '+armadura.' },
-    chalice: { active: false, name: 'Cáliz de sangre',   max: 5, desc: 'Regeneración de vida.' },
-    feather: { active: false, name: 'Pluma de cuervo',   max: 5, desc: '+velocidad de proyectil.' },
+    speed:   { active: true, ic: 'speed',   name: 'Botas de niebla',   max: 5, desc: '+8% velocidad de movimiento.' },
+    vit:     { active: true, ic: 'vit',     name: 'Corazón astral',    max: 5, desc: '+20 vida máxima y te cura entero.' },
+    magnet:  { active: true, ic: 'magnet',  name: 'Imán de cristales', max: 5, desc: '+40% radio para recoger cristales.' },
+    power:   { active: true, ic: 'power',   name: 'Orbe arcano',       max: 5, desc: '+12% daño de todos los poderes.' },
+    haste:   { active: true, ic: 'haste',   name: 'Reloj de arena',    max: 5, desc: 'Los hechizos se lanzan un 8% más rápido.' },
+    lens:    { active: true, ic: 'lens',    name: 'Lupa de cristal',   max: 5, desc: '+10% área de los poderes.' },
+    twin:    { active: true, ic: 'twin',    name: 'Espejo gemelo',     max: 2, desc: '+1 proyectil a los poderes que lanzan cosas.' },
+    candle:  { active: true, ic: 'candle',  name: 'Vela negra',        max: 5, desc: '+12% duración de tableros, portales, espinas y relojes.' },
+    clover:  { active: true, ic: 'clover',  name: 'Trébol podrido',    max: 5, desc: 'Suerte: +30% pociones y 5% de bolitas dobles.' },
+    scale:   { active: true, ic: 'scale',   name: 'Escama de dragón',  max: 5, desc: '+1 armadura: cada golpe te quita 1 menos.' },
+    chalice: { active: true, ic: 'chalice', name: 'Cáliz de sangre',   max: 5, desc: 'Regeneras 0,3 de vida por segundo.' },
+    feather: { active: true, ic: 'feather', name: 'Pluma de cuervo',   max: 5, desc: '+15% velocidad de proyectiles y mariposas.' },
+  },
+  // Evoluciones (Fase 3): poder a nivel 7 + su reliquia + cofre de élite o de jefe. Aún sin activar.
+  evolutions: {
+    eye:     { active: false, relic: 'twin',    name: 'Mil Ojos',          desc: 'Anillo de ojos con rayos continuos.' },
+    moons:   { active: false, relic: 'candle',  name: 'Eclipse Eterno',    desc: 'Lunas que nunca desaparecen y crecen.' },
+    chess:   { active: false, relic: 'haste',   name: 'Jaque Mate',        desc: 'Casillas que explotan en cadena.' },
+    portal:  { active: false, relic: 'magnet',  name: 'Agujero Negro',     desc: 'Absorbe también bolitas de exp.' },
+    storm:   { active: false, relic: 'power',   name: 'Cólera del Cielo',  desc: 'Rayos que saltan entre enemigos.' },
+    shroom:  { active: false, relic: 'chalice', name: 'Bosque Podrido',    desc: 'Setas que curan al explotar.' },
+    stars:   { active: false, relic: 'lens',    name: 'Supernova',         desc: 'Un meteorito gigante cada 10 s.' },
+    lava:    { active: false, relic: 'scale',   name: 'Corazón de Volcán', desc: 'Charcos de lava permanentes.' },
+    bell:    { active: false, relic: 'vit',     name: 'Repique del Alba',  desc: 'Doble onda que aturde 2 s; cada enemigo aturdido te cura 0,5.' },
+    mirror:  { active: false, relic: 'feather', name: 'Caleidoscopio',     desc: 'Los fragmentos se dividen en tres al golpear.' },
+    ivy:     { active: false, relic: 'speed',   name: 'Zarza Viva',        desc: 'Las espinas atan a los enemigos 1 s y persiguen a los cercanos.' },
+    moths:   { active: false, relic: 'clover',  name: 'Plaga Lunar',       desc: 'Cada enemigo que matan suelta una mariposa nueva (hasta 20).' },
+    skull:   { active: false, relic: 'candle',  name: 'Coro de Réquiem',   desc: 'Calaveras que giran a tu alrededor aullando y hacen huir a los enemigos.' },
+    lantern: { active: false, relic: 'power',   name: 'Faro de Almas',     desc: 'El cono de fuego gira 360º sin parar.' },
+    whip:    { active: false, relic: 'haste',   name: 'Danza de Sombras',  desc: 'Cuatro latigazos en cruz que dejan cortes que sangran sombra.' },
+    clock:   { active: false, relic: 'lens',    name: 'Reloj sin Horas',   desc: 'Zona enorme que congela a los enemigos 1 s cada 3 s.' },
   },
   // Objetos especiales: solo salen de cofres de jefe (Fase 4). Rareza: raro, épico, legendario.
   items: {
@@ -70,5 +108,25 @@ const DB = {
 };
 try { const m = location.search.match(/[?&]bal=([^&]+)/); if (m) Object.assign(DB.balance, JSON.parse(decodeURIComponent(m[1]))); } catch (e) { console.warn('bal', e); }
 const BAL = DB.balance;
+for (const k in DB.powers) { const d = DB.powers[k]; d.max = Object.values(d.st)[0].length; d.relic = DB.evolutions[k].relic; }
+// Qué gana un poder al pasar al nivel 'lv' (se escribe solo a partir de las tablas 'st')
+function upText(k, lv) {
+  const d = DB.powers[k], a = {}, b = {}, out = [], pct = (x, y) => Math.round((y / x - 1) * 100);
+  for (const s in d.st) { a[s] = d.st[s][lv - 2]; b[s] = d.st[s][lv - 1]; }
+  if (b.n > a.n) out.push(`+${b.n - a.n} ${d.n}${b.n - a.n > 1 ? 's' : ''}`);
+  if (b.dmg > a.dmg) out.push(`+${pct(a.dmg, b.dmg)}% daño`);
+  if (b.cd < a.cd) out.push(`−${-pct(a.cd, b.cd)}% recarga`);
+  if (b.every < a.every) out.push('más espinas');
+  if (b.r > a.r) out.push(`+${pct(a.r, b.r)}% ${k === 'whip' || k === 'lantern' ? 'alcance' : k === 'skull' ? 'tamaño' : k === 'moons' ? 'órbita' : 'área'}`);
+  if (b.ang > a.ang) out.push('cono más ancho');
+  if (b.dur > a.dur) out.push(`+${pct(a.dur, b.dur)}% duración`);
+  if (b.pierce > a.pierce) out.push(`atraviesa ${b.pierce}`);
+  if (b.stun > a.stun) out.push(`aturde ${String(b.stun).replace('.', ',')} s`);
+  if (b.bounce > a.bounce) out.push(`${b.bounce} rebotes`);
+  if (b.burn > a.burn) out.push(`quema ${b.burn}/s`);
+  if (b.k < a.k) out.push('frena más');
+  if (b.spin > a.spin) out.push('giran más rápido');
+  return out.join(' · ');
+}
 const POWERS = Object.fromEntries(Object.entries(DB.powers).filter(([, d]) => d.active));
 const PASSIVES = Object.fromEntries(Object.entries(DB.relics).filter(([, d]) => d.active));

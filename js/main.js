@@ -34,6 +34,7 @@ function update(dt) {
   if (moving) { const target = Math.atan2(mx, mz); let dr = target - player.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); player.rotation.y += dr * Math.min(1, dt * 12); }
   player.visible = P.inv > 0 ? Math.floor(time * 20) % 2 === 0 : true;
   P.inv -= dt;
+  if (P.passives.chalice) P.hp = Math.min(P.maxHp, P.hp + regen() * dt);   // Cáliz de sangre
 
   // Aparición de enemigos
   spawnT -= dt;
@@ -51,8 +52,9 @@ function update(dt) {
     if (e.dead) continue;
     const g = e.g, dx = P.pos.x - g.position.x, dz = P.pos.z - g.position.z, d = Math.hypot(dx, dz) || 0.001;
     if (d > DESPAWN && !e.def.boss) { const [x, z] = spawnPoint(); g.position.set(x, 0, z); continue; }
-    e.slow -= dt; e.moonCd -= dt;
-    const s = e.speed * (e.slow > 0 ? 0.55 : 1);
+    e.slow -= dt; e.moonCd -= dt; e.stun -= dt; e.tslow -= dt;
+    // aturdido (Campana) = quieto, salvo jefes; Reloj roto frena más que el ajedrez
+    const s = e.stun > 0 && !e.def.boss ? 0 : e.speed * (e.tslow > 0 ? e.tslowK : e.slow > 0 ? 0.55 : 1);
     g.position.x += dx / d * s * dt; g.position.z += dz / d * s * dt;
     if (!e.def.boss) g.rotation.y = Math.atan2(dx, dz);
     if (e.def.boss) {
@@ -94,8 +96,8 @@ function update(dt) {
 
   // Proyectiles
   for (let i = bolts.length - 1; i >= 0; i--) {
-    const b = bolts[i]; b.life -= dt; b.mesh.position.x += b.vx * dt; b.mesh.position.z += b.vz * dt;
-    { const bp = b.mesh.position; emit(bp.x + rand(-0.08, 0.08), bp.y + rand(-0.08, 0.08), bp.z + rand(-0.08, 0.08), -b.vx * 0.06 + rand(-0.4, 0.4), rand(-0.2, 0.4), -b.vz * 0.06 + rand(-0.4, 0.4), b.enemy ? 0xff5a00 : pick([0x9ffbff, 0xe2c4ff, 0x3ef0ff]), b.enemy ? 0.35 : 0.3); }   // estela
+    const b = bolts[i]; b.life -= dt; b.mesh.position.x += b.vx * dt; b.mesh.position.z += b.vz * dt; if (b.spin) b.mesh.rotation.z += b.spin * dt;
+    { const bp = b.mesh.position; emit(bp.x + rand(-0.08, 0.08), bp.y + rand(-0.08, 0.08), bp.z + rand(-0.08, 0.08), -b.vx * 0.06 + rand(-0.4, 0.4), rand(-0.2, 0.4), -b.vz * 0.06 + rand(-0.4, 0.4), b.enemy ? 0xff5a00 : pick(b.trail || [0x9ffbff, 0xe2c4ff, 0x3ef0ff]), b.enemy ? 0.35 : 0.3); }   // estela
     let dead = b.life <= 0;
     if (b.enemy) {
       const dx = P.pos.x - b.mesh.position.x, dz = P.pos.z - b.mesh.position.z;
@@ -103,11 +105,15 @@ function update(dt) {
     } else {
       for (const e of enemies) {
         if (e.dead || b.hit.has(e)) continue;
-        const dx = e.g.position.x - b.mesh.position.x, dz = e.g.position.z - b.mesh.position.z, rr = e.r + 0.25;
-        if (dx * dx + dz * dz < rr * rr) { hurt(e, b.dmg, 'eye'); b.hit.add(e); if (b.pierce-- <= 0) { dead = true; break; } }
+        const dx = e.g.position.x - b.mesh.position.x, dz = e.g.position.z - b.mesh.position.z, rr = e.r + b.hr;
+        if (dx * dx + dz * dz < rr * rr) {
+          hurt(e, b.dmg, b.src); b.hit.add(e);
+          if (b.knock && !e.def.boss) { const v = Math.hypot(b.vx, b.vz) || 1; e.g.position.x += b.vx / v * b.knock; e.g.position.z += b.vz / v * b.knock; }
+          if (b.pierce-- <= 0) { dead = true; break; }
+        }
       }
     }
-    if (dead) { scene.remove(b.mesh); bolts.splice(i, 1); }
+    if (dead) { scene.remove(b.mesh); if (b.onEnd) b.onEnd(b); bolts.splice(i, 1); }
   }
 
   // Cristales

@@ -28,15 +28,13 @@ Inspirada en la tendencia de TikTok de CGI de finales de los 90 / principios de 
 ## Contenido decidido
 **Protagonista:** mago con sombrero de punta y túnica estrellada.
 
-**Poderes (magia surrealista, nada de armas):**
-- 👁️ Ojo vigilante — ojo flotante que dispara al enemigo más cercano (poder inicial).
-- 🌙 Lunas orbitales — lunas que giran alrededor y golpean.
-- ♟️ Suelo de ajedrez — tablero bajo el jugador que daña y ralentiza.
-- 🌀 Portal galáctico — espiral de estrellas que absorbe enemigos.
-- ⚡ Tormenta morada — rayos sobre enemigos cercanos.
-- 🍄 Champiñón de ácido — setas que explotan en ácido verde.
+**Poderes (magia surrealista, nada de armas), 16 en 4 escuelas, 7 niveles cada uno:**
+- Sueño: Ojo vigilante (inicial), Lunas orbitales, Suelo de ajedrez, Campana del sueño (onda que aturde).
+- Vacío: Portal galáctico, Tormenta morada, Lluvia de estrellas (meteoritos con aviso), Espejo roto (abanico de fragmentos hacia donde caminas).
+- Pantano: Champiñón de ácido, Hiedra de espinas (rastro al andar), Mariposas nocturnas (enjambre que muerde), Calavera aullante (atraviesa y empuja).
+- Fuego: Bola de lava (rebota y quema), Linterna de almas (cono de fuego al más cercano), Látigo de sombra (barrido a los dos lados), Reloj roto (zona que frena el tiempo).
 
-**Pasivas:** Botas de niebla (velocidad), Corazón astral (vida), Imán de cristales (recogida), Orbe arcano (daño), Reloj de arena (cadencia).
+**Reliquias (12):** Botas de niebla (velocidad), Corazón astral (vida), Imán de cristales (recogida), Orbe arcano (daño), Reloj de arena (cadencia), Lupa de cristal (área), Espejo gemelo (+1 proyectil), Vela negra (duración), Trébol podrido (suerte: pociones y bolitas dobles), Escama de dragón (armadura), Cáliz de sangre (regeneración), Pluma de cuervo (velocidad de proyectil).
 
 **Enemigos (mucha variedad):** goblins, esqueletos, ojos flotantes, encapuchados rojos (disparan) y gnomos súper raros (el gnomo se divide en 2 mini-gnomos más pequeños y débiles; se quieren más variantes raras).
 
@@ -79,7 +77,7 @@ Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90)
 ## Estado actual
 - `index.html`: HTML y CSS; carga los scripts de `js/` en orden.
 - `js/`: el código, en **scripts clásicos sin build** (no módulos ES): todos comparten el ámbito global, así que el **orden de `<script>` en `index.html` importa** (un archivo solo puede usar al cargar lo de los anteriores; dentro de funciones, cualquier cosa). Lo que arranca el juego (carga de modelos y bucle) va en `main.js`, el último.
-  - `base.js`: utilidades (`$`, `rand`, `pick`, `TAU`) e iconos pixel art (`ICON_PAL`, `ICONS`, `icon()`).
+  - `base.js`: utilidades (`$`, `rand`, `pick`, `TAU`) e iconos pixel art (`ICON_PAL`, `ICONS`, `icon()`): uno por poder y reliquia.
   - `sonido.js`: `SND` (efectos y música sintetizados).
   - `render.js`: renderer, escena, cámara, post-proceso, `resize`, resolución dinámica (`perfTick`/`dynScale`), luces, `canvasTex`, texturas y geometrías/materiales compartidos (`G`, `M`).
   - `personajes.js`: `charShader`, `Rig`, `mergeParts`, poses, paleta `PAL` y modelos por código (`PROC`: goblin, ojo, gnomo).
@@ -88,9 +86,9 @@ Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90)
   - `particulas.js`: partículas de hechizos (`emit`, `burst`).
   - `enemigos.js`: `ETYPES`, `WAVES`, horneado de animaciones e InstancedMesh (`bakeProc`, `bakeGltf`, `renderEnemies`) y `spawnPoint`.
   - `jugador.js`: aura del jugador (`buildPlayer`) y mago KayKit animado (`mage*`).
-  - `datos.js`: `DB`, `BAL`, `POWERS`, `PASSIVES`.
-  - `juego.js`: estado de la partida (`P`, `state`, listas), `reset`, combate (`hurt`, `kill`, `damagePlayer`...), proyectiles, bolitas de exp y efectos.
-  - `poderes.js`: mallas y lógica de los poderes (`syncPowerMeshes`, `updatePowers`).
+  - `datos.js`: `DB` (poderes con sus tablas de 7 niveles `st`, reliquias, evoluciones, objetos, curvas), `BAL`, `upText()` (texto de cada nivel), `POWERS`, `PASSIVES`.
+  - `juego.js`: estado de la partida (`P`, `state`, listas, temporizadores `W`), efecto de las reliquias (`dmgMul`, `cdMul`, `areaMul`, `durMul`, `nProj`, `projSpd`, `armor`, `regen`, `luck`), `reset`, combate (`hurt`, `kill`, `damagePlayer`...), proyectiles (`shoot`, `fireBolt`), bolitas de exp y efectos.
+  - `poderes.js`: mallas, efectos y lógica de los 16 poderes (`ST(k)` lee las stats del nivel, `syncPowerMeshes`, `updatePowers`; quemaduras y aturdidos).
   - `ui.js`: subida de nivel, mensajes, controles (teclado y joystick), pausa con build, créditos, botones, mejor tiempo y game over.
   - `sim.js`: simulador (`?sim=`).
   - `main.js`: carga de modelos, `update`, HUD y bucle principal.
@@ -105,19 +103,19 @@ Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90)
 - Resolución: 100% en PC (hasta 2x) y ~75-90% en móvil; un medidor baja la resolución solo lo necesario si el dispositivo no llega a ~45 fps y la recupera poco a poco (`perfTick`/`dynScale`). Texturas pintadas a 2-4x con filtrado suave, mipmaps y anisotrópico; textura del mago a 256 px.
 - Escenario: suelo con un shader de zonas (mapa de datos 512×512: piedra con grietas eléctricas, hierba morada, senderos de ajedrez, charcos cian animados). Decoración (setas, árboles retorcidos, torres con ventanas, cristales, caras de piedra, rocas, matas) hecha con piezas de muy pocos polígonos y fusionada por trozos de 40×40 (≈100k vértices en total, pocas draw calls). Siluetas de montañas, castillos y árboles en un anillo en el horizonte.
 - El mago lleva un círculo de luz bajo los pies y un borde de luz más claro que el resto.
-- Partículas de hechizos: un único sistema de puntos aditivos (`emit`/`burst`): estelas de proyectiles, chispas de lunas, remolino del portal, destellos de rayos, ácido de setas, brillo del ajedrez y al morir enemigos.
-- Sonido (módulo `SND`): todo sintetizado con Web Audio, sin archivos. Efectos por poder, golpes, muertes, cristales (suben de tono en racha), subir de nivel, daño, Helioth y game over; música en bucle por secuenciador (tranquila 70 bpm inquietante y otra de jefe 128 bpm, con fundido). Límite de voces por sonido, eco compartido y compresor. Arranca al pulsar "Jugar"; se suspende en pausa; botón de silencio (y tecla M) recordado en `localStorage`.
+- Partículas de hechizos: un único sistema de puntos aditivos (`emit`/`burst`): estelas de proyectiles, chispas de lunas, remolino del portal, destellos de rayos, ácido de setas, brillo del ajedrez, estelas de meteoritos y lava, fuego de la linterna, arena del reloj, estrellitas de aturdidos y al morir enemigos.
+- Sonido (módulo `SND`): todo sintetizado con Web Audio, sin archivos. Un efecto por cada poder (y golpe de meteorito y chisporroteo de lava), golpes, muertes, cristales (suben de tono en racha), subir de nivel, daño, Helioth y game over; música en bucle por secuenciador (tranquila 70 bpm inquietante y otra de jefe 128 bpm, con fundido). Límite de voces por sonido, eco compartido y compresor. Arranca al pulsar "Jugar"; se suspende en pausa; botón de silencio (y tecla M) recordado en `localStorage`.
 - Los enemigos aparecen siempre fuera de la vista (`spawnPoint`: comprueba el campo de visión) o dentro de la niebla al frente.
-- **Diseño y plan por fases:** `docs/DISENO.md` (referencia para todo lo nuevo). Fase 1 hecha.
-- **Datos (`DB` en `js/datos.js`):** 16 poderes (6 activos), 12 reliquias (5 activas), 12 objetos especiales (solo datos hasta la Fase 4), bolitas de experiencia, curvas de dificultad e inventario 6 + 6. `active: false` = definido pero aún no implementado.
+- **Diseño y plan por fases:** `docs/DISENO.md` (referencia para todo lo nuevo; incluye la tabla de niveles de cada poder). Fases 1 y 2 hechas.
+- **Datos (`DB` en `js/datos.js`):** 16 poderes y 12 reliquias activos; 16 evoluciones y 12 objetos especiales solo como datos (`active: false`, Fases 3 y 4); bolitas de experiencia, curvas de dificultad e inventario 6 + 6. Cada poder tiene `st`: una columna por estadística con su valor en los niveles 1-7 (cd = recarga, n = cuántos, r = área/alcance...); para equilibrar, cambia esas tablas (el texto de las cartas sale solo con `upText`). En la subida de nivel, lo que ya tienes sale el doble de a menudo.
 - **Equilibrio (`DB.balance`, en `js/datos.js`):** vida del jugador 100, fórmula de exp por nivel `10 + 11·nivel + 0,08·nivel²` (nivel ≈ 15/30/45 en los minutos 5/10/15), Helioth a las 2:30 con 930 de vida, 10 de daño por contacto y disparos de 6; encapuchados: disparo 5, cada 4-6 s, alcance 12, velocidad 6. Oleadas: ojos 0:30, gnomos 1:00, esqueletos 2:00, encapuchados 4:00.
 - **Curvas (`DB.curve`, t en minutos):** vida de enemigos 1 + 0,12t + 0,012t² (×1,15 por minuto pasado el 15), daño 1 + 0,06t, velocidad +2%/min (tope +30%), enemigos a la vez 30 → 150 (min 5) → 300 (min 10) → 400 (min 15).
 - **Bolitas de exp:** esferas brillantes con núcleo blanco: 1 cian, 5 morada, 25 oro (con aura) y 100 roja con aura grande (la suelta Helioth junto a 4 de 25). Vuelan con estela; con 300 en el suelo, las nuevas se funden con la más lejana.
 - **Pausa:** muestra la build (6 huecos de poderes y 6 de reliquias), tiempo, nivel, enemigos y vida. La pantalla de muerte añade jefes derrotados y el reparto de daño por poder.
 - **Simulador:** `index.html?sim=50` juega 50 partidas sin dibujar con un bot (círculo de radio 20, se acerca a bolitas cercanas y se aparta de enemigos pegados, mejoras al azar) y muestra minuto de muerte, nivel y DPS por minuto, tiempo de combate con Helioth (desde el primer golpe), reparto de daño y daño recibido por fuente. Parámetros: `&r=` radio, `&avoid=` evasión, `&min=` minuto de corte, `&bal={...}` para probar otros valores de `DB.balance`.
 - Publicado con GitHub Pages: https://karrayjunior-code.github.io/purple-dream-survivor/
-- Implementado: 6 poderes, 5 reliquias, 6 tipos de enemigo, jefe Helioth a las 2:30 (pasará al minuto 5 en la Fase 4), joystick táctil, pausa con build, mejor tiempo guardado, simulador.
-- Pendiente: Fases 2-9 de `docs/DISENO.md` (poderes nuevos, evoluciones, élites, jefes, personajes, progresión, escenarios, pulido, CrazyGames).
+- Implementado: 16 poderes con 7 niveles, 12 reliquias, 6 tipos de enemigo, jefe Helioth a las 2:30 (pasará al minuto 5 en la Fase 4), joystick táctil, pausa con build, mejor tiempo guardado, simulador.
+- Pendiente: Fases 3-9 de `docs/DISENO.md` (evoluciones, élites, jefes, personajes, progresión, escenarios, pulido, CrazyGames).
 
 ## Diseño completo
 - El plan del juego completo (poderes, evoluciones, fusiones, Dones, jefes, cofres, personajes, árbol de mejoras, escenarios) está en `docs/DISENO.md`, dividido en 9 fases. Cada fase se pide por número; si algo no encaja con el código, propón antes de hacerlo.

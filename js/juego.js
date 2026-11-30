@@ -4,22 +4,33 @@
 // ---------- Estado ----------
 const player = buildPlayer(); scene.add(player);
 let hoodLast = -9, P, state = 'start', time = 0, spawnT = 0, nextBoss = 150, boss = null, bossCount = 0, waveIdx = 1, pendingLv = 0;
-const enemies = [], bolts = [], gems = [], fx = [], zones = [], portals = [], shrooms = [];
-const W = { eyeT: 0.5, eyes: [], moons: [], moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5 };
+const enemies = [], bolts = [], gems = [], fx = [], zones = [], portals = [], shrooms = [], meteors = [], ivies = [], lavas = [], clocks = [], flames = [];
+// Temporizadores de los poderes (al empezar la partida) y mallas que acompañan al mago
+const W0 = { eyeT: 0.5, moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5, bellT: 1.5, starsT: 1, mirrorT: 0.6, ivyT: 0, skullT: 1, lavaT: 1, lanternT: 1, whipT: 0.8, clockT: 2 };
+const W = Object.assign({ eyes: [], moons: [], moths: [], bell: null, lantern: null }, W0);
 const dmgMul = () => 1 + 0.12 * (P.passives.power || 0);
 const cdMul = () => 1 - 0.08 * (P.passives.haste || 0);
 const pSpeed = () => 6 * (1 + 0.08 * (P.passives.speed || 0));
 const magnetR = () => 2.4 * (1 + 0.4 * (P.passives.magnet || 0));
+// Reliquias de la Fase 2
+const areaMul = () => 1 + 0.1 * (P.passives.lens || 0);
+const durMul = () => 1 + 0.12 * (P.passives.candle || 0);
+const nProj = () => P.passives.twin || 0;
+const projSpd = () => 1 + 0.15 * (P.passives.feather || 0);
+const armor = () => P.passives.scale || 0;
+const regen = () => 0.3 * (P.passives.chalice || 0);
+const luck = () => P.passives.clover || 0;
 
 function clearArr(arr, key) { for (const o of arr) { const m = key ? o[key] : o; if (m) scene.remove(m); } arr.length = 0; }
 function reset() {
-  clearArr(enemies, 'g'); clearArr(bolts, 'mesh'); clearArr(gems, 'mesh'); clearArr(zones, 'mesh'); clearArr(portals, 'mesh'); clearArr(shrooms, 'mesh');
+  clearArr(enemies, 'g'); clearArr(bolts, 'mesh'); clearArr(gems, 'mesh'); clearArr(zones, 'mesh'); clearArr(portals, 'mesh'); clearArr(shrooms, 'mesh'); for (const m of meteors) scene.remove(m.warn); clearArr(meteors, 'mesh'); clearArr(ivies, 'mesh'); clearArr(lavas, 'mesh'); clearArr(clocks, 'mesh'); clearArr(flames, 'mesh');
   for (const f of fx) { scene.remove(f.obj); } fx.length = 0;
   for (const d of dying) scene.remove(d.g); dying.length = 0; corpses.length = 0; mageReset(); clearParticles();
-  W.eyes.forEach(m => scene.remove(m)); W.eyes.length = 0; W.moons.forEach(m => scene.remove(m)); W.moons.length = 0;
+  W.eyes.forEach(m => scene.remove(m)); W.eyes.length = 0; W.moons.forEach(m => scene.remove(m)); W.moons.length = 0; W.moths.forEach(m => scene.remove(m.mesh)); W.moths.length = 0;
+  if (W.lantern) W.lantern.visible = false; if (W.bell) W.bell.visible = false;
   P = { pos: new THREE.Vector3(), hp: BAL.playerHp, maxHp: BAL.playerHp, lvl: 1, xp: 0, next: Math.floor((BAL.xp[0] + BAL.xp[1] + BAL.xp[2]) * BAL.xpMul), inv: 0, kills: 0, powers: { eye: 1 }, passives: {}, dmgBy: {}, hurtBy: {}, bosses: 0 };
   time = 0; spawnT = 0.5; nextBoss = BAL.bossAt; boss = null; bossCount = 0; waveIdx = 1; pendingLv = 0;
-  Object.assign(W, { eyeT: 0.5, moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5 });
+  Object.assign(W, W0);
   bossLight.intensity = 0; $('bosswrap').style.display = 'none';
   player.position.set(0, 0, 0);
   renderPowers();
@@ -33,7 +44,7 @@ function spawnEnemy(type, x, z) {
   if (x === undefined) [x, z] = spawnPoint();
   g.position.set(x, 0, z); if (!rk) scene.add(g);
   const t = time / 60, hpMul = def.boss ? (1 + bossCount * 0.6) * BAL.bossHp / def.hp : DB.curve.hp(t), dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
-  const e = { type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? BAL.bossDmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1 };
+  const e = { type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? BAL.bossDmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1, stun: 0, tslow: 0, tslowK: 1, burnT: 0, burnD: 0, burnTick: 0 };
   enemies.push(e); return e;
 }
 function chooseType() {
@@ -66,8 +77,8 @@ function kill(e) {
     banner('¡Has derrotado a Helioth! Sigue sobreviviendo…', 3, 'star'); SND.play('bossDie'); SND.music('calm');
     return;
   }
-  dropGem(p.x, p.z, e.def.xp);
-  if (Math.random() < BAL.healChance) dropHeal(p.x + 0.6, p.z);
+  dropGem(p.x, p.z, e.def.xp * (Math.random() < 0.05 * luck() ? 2 : 1));
+  if (Math.random() < BAL.healChance * (1 + 0.3 * luck())) dropHeal(p.x + 0.6, p.z);
   if (e.def.split) for (let i = 0; i < 2; i++) spawnEnemy('minignome', p.x + rand(-0.8, 0.8), p.z + rand(-0.8, 0.8));
 }
 function nearest(pos, maxD) {
@@ -82,16 +93,22 @@ function enemiesNear(x, z, r) {
 }
 function hurtArea(x, z, r, dmg, src) { for (const e of enemiesNear(x, z, r + 0.3)) hurt(e, dmg, src); }
 function damagePlayer(d, src) {
+  d = Math.max(d * 0.4, d - armor());   // Escama de dragón
   if (src) P.hurtBy[src] = (P.hurtBy[src] || 0) + d; P.hp -= d; P.inv = BAL.invuln; mageUpper('hit'); SND.play('hurt');
   const f = $('dmgflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; });
 }
 
 // ---------- Proyectiles, cristales, efectos ----------
+// Proyectil del jugador: o = { mesh, x, y, z, vx, vz, dmg, pierce, life, src, hr (radio), knock (empuje), trail (colores), spin }
+function shoot(o) {
+  o.mesh.position.set(o.x, o.y === undefined ? 1.2 : o.y, o.z); scene.add(o.mesh);
+  bolts.push(Object.assign({ life: 1.3, pierce: 0, src: 'eye', hr: 0.25, hit: new Set(), enemy: false }, o));
+}
 function fireBolt(from, tx, tz, dmg, pierce) {
   SND.play('eye');
-  const dx = tx - from.x, dz = tz - from.z, d = Math.hypot(dx, dz) || 1;
-  const m = new THREE.Mesh(G.sph, M.bolt); m.scale.setScalar(0.2); m.position.set(from.x, 1.2, from.z); scene.add(m);
-  bolts.push({ mesh: m, vx: dx / d * 18, vz: dz / d * 18, life: 1.3, dmg, pierce, hit: new Set(), enemy: false });
+  const dx = tx - from.x, dz = tz - from.z, d = Math.hypot(dx, dz) || 1, sp = 18 * projSpd();
+  const m = new THREE.Mesh(G.sph, M.bolt); m.scale.setScalar(0.2);
+  shoot({ mesh: m, x: from.x, y: 1.2, z: from.z, vx: dx / d * sp, vz: dz / d * sp, dmg, pierce });
 }
 function enemyBolt(x, z, dx, dz, sp, dmg, y = 1.2, src = 'disparo') {
   SND.play('eshot');

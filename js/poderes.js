@@ -1,9 +1,106 @@
-// Purple Dream Survivor — Mallas y lógica de los poderes.
+// Purple Dream Survivor — Mallas, efectos y lógica de los 16 poderes.
 // Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
+// Los números de cada nivel están en DB.powers[k].st (js/datos.js); aquí solo se leen con ST(k).
 
-// ---------- Mallas de poderes ----------
+// Estadísticas del poder 'k' en su nivel actual
+function ST(k) { const d = DB.powers[k], i = P.powers[k] - 1, o = {}; for (const s in d.st) o[s] = d.st[s][i]; return o; }
+const faceDir = () => [Math.sin(player.rotation.y), Math.cos(player.rotation.y)];   // hacia donde mira el mago
+
+// ---------- Materiales, texturas y geometrías de los poderes ----------
+const PM = {
+  bell: mat(0xffb300, 0x6a3000, { shininess: 90 }),
+  star: new THREE.MeshBasicMaterial({ color: 0xfff08a }),
+  shard: new THREE.MeshBasicMaterial({ color: 0xbff8ff, side: THREE.DoubleSide }),
+  lava: new THREE.MeshBasicMaterial({ color: 0xff5a00 }), lavaCore: new THREE.MeshBasicMaterial({ color: 0xffd040 }),
+  skull: mat(0xd8ccff, 0x2a1450), acid: new THREE.MeshBasicMaterial({ color: PAL.acid }), dark: new THREE.MeshBasicMaterial({ color: 0x12041f }),
+  lantern: mat(0x2a2050, 0x0a0420, { shininess: 60 }), flameCore: new THREE.MeshBasicMaterial({ color: 0xffb300 }),
+  hand: new THREE.MeshBasicMaterial({ color: 0xffb300, transparent: true, depthWrite: false }),
+};
+const glowSprite = (color, s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(s); return sp; };
+const PG = {
+  wedge: new THREE.RingGeometry(0.3, 1, 18, 1, -0.75, 1.5),       // latigazo (cuña oscura)
+  edge: new THREE.RingGeometry(0.9, 1, 18, 1, -0.75, 1.5),         // filo brillante del latigazo
+  cone: (() => { const g = new THREE.ConeGeometry(1, 1, 14, 1, true); g.translate(0, -0.5, 0); g.rotateX(-Math.PI / 2); return g; })(),   // punta en el origen, abre hacia +z
+};
+// Alas de polilla: morado con un ojo verde ácido
+const mothTex = canvasTex(32, (g, s) => {
+  g.fillStyle = '#7a1cff'; g.beginPath(); g.ellipse(s * 0.5, s * 0.5, s * 0.48, s * 0.34, 0, 0, TAU); g.fill();
+  g.fillStyle = '#b04aff'; g.beginPath(); g.ellipse(s * 0.45, s * 0.42, s * 0.3, s * 0.16, 0, 0, TAU); g.fill();
+  g.fillStyle = '#8cff1a'; g.beginPath(); g.arc(s * 0.66, s * 0.52, s * 0.1, 0, TAU); g.fill();
+  g.fillStyle = '#12041f'; g.beginPath(); g.arc(s * 0.66, s * 0.52, s * 0.045, 0, TAU); g.fill();
+});
+const mothMat = new THREE.MeshBasicMaterial({ map: mothTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
+// Esfera de reloj rota: aro dorado, marcas y grietas azules
+const clockTex = canvasTex(128, (g, s) => {
+  const c = s / 2;
+  g.fillStyle = 'rgba(26,6,56,0.8)'; g.beginPath(); g.arc(c, c, c * 0.98, 0, TAU); g.fill();
+  g.strokeStyle = '#ffb300'; g.lineWidth = s * 0.05; g.beginPath(); g.arc(c, c, c * 0.9, 0, TAU); g.stroke();
+  g.strokeStyle = '#3ef0ff'; g.lineWidth = s * 0.012; g.beginPath(); g.arc(c, c, c * 0.76, 0, TAU); g.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * TAU, r1 = c * 0.62, r2 = c * (i % 3 ? 0.7 : 0.78);
+    g.strokeStyle = i % 3 ? '#e2c4ff' : '#ffb300'; g.lineWidth = s * (i % 3 ? 0.015 : 0.035);
+    g.beginPath(); g.moveTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1); g.lineTo(c + Math.cos(a) * r2, c + Math.sin(a) * r2); g.stroke();
+  }
+  g.strokeStyle = '#1e5bff'; g.lineWidth = s * 0.014; g.beginPath();
+  g.moveTo(c * 0.45, c * 0.35); g.lineTo(c * 0.8, c * 0.7); g.lineTo(c * 0.7, c * 1.05); g.lineTo(c * 1.1, c * 1.35); g.lineTo(c * 1.05, c * 1.7);
+  g.moveTo(c * 0.8, c * 0.7); g.lineTo(c * 1.15, c * 0.6); g.lineTo(c * 1.5, c * 0.75); g.stroke();
+});
+// Mata de espinas: conos verdes con puntas brillantes y hojas moradas (una sola geometría, una draw call por mata)
+const IVY_GEO = (() => {
+  const R = Rig();
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, d = i ? 0.22 + (i % 3) * 0.2 : 0, h = 0.35 + (i * 37 % 10) / 30, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    R.push(x, 0, z, Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
+    R.fx(0).add(CG.cone, i % 2 ? 0x2f9a0c : 0x1f6a06, 0.08, h, 0.08, 0, h / 2, 0);
+    R.fx(1).add(CG.cone, i % 3 ? PAL.acid : 0xff2a4a, 0.035, 0.12, 0.035, 0, h + 0.04, 0, 0, 0, 0, 0);
+    R.pop();
+  }
+  for (let i = 0; i < 5; i++) { const a = i * 1.3; R.fx(0).add(CG.oct, 0x4a1288, 0.22, 0.05, 0.12, Math.cos(a) * 0.4, 0.04, Math.sin(a) * 0.4, 0, a, 0); }
+  return mergeParts(R.parts);
+})();
+
+function bellMesh() {
+  const g = new THREE.Group(), b = new THREE.Group();
+  part(G.cone6, PM.bell, 0.42, 0.55, 0.42, 0, -0.3, 0, b);
+  part(G.cyl, PM.bell, 0.46, 0.08, 0.46, 0, -0.58, 0, b);
+  part(G.sph, PM.lavaCore, 0.11, 0.11, 0.11, 0, -0.68, 0, b);
+  part(G.sph, PM.bell, 0.09, 0.09, 0.09, 0, 0.0, 0, b);
+  b.add(glowSprite(0xffc040, 1.6)); g.add(b); g.userData.b = b; return g;
+}
+function lanternMesh() {
+  const g = new THREE.Group();
+  part(G.box, PM.lantern, 0.26, 0.05, 0.26, 0, 0.2, 0, g); part(G.box, PM.lantern, 0.26, 0.05, 0.26, 0, -0.2, 0, g);
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) part(G.box, PM.lantern, 0.04, 0.4, 0.04, x * 0.11, 0, z * 0.11, g);
+  part(G.cone, PM.lantern, 0.14, 0.16, 0.14, 0, 0.3, 0, g);
+  part(G.oct, PM.flameCore, 0.1, 0.16, 0.1, 0, 0, 0, g);
+  const glow = glowSprite(0xff7a1a, 1.3); g.add(glow); g.userData.glow = glow; return g;
+}
+function mothMesh() {
+  const g = new THREE.Group(), wings = [];
+  part(G.sph, PM.dark, 0.06, 0.06, 0.18, 0, 0, 0, g);
+  for (const s of [-1, 1]) { const pv = new THREE.Group(), w = new THREE.Mesh(G.plane, mothMat); w.rotation.x = -Math.PI / 2; w.scale.set(0.44 * s, 0.36, 1); w.position.x = 0.22 * s; pv.add(w); g.add(pv); wings.push(pv); }
+  g.userData.wings = wings; return g;
+}
+function skullMesh(sz) {
+  const g = new THREE.Group();
+  part(G.sph, PM.skull, 0.42, 0.4, 0.44, 0, 0.05, 0, g);
+  part(G.box, PM.skull, 0.3, 0.16, 0.26, 0, -0.27, 0.08, g);
+  for (const s of [-1, 1]) part(G.sph, PM.acid, 0.1, 0.12, 0.06, 0.15 * s, 0.08, 0.38, g);
+  part(G.sph, PM.dark, 0.13, 0.1, 0.05, 0, -0.16, 0.42, g);   // boca abierta (aúlla)
+  g.add(glowSprite(PAL.acid, 1.4)); g.scale.setScalar(sz); return g;
+}
+function lavaMesh() {
+  const m = new THREE.Mesh(G.sph, PM.lava); m.scale.setScalar(0.32);
+  part(G.sph, PM.lavaCore, 0.6, 0.6, 0.6, 0, 0, 0, m); m.add(glowSprite(0xff6a10, 3.2)); return m;
+}
+function groundRing(x, z, color, op, from, grow, life) {
+  const ring = new THREE.Mesh(G.ring, basicMat(color, op, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.14, z); ring.scale.setScalar(from); addFx(ring, life, grow, op);
+}
+
+// ---------- Mallas que acompañan al mago ----------
 function syncPowerMeshes() {
-  const ne = P.powers.eye ? (P.powers.eye >= 5 ? 3 : P.powers.eye >= 3 ? 2 : 1) : 0;
+  const pl = P.powers, xp = nProj();
+  const ne = pl.eye ? ST('eye').n + xp : 0;
   while (W.eyes.length < ne) {
     const g = new THREE.Group();
     part(G.sph, M.eyeOrb, 0.28, 0.28, 0.28, 0, 0, 0, g);
@@ -11,24 +108,36 @@ function syncPowerMeshes() {
     part(G.sph, M.black, 0.07, 0.07, 0.04, 0, 0, 0.3, g);
     scene.add(g); W.eyes.push(g);
   }
-  const nm = P.powers.moons ? Math.min(6, P.powers.moons + 1) : 0;
+  const nm = pl.moons ? ST('moons').n + xp : 0;
   while (W.moons.length < nm) { const m = new THREE.Mesh(G.sph, M.moon); m.scale.setScalar(0.38); scene.add(m); W.moons.push(m); }
+  const nt = pl.moths ? ST('moths').n + xp : 0;
+  while (W.moths.length < nt) { const m = mothMesh(); m.position.set(P.pos.x, 2, P.pos.z); scene.add(m); W.moths.push({ mesh: m, t: null, cd: 0, ph: rand(0, TAU) }); }
+  if (pl.lantern && !W.lantern) { W.lantern = lanternMesh(); scene.add(W.lantern); }
+  if (W.lantern) W.lantern.visible = !!pl.lantern;
+  if (pl.bell && !W.bell) { W.bell = bellMesh(); W.bell.visible = false; scene.add(W.bell); }
+}
+
+function nextLavaTarget(L) {
+  const p = L.mesh.position; let best = null, bd = 49;
+  for (const e of enemies) { if (e.dead || L.hit.has(e)) continue; const dx = e.g.position.x - p.x, dz = e.g.position.z - p.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = e; } }
+  return best;
 }
 
 function updatePowers(dt) {
-  const pl = P.powers, cdm = cdMul(), dm = dmgMul();
+  const pl = P.powers, cdm = cdMul(), dm = dmgMul(), am = areaMul(), du = durMul(), xp = nProj(), ps = projSpd();
   // Ojo vigilante
   if (pl.eye) {
+    const s = ST('eye');
     W.eyes.forEach((m, i) => { const a = time * 1.5 + i * TAU / W.eyes.length; m.position.set(P.pos.x + Math.cos(a) * 1.5, 2.7 + Math.sin(time * 3 + i) * 0.15, P.pos.z + Math.sin(a) * 1.5); });
     W.eyeT -= dt;
     if (W.eyeT <= 0) {
-      W.eyeT = Math.max(0.28, 1.0 - 0.11 * pl.eye) * cdm; castAnim();
-      for (const m of W.eyes) { const t = nearest(m.position, 18); if (t) { fireBolt(m.position, t.g.position.x, t.g.position.z, (5 + 3 * pl.eye) * dm, Math.floor(pl.eye / 2)); m.lookAt(t.g.position.x, 1, t.g.position.z); } }
+      W.eyeT = s.cd * cdm; castAnim();
+      for (const m of W.eyes) { const t = nearest(m.position, 18); if (t) { fireBolt(m.position, t.g.position.x, t.g.position.z, s.dmg * dm, s.pierce); m.lookAt(t.g.position.x, 1, t.g.position.z); } }
     }
   }
   // Lunas orbitales
   if (pl.moons) {
-    W.moonA += dt * 2.8; const r = 2.4 + 0.25 * pl.moons, dmg = (4 + 3 * pl.moons) * dm;
+    const s = ST('moons'); W.moonA += dt * s.spin; const r = s.r * am, dmg = s.dmg * dm;
     W.moons.forEach((m, i) => {
       const a = W.moonA + i * TAU / W.moons.length;
       m.position.set(P.pos.x + Math.cos(a) * r, 1.1, P.pos.z + Math.sin(a) * r);
@@ -44,11 +153,10 @@ function updatePowers(dt) {
   if (pl.chess) {
     W.chessT -= dt;
     if (W.chessT <= 0) {
-      W.chessT = Math.max(2.2, 5.5 - 0.6 * pl.chess) * cdm; castAnim();
-      const size = 4.5 + pl.chess * 1.0;
+      const s = ST('chess'), size = s.r * am, life = s.dur * du; W.chessT = s.cd * cdm; castAnim();
       const m = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({ map: checkerTex, transparent: true, opacity: 0, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.position.set(P.pos.x, 0.06, P.pos.z); m.scale.set(size, size, 1); scene.add(m);
-      SND.play('chess'); zones.push({ mesh: m, x: P.pos.x, z: P.pos.z, half: size / 2, life: 2.6, max: 2.6, tick: 0, dmg: (2 + 1.8 * pl.chess) * dm });
+      SND.play('chess'); zones.push({ mesh: m, x: P.pos.x, z: P.pos.z, half: size / 2, life, max: life, tick: 0, dmg: s.dmg * dm });
     }
   }
   for (let i = zones.length - 1; i >= 0; i--) {
@@ -61,16 +169,31 @@ function updatePowers(dt) {
     }
     if (zn.life <= 0) { scene.remove(zn.mesh); zn.mesh.material.dispose(); zones.splice(i, 1); }
   }
+  // Campana del sueño: onda que daña y aturde (los jefes no se aturden)
+  if (pl.bell) {
+    W.bellT -= dt;
+    if (W.bellT <= 0) {
+      const s = ST('bell'), r = s.r * am; W.bellT = s.cd * cdm; castAnim(); SND.play('bell');
+      W.bell.visible = true; W.bellA = 0.7;
+      for (const e of enemiesNear(P.pos.x, P.pos.z, r)) { hurt(e, s.dmg * dm, 'bell'); if (!e.def.boss) e.stun = s.stun; }
+      groundRing(P.pos.x, P.pos.z, 0xffd040, 0.9, 0.5, r, 0.45); groundRing(P.pos.x, P.pos.z, 0xb04aff, 0.6, 0.3, r * 0.8, 0.55);
+      burst(P.pos.x, 3.2, P.pos.z, 14, 0xffe08a, 3, 1, 0.5);
+    }
+    if (W.bell.visible) {
+      W.bellA -= dt; W.bell.position.set(P.pos.x, 3.5, P.pos.z); W.bell.userData.b.rotation.z = Math.sin(W.bellA * 22) * 0.6 * W.bellA;
+      if (W.bellA <= 0) W.bell.visible = false;
+    }
+  }
   // Portal galáctico
   if (pl.portal) {
     W.portalT -= dt;
     if (W.portalT <= 0) {
-      W.portalT = Math.max(3, 7.5 - 0.8 * pl.portal) * cdm; castAnim();
+      const s = ST('portal'), life = s.dur * du; W.portalT = s.cd * cdm; castAnim();
       const c = enemiesNear(P.pos.x, P.pos.z, 14); const t = c.length ? pick(c).g.position : { x: P.pos.x + rand(-5, 5), z: P.pos.z + rand(-5, 5) };
-      const r = 2.6 + 0.5 * pl.portal;
+      const r = s.r * am;
       const m = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: spiralTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       m.rotation.x = -Math.PI / 2; m.position.set(t.x, 0.08, t.z); m.scale.setScalar(0.01); scene.add(m);
-      SND.play('portal'); portals.push({ mesh: m, x: t.x, z: t.z, r, life: 3.2, max: 3.2, tick: 0, dmg: (1.5 + 1.5 * pl.portal) * dm });
+      SND.play('portal'); portals.push({ mesh: m, x: t.x, z: t.z, r, life, max: life, tick: 0, dmg: s.dmg * dm });
     }
   }
   for (let i = portals.length - 1; i >= 0; i--) {
@@ -89,22 +212,63 @@ function updatePowers(dt) {
   if (pl.storm) {
     W.stormT -= dt;
     if (W.stormT <= 0) {
-      W.stormT = Math.max(0.7, 2.4 - 0.3 * pl.storm) * cdm; castAnim();
-      const c = enemiesNear(P.pos.x, P.pos.z, 15), n = 1 + Math.floor(pl.storm / 2);
+      const s = ST('storm'); W.stormT = s.cd * cdm; castAnim();
+      const c = enemiesNear(P.pos.x, P.pos.z, 15), n = s.n + xp;
       for (let i = 0; i < n && c.length; i++) {
         const e = c.splice(Math.floor(Math.random() * c.length), 1)[0], x = e.g.position.x, z = e.g.position.z;
-        lightning(x, z); SND.play('storm'); hurtArea(x, z, 1.3, (12 + 7 * pl.storm) * dm, 'storm');
+        lightning(x, z); SND.play('storm'); hurtArea(x, z, s.r * am, s.dmg * dm, 'storm');
       }
+    }
+  }
+  // Lluvia de estrellas: aviso en el suelo y meteorito que cae en diagonal
+  if (pl.stars) {
+    W.starsT -= dt;
+    if (W.starsT <= 0) {
+      const s = ST('stars'), n = s.n + xp, c = enemiesNear(P.pos.x, P.pos.z, 12), r = s.r * am; W.starsT = s.cd * cdm; castAnim(); SND.play('stars');
+      for (let i = 0; i < n; i++) {
+        const t = c.length && Math.random() < 0.7 ? pick(c).g.position : null;
+        const x = t ? t.x + rand(-1, 1) : P.pos.x + rand(-9, 9), z = t ? t.z + rand(-1, 1) : P.pos.z + rand(-9, 9), delay = 0.55 + i * 0.12;
+        const warn = new THREE.Mesh(G.ring, basicMat(0xff5a00, 0, true)); warn.rotation.x = -Math.PI / 2; warn.position.set(x, 0.1, z); warn.scale.setScalar(r); scene.add(warn);
+        const m = new THREE.Mesh(G.oct, PM.star); m.scale.setScalar(0.45); m.add(glowSprite(0xffc030, 5)); scene.add(m);
+        meteors.push({ mesh: m, warn, x, z, r, t: delay, max: delay, dmg: s.dmg * dm });
+      }
+    }
+  }
+  for (let i = meteors.length - 1; i >= 0; i--) {
+    const mt = meteors[i], m = mt.mesh; mt.t -= dt; const k = Math.max(0, mt.t / mt.max);
+    m.position.set(mt.x + k * 6, 0.3 + k * 16, mt.z - k * 4); m.rotation.x += dt * 9; m.rotation.y += dt * 7;
+    mt.warn.material.opacity = (0.25 + 0.5 * (1 - k)) * (0.6 + 0.4 * Math.sin(time * 30));
+    emit(m.position.x, m.position.y, m.position.z, rand(2, 4), rand(4, 6), rand(-3, -1), pick([0xffb300, 0xfff08a, 0xff5a00]), 0.45);
+    if (mt.t <= 0) {
+      hurtArea(mt.x, mt.z, mt.r, mt.dmg, 'stars'); SND.play('meteor');
+      burst(mt.x, 0.3, mt.z, 24, 0xffb300, mt.r * 2.5, 4, 0.6); burst(mt.x, 0.3, mt.z, 10, 0xfff6e8, mt.r * 1.5, 6, 0.4); burst(mt.x, 0.3, mt.z, 8, 0xb04aff, mt.r * 2, 2, 0.7);
+      groundRing(mt.x, mt.z, 0xffd040, 0.9, mt.r * 0.4, mt.r, 0.35); puff(mt.x, mt.z, 0xff8a20, 1.1);
+      scene.remove(m); scene.remove(mt.warn); mt.warn.material.dispose(); meteors.splice(i, 1);
+    }
+  }
+  // Espejo roto: abanico de fragmentos hacia donde caminas
+  if (pl.mirror) {
+    W.mirrorT -= dt;
+    if (W.mirrorT <= 0) {
+      const s = ST('mirror'), n = s.n + xp, [fx, fz] = faceDir(), base = Math.atan2(fx, fz); W.mirrorT = s.cd * cdm; castAnim(); SND.play('mirror');
+      for (let i = 0; i < n; i++) {
+        const a = base + (i - (n - 1) / 2) * 0.17, sp = 17 * ps, vx = Math.sin(a) * sp, vz = Math.cos(a) * sp;
+        const m = new THREE.Mesh(G.oct, PM.shard); m.scale.set(0.09, 0.2, 0.38); m.rotation.y = a;
+        shoot({ mesh: m, x: P.pos.x, y: 1.1, z: P.pos.z, vx, vz, dmg: s.dmg * dm, pierce: s.pierce, life: 0.75, src: 'mirror', hr: 0.3, trail: [0xbff8ff, 0x3ef0ff, 0xfff6e8], spin: 14 });
+      }
+      burst(P.pos.x + fx, 1.1, P.pos.z + fz, 8, 0xbff8ff, 3, 1, 0.3);
     }
   }
   // Champiñón de ácido
   if (pl.shroom) {
     W.shroomT -= dt;
     if (W.shroomT <= 0) {
-      W.shroomT = Math.max(1.4, 4 - 0.45 * pl.shroom) * cdm; castAnim();
-      const g = new THREE.Group(); part(G.cyl, M.shroomStem, 0.12, 0.4, 0.12, 0, 0.2, 0, g); part(G.half, M.shroomCap, 0.42, 0.35, 0.42, 0, 0.38, 0, g);
-      const x = P.pos.x + rand(-1.5, 1.5), z = P.pos.z + rand(-1.5, 1.5); g.position.set(x, 0, z); scene.add(g);
-      shrooms.push({ mesh: g, x, z, fuse: 1.2, r: 2.4 + 0.4 * pl.shroom, dmg: (16 + 9 * pl.shroom) * dm });
+      const s = ST('shroom'); W.shroomT = s.cd * cdm; castAnim();
+      for (let q = 0, n = s.n + xp; q < n; q++) {
+        const g = new THREE.Group(); part(G.cyl, M.shroomStem, 0.12, 0.4, 0.12, 0, 0.2, 0, g); part(G.half, M.shroomCap, 0.42, 0.35, 0.42, 0, 0.38, 0, g);
+        const sp = 1.5 + q * 1.2, x = P.pos.x + rand(-sp, sp), z = P.pos.z + rand(-sp, sp); g.position.set(x, 0, z); scene.add(g);
+        shrooms.push({ mesh: g, x, z, fuse: 1.2, r: s.r * am, dmg: s.dmg * dm });
+      }
     }
   }
   for (let i = shrooms.length - 1; i >= 0; i--) {
@@ -114,5 +278,162 @@ function updatePowers(dt) {
       const b = new THREE.Mesh(G.sph, basicMat(0x66ff44, 0.6, true)); b.position.set(s.x, 0.3, s.z); b.scale.setScalar(0.4); addFx(b, 0.35, s.r, 0.6);
       scene.remove(s.mesh); shrooms.splice(i, 1);
     }
+  }
+  // Hiedra de espinas: matas que brotan detrás del mago al andar
+  if (pl.ivy && P.moving) {
+    W.ivyT -= dt;
+    if (W.ivyT <= 0) {
+      const s = ST('ivy'), r = s.r * am, life = s.dur * du; W.ivyT = s.every * cdm;
+      const x = P.pos.x + rand(-0.2, 0.2), z = P.pos.z + rand(-0.2, 0.2), m = new THREE.Mesh(IVY_GEO, charMat);
+      m.position.set(x, 0, z); m.rotation.y = rand(0, TAU); m.scale.set(r * 1.25, 0.01, r * 1.25); scene.add(m);
+      ivies.push({ mesh: m, x, z, r, life, max: life, tick: 0.15, dmg: s.dmg * dm });
+      if (ivies.length > 40) scene.remove(ivies.shift().mesh);
+      if (Math.random() < 0.35) SND.play('ivy');
+    }
+  }
+  for (let i = ivies.length - 1; i >= 0; i--) {
+    const v = ivies[i]; v.life -= dt; v.tick -= dt; const k = v.life / v.max;
+    v.mesh.scale.y = Math.max(0.01, v.r * 1.1 * Math.min(1, (1 - k) * 10, k * 5));
+    if (v.tick <= 0) {
+      v.tick = 0.4;
+      for (const e of enemiesNear(v.x, v.z, v.r)) { hurt(e, v.dmg, 'ivy'); e.slow = 0.5; emit(e.g.position.x, 0.5, e.g.position.z, rand(-1, 1), rand(1, 2), rand(-1, 1), pick([0x8cff1a, 0xff2a4a]), 0.4); }
+    }
+    if (v.life <= 0) { scene.remove(v.mesh); ivies.splice(i, 1); }
+  }
+  // Mariposas nocturnas: cada una elige el enemigo más cercano a ella, lo persigue y muerde
+  if (pl.moths) {
+    const s = ST('moths'), sp = 8.5 * ps;
+    W.moths.forEach((mo, i) => {
+      const m = mo.mesh; mo.cd -= dt;
+      if (mo.t && (mo.t.dead || Math.hypot(mo.t.g.position.x - P.pos.x, mo.t.g.position.z - P.pos.z) > 13)) mo.t = null;
+      if (!mo.t) { const t = nearest(m.position, 9); if (t && Math.hypot(t.g.position.x - P.pos.x, t.g.position.z - P.pos.z) < 12) mo.t = t; }
+      let tx, ty, tz;
+      if (mo.t) { tx = mo.t.g.position.x; tz = mo.t.g.position.z; ty = 1.1; }
+      else { const a = time * 1.8 + i * TAU / W.moths.length + mo.ph; tx = P.pos.x + Math.cos(a) * 1.8; tz = P.pos.z + Math.sin(a) * 1.8; ty = 2.3 + Math.sin(time * 3 + i) * 0.4; }
+      const dx = tx - m.position.x, dz = tz - m.position.z, d = Math.hypot(dx, dz) || 0.001, st = Math.min(d, sp * dt);
+      m.position.x += dx / d * st + Math.sin(time * 7 + mo.ph) * dt * 1.5; m.position.z += dz / d * st + Math.cos(time * 6 + mo.ph) * dt * 1.5;
+      m.position.y += (ty - m.position.y) * Math.min(1, dt * 4); m.rotation.y = Math.atan2(dx, dz);
+      const fl = Math.sin(time * 26 + mo.ph) * 0.8; m.userData.wings[0].rotation.z = -fl; m.userData.wings[1].rotation.z = fl;
+      if (mo.t && d < mo.t.r + 0.4 && mo.cd <= 0) { hurt(mo.t, s.dmg * dm, 'moths'); mo.cd = s.cd * cdm; SND.play('moth'); burst(m.position.x, m.position.y, m.position.z, 4, 0xb04aff, 1.5, 1, 0.4); }
+      if (Math.random() < 0.3) emit(m.position.x, m.position.y, m.position.z, rand(-0.3, 0.3), rand(-0.2, 0.3), rand(-0.3, 0.3), pick([0xb04aff, 0x8cff1a, 0xe2c4ff]), 0.35);
+    });
+  }
+  // Calavera aullante: atraviesa todo y empuja
+  if (pl.skull) {
+    W.skullT -= dt;
+    if (W.skullT <= 0) {
+      const s = ST('skull'), n = s.n + xp, t = nearest(P.pos, 16); W.skullT = s.cd * cdm; castAnim(); SND.play('skull');
+      const base = t ? Math.atan2(t.g.position.x - P.pos.x, t.g.position.z - P.pos.z) : Math.atan2(...faceDir());
+      for (let i = 0; i < n; i++) {
+        const a = base + (i - (n - 1) / 2) * 0.5, sp = 9 * ps, m = skullMesh(s.r); m.rotation.y = a;
+        shoot({ mesh: m, x: P.pos.x, y: 1.3, z: P.pos.z, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, dmg: s.dmg * dm, pierce: 999, life: 1.7, src: 'skull', hr: 0.45 * s.r, knock: 0.9, trail: [0x8cff1a, 0x2f9a0c, 0xe2c4ff] });
+      }
+    }
+  }
+  // Bola de lava: salta de enemigo en enemigo y los deja ardiendo
+  if (pl.lava) {
+    W.lavaT -= dt;
+    if (W.lavaT <= 0) {
+      const s = ST('lava'), n = s.n + xp, c = enemiesNear(P.pos.x, P.pos.z, 14); W.lavaT = c.length ? s.cd * cdm : 0.3;
+      if (c.length) {
+        castAnim(); SND.play('lava');
+        for (let i = 0; i < n; i++) { const m = lavaMesh(); m.position.set(P.pos.x, 1.4, P.pos.z); scene.add(m); lavas.push({ mesh: m, t: i ? pick(c) : nearest(P.pos, 14), left: s.bounce, hit: new Set(), dmg: s.dmg * dm, burn: s.burn * dm, sp: 13 * ps, life: 4, hop: 0 }); }
+      }
+    }
+  }
+  for (let i = lavas.length - 1; i >= 0; i--) {
+    const L = lavas[i], m = L.mesh; L.life -= dt; L.hop += dt * 5;
+    let end = L.life <= 0 || !L.t;
+    if (!end && L.t.dead) { L.t = nextLavaTarget(L); end = !L.t; }
+    if (!end) {
+      const tp = L.t.g.position, dx = tp.x - m.position.x, dz = tp.z - m.position.z, d = Math.hypot(dx, dz) || 0.001, st = Math.min(d, L.sp * dt);
+      m.position.x += dx / d * st; m.position.z += dz / d * st; m.position.y = 0.9 + Math.abs(Math.sin(L.hop)) * 1.1;
+      emit(m.position.x, m.position.y, m.position.z, rand(-0.6, 0.6), rand(0.5, 1.5), rand(-0.6, 0.6), pick([0xff5a00, 0xffb300, 0xb0001e]), 0.4);
+      if (d < L.t.r + 0.35) {
+        const e = L.t; hurt(e, L.dmg, 'lava'); e.burnT = 2; e.burnD = Math.max(e.burnD, L.burn); L.hit.add(e); SND.play('sizzle');
+        burst(tp.x, 1, tp.z, 10, 0xff5a00, 3, 2, 0.5);
+        if (--L.left < 0) end = true; else { L.t = nextLavaTarget(L); end = !L.t; }
+      }
+    }
+    if (end) { burst(m.position.x, m.position.y, m.position.z, 8, 0xffb300, 2, 1, 0.4); scene.remove(m); lavas.splice(i, 1); }
+  }
+  // Linterna de almas: flota junto al mago y escupe un cono de fuego hacia donde mira
+  if (pl.lantern) {
+    const L = W.lantern, [fx, fz] = faceDir();
+    L.position.set(P.pos.x + fz * 0.9, 2.1 + Math.sin(time * 2.5) * 0.12, P.pos.z - fx * 0.9); L.rotation.y = time * 0.8;
+    L.userData.glow.material.opacity = 0.55 + (flames.length ? 0.45 : 0.1 * Math.sin(time * 9));
+    W.lanternT -= dt;
+    if (W.lanternT <= 0) {
+      const s = ST('lantern'), len = s.r * am, w = len * Math.tan(s.ang); W.lanternT = s.cd * cdm; castAnim(); SND.play('lantern');
+      const m = new THREE.Mesh(PG.cone, basicMat(0xff6a10, 0, true)); m.scale.set(w, w * 0.45, len); scene.add(m);
+      const t = nearest(P.pos, len + 2), dir = t ? Math.atan2(t.g.position.x - P.pos.x, t.g.position.z - P.pos.z) : Math.atan2(fx, fz);   // apunta al más cercano
+      flames.push({ mesh: m, t: 0, ticks: 3, tick: 0.05, len, ang: s.ang, dmg: s.dmg * dm, dir });
+    }
+  }
+  for (let i = flames.length - 1; i >= 0; i--) {
+    const f = flames[i]; f.t += dt; f.tick -= dt;
+    const a = f.dir;
+    f.mesh.position.set(P.pos.x, 1.0, P.pos.z); f.mesh.rotation.y = a; f.mesh.material.opacity = 0.5 * Math.sin(Math.min(1, f.t / 0.6) * Math.PI);
+    for (let q = 0; q < 4; q++) { const d = rand(0.6, f.len), b = a + rand(-f.ang, f.ang) * d / f.len; emit(P.pos.x + Math.sin(b) * d, rand(0.6, 1.4), P.pos.z + Math.cos(b) * d, Math.sin(b) * 3, rand(0.5, 2), Math.cos(b) * 3, pick([0xff5a00, 0xffb300, 0xb0001e, 0xff2a4a]), 0.35); }
+    if (f.tick <= 0 && f.ticks > 0) {
+      f.ticks--; f.tick = 0.2;
+      for (const e of enemiesNear(P.pos.x, P.pos.z, f.len + 1)) {
+        const dx = e.g.position.x - P.pos.x, dz = e.g.position.z - P.pos.z, d = Math.hypot(dx, dz);
+        let da = Math.atan2(dx, dz) - a; da = Math.atan2(Math.sin(da), Math.cos(da));
+        if (d < 1 || (d < f.len + e.r && Math.abs(da) < f.ang + e.r / Math.max(d, 0.5))) hurt(e, f.dmg, 'lantern');
+      }
+    }
+    if (f.t >= 0.6) { scene.remove(f.mesh); f.mesh.material.dispose(); flames.splice(i, 1); }
+  }
+  // Látigo de sombra: barrido en cuña a los dos lados
+  if (pl.whip) {
+    W.whipT -= dt;
+    if (W.whipT <= 0) {
+      const s = ST('whip'), len = s.r * am, [fx, fz] = faceDir(); W.whipT = s.cd * cdm; castAnim(); SND.play('whip');
+      for (const sd of [-1, 1]) {
+        const sx = fz * sd, sz = -fx * sd;
+        for (const e of enemiesNear(P.pos.x, P.pos.z, len + 1.5)) {
+          const dx = e.g.position.x - P.pos.x, dz = e.g.position.z - P.pos.z, d = Math.hypot(dx, dz) || 0.001;
+          if (d < len + e.r && (dx * sx + dz * sz) / d > Math.cos(0.8)) hurt(e, s.dmg * dm, 'whip');
+        }
+        const grp = new THREE.Group(), m1 = basicMat(0x2a0a52, 0.85, false), m2 = basicMat(0xb04aff, 0.95, true);
+        grp.position.set(P.pos.x, 1.0, P.pos.z); grp.rotation.y = Math.atan2(-sz, sx);
+        for (const [geo, mm] of [[PG.wedge, m1], [PG.edge, m2]]) { const a1 = new THREE.Mesh(geo, mm); a1.rotation.x = -Math.PI / 2; a1.scale.setScalar(len); grp.add(a1); }
+        grp.userData.mats = [m1, m2]; addFx(grp, 0.25, 0, 0.9);
+        for (let q = 0; q < 8; q++) { const d = rand(0.5, len), b = rand(-0.7, 0.7), cx = sx * Math.cos(b) - sz * Math.sin(b), cz = sz * Math.cos(b) + sx * Math.sin(b); emit(P.pos.x + cx * d, 1, P.pos.z + cz * d, cx * 3, rand(0, 1), cz * 3, pick([0x7a1cff, 0xb04aff, 0x1e5bff]), 0.35); }
+      }
+    }
+  }
+  // Reloj roto: esfera en el suelo que frena el tiempo de los enemigos
+  if (pl.clock) {
+    W.clockT -= dt;
+    if (W.clockT <= 0) {
+      const s = ST('clock'), r = s.r * am, life = s.dur * du; W.clockT = s.cd * cdm; castAnim(); SND.play('clock');
+      const g = new THREE.Group(), face = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: clockTex, transparent: true, opacity: 0, depthWrite: false }));
+      face.rotation.x = -Math.PI / 2; g.add(face);
+      const hands = [[0.7, 0.05], [0.45, 0.09]].map(([l, w]) => { const pv = new THREE.Group(), h = new THREE.Mesh(G.box, PM.hand); h.scale.set(w, 0.02, l); h.position.set(0, 0.03, l / 2); pv.add(h); g.add(pv); return pv; });
+      g.position.set(P.pos.x, 0.07, P.pos.z); g.scale.setScalar(r); scene.add(g);
+      clocks.push({ mesh: g, face, hands, x: P.pos.x, z: P.pos.z, r, life, max: life, tick: 0.2, dmg: s.dmg * dm, k: s.k });
+    }
+  }
+  for (let i = clocks.length - 1; i >= 0; i--) {
+    const c = clocks[i]; c.life -= dt; c.tick -= dt; const k = c.life / c.max;
+    c.face.material.opacity = Math.min(1, (1 - k) * 6, k * 4) * 0.9;
+    c.hands[0].rotation.y -= dt * (Math.random() < 0.04 ? 20 : 0.7); c.hands[1].rotation.y += dt * 0.15;   // agujas que tartamudean
+    if (Math.random() < 0.5) { const a = rand(0, TAU), rr = c.r * Math.sqrt(Math.random()); emit(c.x + Math.cos(a) * rr, 0.15, c.z + Math.sin(a) * rr, 0, rand(0.2, 0.6), 0, pick([0x3ef0ff, 0xffb300, 0xe2c4ff]), 1); }
+    const inside = enemiesNear(c.x, c.z, c.r);
+    for (const e of inside) { e.tslow = 0.25; e.tslowK = c.k; }
+    if (c.tick <= 0) { c.tick = 0.5; for (const e of inside) hurt(e, c.dmg, 'clock'); }
+    if (c.life <= 0) { scene.remove(c.mesh); c.face.material.dispose(); clocks.splice(i, 1); }
+  }
+  // Quemaduras (Bola de lava) y estrellitas sobre los aturdidos (Campana)
+  for (const e of enemies) {
+    if (e.dead) continue;
+    if (e.burnT > 0) {
+      e.burnT -= dt; e.burnTick -= dt;
+      if (e.burnTick <= 0) { e.burnTick = 0.5; hurt(e, e.burnD * 0.5, 'lava'); emit(e.g.position.x, 1.2, e.g.position.z, rand(-0.4, 0.4), rand(1, 2), rand(-0.4, 0.4), pick([0xff5a00, 0xffb300]), 0.45); }
+      if (e.burnT <= 0) e.burnD = 0;
+    }
+    if (e.stun > 0 && Math.random() < 4 * dt) emit(e.g.position.x + rand(-0.3, 0.3), 2 * e.sc, e.g.position.z + rand(-0.3, 0.3), rand(-0.6, 0.6), 0.3, rand(-0.6, 0.6), pick([0xffe08a, 0xfff6e8]), 0.4);
   }
 }
