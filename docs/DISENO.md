@@ -85,9 +85,32 @@ Una partida dura 15 minutos y tiene tres picos marcados por jefes; quien llega a
 | Látigo de sombra | Reloj de arena | Danza de Sombras: cuatro latigazos en cruz que dejan cortes que sangran sombra |
 | Reloj roto | Lupa de cristal | Reloj sin Horas: zona enorme que congela a los enemigos 1 s cada 3 s |
 
-Hay 12 reliquias para 16 evoluciones, así que 4 reliquias sirven para dos (Vela negra, Orbe arcano, Reloj de arena y Lupa de cristal). Las 16 están en `DB.evolutions` con `active: false` hasta la Fase 3.
+Hay 12 reliquias para 16 evoluciones, así que 4 reliquias sirven para dos (Vela negra, Orbe arcano, Reloj de arena y Lupa de cristal). Las 16 están activas desde la Fase 3 (`DB.evolutions`; efectos en `js/poderes.js` con `P.evo[k]`).
 
-**Efecto de las reliquias (Fase 2):** Botas +8% velocidad · Corazón +20 vida · Imán +40% recogida · Orbe +12% daño · Reloj de arena −8% recarga · Lupa +10% área · Espejo gemelo +1 proyectil (máx. 2 niveles; ojos, lunas, rayos, meteoritos, fragmentos, setas, mariposas, calaveras y bolas de lava) · Vela negra +12% duración (ajedrez, portal, espinas, reloj) · Trébol +30% pociones y 5% de bolitas dobles por nivel · Escama −1 de daño por golpe por nivel (como mucho −60%) · Cáliz 0,3 de vida por segundo por nivel · Pluma +15% velocidad de proyectiles y mariposas.
+**Cómo funciona cada evolución (Fase 3):**
+
+| Evolución | Efecto en el juego |
+| --- | --- |
+| Mil Ojos | +3 ojos en un anillo más amplio; cada ojo mantiene un rayo continuo sobre el enemigo más cercano (40% del daño cada 0,15 s) |
+| Eclipse Eterno | +2 lunas negras con corona de oro que crecen hasta el doble en 20 s y laten; +20% órbita y +70% daño |
+| Jaque Mate | −15% recarga; 16 casillas del tablero estallan en cadena (×5 daño) desde una al azar |
+| Agujero Negro | +35% área, +80% daño, absorbe más fuerte y manda hacia ti las bolitas que tiene cerca (4 veces su radio) |
+| Cólera del Cielo | Cada rayo salta a 4 enemigos más (70% del daño) |
+| Bosque Podrido | +1 seta, +50% daño, +20% área; cada explosión cura 1,5 (+0,3 por enemigo, como mucho 4) |
+| Supernova | Además de la lluvia normal, un meteorito gigante cada 10 s (área 7, ×8 daño) |
+| Corazón de Volcán | Cada golpe de lava deja un charco que quema mientras sigas cerca (como mucho 8) |
+| Repique del Alba | Segunda onda 0,4 s después y un 30% más grande; aturde 2 s; cada aturdido cura 0,5 (como mucho 10 por onda) |
+| Caleidoscopio | +2 fragmentos, +60% daño, atraviesan 1 más, −20% recarga y al primer golpe cada fragmento se divide en tres (60% del daño). Compensa que el Espejo roto es el poder más flojo |
+| Zarza Viva | +60% daño; las matas reptan hacia el enemigo más cercano y atan 1 s (cada enemigo, como mucho cada 2,5 s) |
+| Plaga Lunar | +30% daño; cada enemigo que matan suelta una mariposa nueva que dura 12 s (hasta 20 extra) |
+| Coro de Réquiem | 3 + n calaveras giran a tu alrededor y muerden; cada 2,5 s aúllan y los enemigos de alrededor huyen 1,5 s (las calaveras normales siguen) |
+| Faro de Almas | Dos haces de fuego opuestos giran sin parar alrededor del mago (además del cono normal) |
+| Danza de Sombras | Cuatro latigazos en cruz, +20% daño, −15% recarga; los golpeados sangran sombra 3 s y quedan cortes en el suelo |
+| Reloj sin Horas | Una esfera enorme (doble de radio) te sigue, frena siempre y cada 3 s congela 1 s y golpea (×4 daño) |
+
+Élites y jefes no se aturden, no huyen ni son absorbidos por los portales.
+
+**Efecto de las reliquias (Fase 2):** Botas +8% velocidad · Corazón +20 vida · Imán +40% recogida · Orbe +12% daño · Reloj de arena −8% recarga · Lupa +10% área · Espejo gemelo +1 proyectil (máx. 2 niveles; ojos, lunas, rayos, meteoritos, fragmentos, setas, mariposas, calaveras y bolas de lava) · Vela negra +12% duración (ajedrez, portal, espinas, reloj) · Trébol +30% pociones (ahora setas curativas) y 5% de bolitas dobles por nivel · Escama −1 de daño por golpe por nivel (como mucho −60%) · Cáliz 0,3 de vida por segundo por nivel · Pluma +15% velocidad de proyectiles y mariposas.
 
 **Niveles de los poderes.** Cada poder tiene 7 niveles; los números están en `DB.powers[k].st` (`js/datos.js`) y el texto de cada nivel se genera de esas tablas. Qué da cada nivel (del 2 al 7):
 
@@ -110,7 +133,7 @@ Hay 12 reliquias para 16 evoluciones, así que 4 reliquias sirven para dos (Vela
 | Látigo de sombra | Un látigo de sombra barre a ambos lados del mago. | +27% daño · −6% recarga · +9% alcance / +21% daño · −6% recarga · +8% alcance / +13% daño · −6% recarga · +7% alcance / +19% daño · −7% recarga · +7% alcance / +16% daño · −7% recarga · +6% alcance / +19% daño · −15% recarga · +12% alcance |
 | Reloj roto | Un reloj roto en el suelo frena el tiempo de los enemigos. | +50% daño · −6% recarga · +10% área · +7% duración · frena más / −6% recarga · +9% área · +6% duración · frena más / +33% daño · −6% recarga · +8% área · +6% duración · frena más / +25% daño · −7% recarga · +8% área · +6% duración · frena más / +20% daño · −7% recarga · +7% área · +5% duración · frena más / +17% daño · −10% recarga · +11% área · +13% duración · frena más |
 
-**Fusiones:** dos poderes a nivel 7 en un altar de fusión (aparece tras el jefe 1) se convierten en uno más fuerte y liberan un hueco.
+**Fusiones:** dos poderes a nivel 7 en un altar de fusión (aparece tras el jefe 1) se convierten en uno más fuerte y liberan un hueco. En el juego (Fase 3): los dos poderes siguen funcionando, ocupan un solo hueco, hacen +50% de daño y ganan el efecto combinado de la tabla (`DB.fusions`).
 
 | Poder A | Poder B | Fusión |
 | --- | --- | --- |
@@ -121,7 +144,9 @@ Hay 12 reliquias para 16 evoluciones, así que 4 reliquias sirven para dos (Vela
 | Mariposas nocturnas | Bola de lava | Enjambre de Ceniza |
 | Espejo roto | Lluvia de estrellas | Cielo Quebrado |
 
-En la pausa hay un Grimorio con las recetas descubiertas; las nuevas aparecen como "???" hasta conseguirlas.
+Efecto combinado: Lunas Eléctricas (cada luna lanza un rayo al enemigo cercano cada 1,2 s), Mirada Ardiente (los rayos de los ojos queman; linterna −30% recarga), Pantano del Vacío (cada portal brota 3 setas en su borde y estalla en ácido al cerrarse), Reino de la Reina (tableros +25% y cada uno hace sonar la campana y aturde 1,2 s), Enjambre de Ceniza (las mariposas queman; la lava rebota 2 veces más), Cielo Quebrado (cada meteorito estalla en 6 fragmentos de espejo).
+
+En la pausa hay un Grimorio con las recetas descubiertas (se guardan entre partidas); las nuevas aparecen como "???" (solo se ve el poder de partida) hasta conseguirlas.
 
 ## Dones del Sueño (cada 5 niveles)
 
@@ -134,7 +159,7 @@ En los niveles 5, 10, 15, 20… sale una elección de 3 cartas doradas: un Don. 
 | Luna Llena | +1 proyectil a todos los poderes | Legendario |
 | Sueño Lúcido | Al subir de nivel, una onda limpia la pantalla | Épico |
 | Alma Doble | Resucitas una vez con la mitad de la vida | Épico |
-| Gula de Cristal | Las bolitas dan +50% de exp, pero las pociones curan la mitad | Raro |
+| Gula de Cristal | Las bolitas dan +50% de exp, pero las setas curativas curan la mitad | Raro |
 | Cuerpo de Niebla | 15% de probabilidad de esquivar golpes | Raro |
 | Reloj Parado | Cada 30 s todo se congela 2 s | Épico |
 | Corona de Espinas | Devuelves el 100% del daño de contacto | Raro |
@@ -182,7 +207,7 @@ Rareza por color: raro morado, épico oro, legendario rojo. Máximo 3 objetos es
 | Gnomo Errante | Suelo de ajedrez | +25% velocidad, más pequeño | −30% vida | +1% suerte | Matar 500 gnomos |
 | Caballero Hueco | Látigo de sombra | +5 armadura | −15% velocidad | +1 armadura cada 5 niveles | Derrotar a Helioth |
 | Astrónoma | Lluvia de estrellas | +1 proyectil | −25% daño | +1% cadencia | Hacer tu primera evolución |
-| Hijo del Sol | Bola de lava | +40% daño | Solo se cura con cofres y Dones | +1% daño de fuego | Sobrevivir 10 min |
+| Hijo del Sol | Bola de lava | +40% daño | Solo se cura con cofres y Dones (las setas curativas no le curan) | +1% daño de fuego | Sobrevivir 10 min |
 | Polilla Nocturna | Mariposas nocturnas | +30% imán y exp | −20% daño | +1% exp | Recoger 10.000 bolitas |
 | Encapuchado Rojo | Calavera aullante | 3% robo de vida | −40% vida máxima | +1% crítico | Derrotar 3 jefes en una partida |
 
@@ -218,6 +243,16 @@ Guardado en localStorage y, más adelante, en la nube del SDK de CrazyGames.
 | 4. Abismo Estelar | Plataformas sobre una galaxia, ojos en el cielo | Caballeros del vacío, estrellas fugaces, ojos múltiples | Luna Durmiente · Dragón Low-poly · El Soñador (jefe final) | Gravedad que empuja hacia el centro |
 
 Cada escenario: música propia, paleta dentro de la Guía visual y unos 5 tipos de enemigo con variantes (normal, élite y rara con polvo extra).
+
+## Setas curativas (sustituyen a las pociones)
+
+No hay pociones: ni los enemigos ni los jefes sueltan curación.
+
+- Cada 40-60 s (dividido entre 1 + suerte) crece una seta del suelo cerca del jugador, fuera de la pantalla o en el borde. Como mucho 3 a la vez.
+- Crece en unos 2 s con un pequeño rebote, tierra y esporas, y tiene un brillo verde ácido y un haz de luz que se ven de lejos. Si queda fuera de la pantalla, un indicador en el borde la señala.
+- Al pasar por encima te la comes: cura el 20% de la vida máxima, con partículas y sonido.
+- El Don **Gula de Cristal** las deja en la mitad y al **Hijo del Sol** no le curan (en el código, `healK()` en `js/cofres.js`; se activará en las Fases 4 y 5).
+- Valores en `DB.balance.heal`.
 
 ## Experiencia en bolitas y sensación de juego
 
@@ -283,7 +318,7 @@ Fórmulas: vida = 1 + 0,12·t + 0,012·t²; daño = 1 + 0,06·t; velocidad +2% p
 | Botas de niebla | +6% velocidad | +30% |
 | Imán de cristales | +20% radio de recogida | +100% |
 | Vela negra | +8% duración | +40% |
-| Trébol podrido | +8% suerte (pociones ×(1 + suerte); bolitas dobles con probabilidad suerte / 2) | 40% |
+| Trébol podrido | +8% suerte (setas curativas cada (40-60 s) / (1 + suerte); más cofres de 3 y 5; bolitas dobles con probabilidad suerte / 2) | 40% |
 | Pluma de cuervo | +10% velocidad de proyectil | +50% |
 | Espejo gemelo | +1 proyectil (solo 2 niveles) | +2 |
 
@@ -329,4 +364,11 @@ En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.m
 
 - **Fase 1 (hecha):** tablas de datos (`DB`), inventario 6 + 6, pausa con la build, bolitas de 1/5/25/100, curvas de dificultad y modo `?sim`. Diferencias provisionales con este documento: Helioth sigue a las 2:30 hasta la Fase 4 (vida ajustada para matarlo en ~45-60 s con la build de ese minuto); los poderes mantienen sus niveles actuales (5-6) hasta la Fase 2; las oleadas se retrasan para que los 2 primeros minutos sean tranquilos (esqueletos 2:00, encapuchados 4:00). Con solo un jefe, el bot que sobrevive a Helioth suele llegar al minuto 15: la presión del final llegará con élites y jefes (Fases 3 y 4).
 - **Fase 2 (hecha):** 16 poderes y 12 reliquias activos, con 7 niveles por poder; las 8 evoluciones nuevas definidas (sin activar). Cada poder nuevo tiene efecto visual, sonido e icono propio. Cambios de diseño: en la subida de nivel, lo que ya tienes sale el doble de a menudo (para que las builds se completen); la Linterna apunta al enemigo más cercano en vez de hacia donde caminas (si no, con el jugador huyendo casi no hacía daño). Equilibrio tras 3 rondas de 20 partidas: en las partidas que llegan al minuto 10, 5 de 11 tienen un poder por encima del 40% (casi siempre builds con solo 2-3 poderes); después se bajó la Lluvia de estrellas un 20% y se subió el Espejo roto un 30% sin volver a simular. Con 28 mejoras posibles la build se reparte más y el bot es más débil que en la Fase 1: sobrevive 9 de 20 y tarda ~2 min en matar a Helioth (objetivo 45-60 s); se reajustará con élites, cofres y evoluciones (Fases 3-4).
+- **Fase 3 (hecha):** élites, cofre normal, 16 evoluciones, altar de fusión con 6 fusiones, Grimorio y setas curativas.
+  - Élites a las 2:30, 4, 6:30, 8, 11:30 y 13, pero nunca mientras hay un jefe: el de las 2:30 sale al morir Helioth (y los que tocan durante un jefe esperan a que muera, separados 8 s). Son un enemigo de la oleada (×1,8 de tamaño) con aura roja y dorada, 40 veces la vida de uno normal y el doble de daño por contacto; cada 4 s se paran, marcan un círculo rojo durante 0,9 s y golpean en área. Sueltan un cofre normal y 2 bolitas de 25.
+  - Helioth suelta también un cofre normal (el cofre de jefe llega en la Fase 4) y, la primera vez, hace aparecer el altar de fusión a unos 16 m.
+  - Cofre normal: madera morada con oro y haz de luz. Al tocarlo se para el tiempo: tiembla, se abre con rayos de luz, giran los premios y aparece la lista (2,5 s; se salta tocando). Sube 1, 3 o 5 cosas (6% y 30%, más con suerte); si cumples una receta, la primera es la evolución.
+  - Para que las evoluciones lleguen, la reliquia que falta para evolucionar un poder que ya está a nivel 4 o más sale el triple de a menudo en la subida de nivel.
+  - Indicadores en el borde de la pantalla para cofres, setas curativas y el altar (cuando hay una fusión lista).
+  - Equilibrio: quitar las pociones (curaban ~0,8 de vida/s de media) hizo el juego mucho más difícil (ronda 1: sobrevive 1 de 20, muerte mediana 4,6 min, casi siempre contra Helioth). Se compensó con vida del jugador 115 y Helioth más suave (contacto 8, disparos 4). Ronda 2 (20 partidas): muerte mediana 7,3 min (objetivo del jugador nuevo: 6-9), Helioth muere en 10 de 20 (102 s de media), 0,6 élites y 1,1 cofres por partida, 172 de vida curada con setas por partida. El bot (mejoras al azar) casi nunca llega a nivel 7 + reliquia, así que en la simulación apenas hay evoluciones (4 en 20 partidas en la ronda 1, la primera hacia el min 7); un jugador que elige bien sí las alcanza.
 - **Colisiones y reliquias (después de la Fase 2):** torres, árboles grandes y caras de piedra bloquean al mago y a los enemigos (círculos; los enemigos rodean el obstáculo por un lado fijo). Setas, matas, cristales y rocas pequeñas no chocan. Ni enemigos ni bolitas aparecen dentro de un obstáculo. Reliquias rebajadas a los valores de la tabla de Equilibrio y topes globales en `DB.caps`. Simulación de 20 partidas sin errores: sobreviven 8/20, Helioth muere en 9 de 20 (79 s de media).

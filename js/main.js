@@ -47,6 +47,7 @@ function update(dt) {
     spawnT = Math.max(0.45, 1.6 - time * 0.005);
   }
   if (!boss && time >= nextBoss) spawnBoss();
+  updateExtras(dt);   // élites, cofres, altar y setas curativas (cofres.js)
 
   // Enemigos
   for (const e of enemies) {
@@ -55,7 +56,8 @@ function update(dt) {
     if (d > DESPAWN && !e.def.boss) { const [x, z] = spawnPoint(); g.position.set(x, 0, z); pushOut(g.position, e.r * 0.8); continue; }
     e.slow -= dt; e.moonCd -= dt; e.stun -= dt; e.tslow -= dt;
     // aturdido (Campana) = quieto, salvo jefes; Reloj roto frena más que el ajedrez
-    const s = e.stun > 0 && !e.def.boss ? 0 : e.speed * (e.tslow > 0 ? e.tslowK : e.slow > 0 ? 0.55 : 1);
+    e.fear -= dt; e.hold -= dt; e.rootCd -= dt;
+    const s = (e.stun > 0 && !e.big) || e.hold > 0 ? 0 : e.speed * (e.tslow > 0 ? e.tslowK : e.slow > 0 ? 0.55 : 1) * (e.fear > 0 && !e.big ? -0.8 : 1);   // miedo (Coro de Réquiem): huyen
     let vx = dx / d * s * dt, vz = dz / d * s * dt;
     if (!e.def.boss) {   // obstáculos: si el paso choca, rodea el obstáculo por un lado fijo (no se queda atascado de frente)
       e.sideT -= dt;
@@ -68,7 +70,7 @@ function update(dt) {
     }
     g.position.x += vx; g.position.z += vz;
     if (!e.def.boss) pushOut(g.position, e.r * 0.8);
-    if (!e.def.boss) g.rotation.y = Math.atan2(dx, dz);
+    if (!e.def.boss && e.hold <= 0) g.rotation.y = Math.atan2(dx, dz) + (e.fear > 0 && !e.big ? Math.PI : 0);
     if (e.def.boss) {
       g.userData.float.position.y = g.userData.fy + Math.sin(time * 3 + e.ph) * 0.25;
       animBoss(g, e, dt);
@@ -121,8 +123,8 @@ function update(dt) {
         if (e.dead || b.hit.has(e)) continue;
         const dx = e.g.position.x - b.mesh.position.x, dz = e.g.position.z - b.mesh.position.z, rr = e.r + b.hr;
         if (dx * dx + dz * dz < rr * rr) {
-          hurt(e, b.dmg, b.src); b.hit.add(e);
-          if (b.knock && !e.def.boss) { const v = Math.hypot(b.vx, b.vz) || 1; e.g.position.x += b.vx / v * b.knock; e.g.position.z += b.vz / v * b.knock; }
+          hurt(e, b.dmg, b.src); b.hit.add(e); if (b.onHit) b.onHit(b, e);
+          if (b.knock && !e.big) { const v = Math.hypot(b.vx, b.vz) || 1; e.g.position.x += b.vx / v * b.knock; e.g.position.z += b.vz / v * b.knock; }
           if (b.pierce-- <= 0) { dead = true; break; }
         }
       }
@@ -138,12 +140,11 @@ function update(dt) {
     if (d < mr) gm.pull = true;
     if (gm.pull) {
       const s = Math.min(d, 16 * dt); m.position.x += dx / (d || 1) * s; m.position.z += dz / (d || 1) * s;
-      if (!gm.heal && Math.random() < 0.5) emit(m.position.x, m.position.y, m.position.z, rand(-0.3, 0.3), rand(0, 0.4), rand(-0.3, 0.3), DB.orbs[gm.tier].color, 0.3);   // estela
+      if (Math.random() < 0.5) emit(m.position.x, m.position.y, m.position.z, rand(-0.3, 0.3), rand(0, 0.4), rand(-0.3, 0.3), DB.orbs[gm.tier].color, 0.3);   // estela
     }
     if (d < 0.7) {
       scene.remove(m); gems.splice(i, 1);
-      SND.play(gm.heal ? 'heal' : 'gem');
-      if (gm.heal) P.hp = Math.min(P.maxHp, P.hp + gm.heal); else addXP(gm.val);
+      SND.play('gem'); addXP(gm.val);
       if (state !== 'play') break;
     }
   }
@@ -193,6 +194,7 @@ function loop(now) {
   if (state === 'play' || state === 'start') perfTick(raw);
   if (state === 'play') { update(dt); updateHud(); }
   if (state === 'play' || state === 'start') updateFx(dt);
+  if (state === 'play' || state === 'chest' || state === 'pause' || markPool.length) updateMarks();
   if (state === 'start') {   // menú: el mago recorre el sueño en un gran círculo
     const a = now * 0.00007; P.pos.set(Math.cos(a) * 38, 0, Math.sin(a) * 38);
     player.position.copy(P.pos); player.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));

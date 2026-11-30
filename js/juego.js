@@ -4,10 +4,10 @@
 // ---------- Estado ----------
 const player = buildPlayer(); scene.add(player);
 let hoodLast = -9, P, state = 'start', time = 0, spawnT = 0, nextBoss = 150, boss = null, bossCount = 0, waveIdx = 1, pendingLv = 0;
-const enemies = [], bolts = [], gems = [], fx = [], zones = [], portals = [], shrooms = [], meteors = [], ivies = [], lavas = [], clocks = [], flames = [];
+const enemies = [], bolts = [], gems = [], fx = [], zones = [], portals = [], shrooms = [], meteors = [], ivies = [], lavas = [], clocks = [], flames = [], pools = [];
 // Temporizadores de los poderes (al empezar la partida) y mallas que acompañan al mago
-const W0 = { eyeT: 0.5, moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5, bellT: 1.5, starsT: 1, mirrorT: 0.6, ivyT: 0, skullT: 1, lavaT: 1, lanternT: 1, whipT: 0.8, clockT: 2 };
-const W = Object.assign({ eyes: [], moons: [], moths: [], bell: null, lantern: null }, W0);
+const W0 = { eyeT: 0.5, moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5, bellT: 1.5, bell2T: 0, starsT: 1, novaT: 6, mirrorT: 0.6, ivyT: 0, skullT: 1, howlT: 2, choirA: 0, lavaT: 1, lanternT: 1, faroA: 0, faroT: 0, whipT: 0.8, clockT: 2, bigClockT: 0, zapT: 0, eclipse: 0 };
+const W = Object.assign({ eyes: [], beams: [], moons: [], moths: [], choir: [], bell: null, lantern: null, faro: null, bigClock: null }, W0);
 // Bonus del jugador por tipo: SUMA de todas las fuentes (reliquias: DB.relics[k].bonus × nivel; P.mods: lista de
 // objetos {tipo: valor} para árbol, Dones, objetos y personaje en fases siguientes), con los topes globales de DB.caps.
 function bonus(k) {
@@ -31,12 +31,15 @@ const maxHpOf = () => Math.round(BAL.playerHp * (1 + bonus('hp')));
 
 function clearArr(arr, key) { for (const o of arr) { const m = key ? o[key] : o; if (m) scene.remove(m); } arr.length = 0; }
 function reset() {
-  clearArr(enemies, 'g'); clearArr(bolts, 'mesh'); clearArr(gems, 'mesh'); clearArr(zones, 'mesh'); clearArr(portals, 'mesh'); clearArr(shrooms, 'mesh'); for (const m of meteors) scene.remove(m.warn); clearArr(meteors, 'mesh'); clearArr(ivies, 'mesh'); clearArr(lavas, 'mesh'); clearArr(clocks, 'mesh'); clearArr(flames, 'mesh');
+  clearArr(enemies, 'g'); clearArr(bolts, 'mesh'); clearArr(gems, 'mesh'); clearArr(zones, 'mesh'); clearArr(portals, 'mesh'); clearArr(shrooms, 'mesh'); for (const m of meteors) scene.remove(m.warn); clearArr(meteors, 'mesh'); clearArr(ivies, 'mesh'); clearArr(lavas, 'mesh'); clearArr(clocks, 'mesh'); clearArr(flames, 'mesh'); clearArr(pools, 'mesh');
   for (const f of fx) { scene.remove(f.obj); } fx.length = 0;
   for (const d of dying) scene.remove(d.g); dying.length = 0; corpses.length = 0; mageReset(); clearParticles();
-  W.eyes.forEach(m => scene.remove(m)); W.eyes.length = 0; W.moons.forEach(m => scene.remove(m)); W.moons.length = 0; W.moths.forEach(m => scene.remove(m.mesh)); W.moths.length = 0;
+  W.moons.forEach(m => scene.remove(m)); W.moons.length = 0; W.moths.forEach(m => scene.remove(m.mesh)); W.moths.length = 0;
+  for (const k of ['eyes', 'beams', 'choir']) { W[k].forEach(m => scene.remove(m)); W[k].length = 0; } for (const k of ['faro', 'bigClock']) if (W[k]) { scene.remove(W[k]); W[k] = null; }
+  resetExtras();   // élites, cofres, altar y setas curativas (cofres.js)
   if (W.lantern) W.lantern.visible = false; if (W.bell) W.bell.visible = false;
-  P = { pos: new THREE.Vector3(), hp: BAL.playerHp, maxHp: BAL.playerHp, lvl: 1, xp: 0, next: Math.floor((BAL.xp[0] + BAL.xp[1] + BAL.xp[2]) * BAL.xpMul), inv: 0, kills: 0, powers: { eye: 1 }, passives: {}, mods: [], dmgBy: {}, hurtBy: {}, bosses: 0 };
+  P = { pos: new THREE.Vector3(), hp: BAL.playerHp, maxHp: BAL.playerHp, lvl: 1, xp: 0, next: Math.floor((BAL.xp[0] + BAL.xp[1] + BAL.xp[2]) * BAL.xpMul), inv: 0, kills: 0, powers: { eye: 1 }, passives: {}, mods: [], dmgBy: {}, hurtBy: {}, bosses: 0,
+    evo: {}, fused: {}, fuseSrc: {}, chests: 0, elites: 0, evoAt: [], fuseAt: [] };
   time = 0; spawnT = 0.5; nextBoss = BAL.bossAt; boss = null; bossCount = 0; waveIdx = 1; pendingLv = 0;
   Object.assign(W, W0);
   bossLight.intensity = 0; $('bosswrap').style.display = 'none';
@@ -53,7 +56,7 @@ function spawnEnemy(type, x, z) {
   if (!def.boss) { const q = { x, z }; pushOut(q, def.r * 0.8); x = q.x; z = q.z; }   // nunca dentro de un obstáculo
   g.position.set(x, 0, z); if (!rk) scene.add(g);
   const t = time / 60, hpMul = def.boss ? (1 + bossCount * 0.6) * BAL.bossHp / def.hp : DB.curve.hp(t), dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
-  const e = { type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? BAL.bossDmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1, side: 1, sideT: 0, stun: 0, tslow: 0, tslowK: 1, burnT: 0, burnD: 0, burnTick: 0 };
+  const e = { big: !!def.boss, fear: 0, bleedT: 0, bleedD: 0, rootCd: 0, hold: 0, type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? BAL.bossDmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1, side: 1, sideT: 0, stun: 0, tslow: 0, tslowK: 1, burnT: 0, burnD: 0, burnTick: 0 };
   enemies.push(e); return e;
 }
 function chooseType() {
@@ -66,12 +69,14 @@ function spawnBoss() {
   $('bosswrap').style.display = 'block';
   banner('¡Despierta Helioth, el Sol que Sueña!', 3, 'sun'); SND.play('boss'); SND.music('boss');
 }
+// Golpe a un enemigo. Los dos poderes de una fusión hacen +50% de daño.
 function hurt(e, dmg, src) {
-  if (e.dead) return; if (e.def.boss && e.firstHit === undefined) e.firstHit = time; if (src) P.dmgBy[src] = (P.dmgBy[src] || 0) + Math.min(dmg, Math.max(0, e.hp)); e.hp -= dmg; e.hitT = 0.12; SND.play('hit');
+  if (e.dead) return; if (src && P.fuseSrc[src]) dmg *= 1.5;
+  if (e.def.boss && e.firstHit === undefined) e.firstHit = time; if (src) P.dmgBy[src] = (P.dmgBy[src] || 0) + Math.min(dmg, Math.max(0, e.hp)); e.hp -= dmg; e.hitT = 0.12; SND.play('hit');
   if (e.hitA < -0.25) e.hitA = HIT_DUR;
-  if (e.hp <= 0) kill(e);
+  if (e.hp <= 0) kill(e, src);
 }
-function kill(e) {
+function kill(e, src) {
   e.dead = true; P.kills++; if (!e.def.boss) SND.play('die');
   const p = e.g.position;
   if (e.def.boss) dying.push({ g: e.g, t: 0 });
@@ -80,14 +85,15 @@ function kill(e) {
   burst(p.x, 0.8, p.z, e.def.boss ? 60 : 5, e.def.boss ? 0xffb300 : 0xb04aff, e.def.boss ? 9 : 2.5, 3, 0.5);
   if (e.def.boss) {
     dropGem(p.x, p.z, 100); for (let i = 0; i < 4; i++) dropGem(p.x + rand(-3, 3), p.z + rand(-3, 3), 25);   // ~3 niveles de golpe
-    dropHeal(p.x, p.z);
+    dropChest(p.x + 2, p.z); if (!altar) spawnAltar();   // cofre normal (cofre de jefe en la Fase 4) y altar de fusión
     if (SIM) SIM.cur.bossKill.push(time - (e.firstHit !== undefined ? e.firstHit : e.spawnT));   // tiempo de combate: desde el primer golpe
     boss = null; bossCount++; P.bosses++; nextBoss = time + 180; bossLight.intensity = 0; $('bosswrap').style.display = 'none';
     banner('¡Has derrotado a Helioth! Sigue sobreviviendo…', 3, 'star'); SND.play('bossDie'); SND.music('calm');
     return;
   }
-  dropGem(p.x, p.z, e.def.xp * (Math.random() < luck() / 2 ? 2 : 1));   // suerte: bolitas dobles (la mitad de la suerte) y más pociones
-  if (Math.random() < BAL.healChance * (1 + luck())) dropHeal(p.x + 0.6, p.z);
+  if (e.elite) eliteDie(e);
+  dropGem(p.x, p.z, e.def.xp * (Math.random() < luck() / 2 ? 2 : 1));   // suerte: bolitas dobles (la mitad de la suerte)
+  if (src === 'moths' && P.evo.moths) mothSpawn(p.x, p.z);   // Plaga Lunar
   if (e.def.split) for (let i = 0; i < 2; i++) spawnEnemy('minignome', p.x + rand(-0.8, 0.8), p.z + rand(-0.8, 0.8));
 }
 function nearest(pos, maxD) {
@@ -112,13 +118,13 @@ function damagePlayer(d, src) {
 // Proyectil del jugador: o = { mesh, x, y, z, vx, vz, dmg, pierce, life, src, hr (radio), knock (empuje), trail (colores), spin }
 function shoot(o) {
   o.mesh.position.set(o.x, o.y === undefined ? 1.2 : o.y, o.z); scene.add(o.mesh);
-  bolts.push(Object.assign({ life: 1.3, pierce: 0, src: 'eye', hr: 0.25, hit: new Set(), enemy: false }, o));
+  const b = Object.assign({ life: 1.3, pierce: 0, src: 'eye', hr: 0.25, hit: new Set(), enemy: false }, o); bolts.push(b); return b;
 }
 function fireBolt(from, tx, tz, dmg, pierce) {
   SND.play('eye');
   const dx = tx - from.x, dz = tz - from.z, d = Math.hypot(dx, dz) || 1, sp = 18 * projSpd();
   const m = new THREE.Mesh(G.sph, M.bolt); m.scale.setScalar(0.2);
-  shoot({ mesh: m, x: from.x, y: 1.2, z: from.z, vx: dx / d * sp, vz: dz / d * sp, dmg, pierce });
+  return shoot({ mesh: m, x: from.x, y: 1.2, z: from.z, vx: dx / d * sp, vz: dz / d * sp, dmg, pierce });
 }
 function enemyBolt(x, z, dx, dz, sp, dmg, y = 1.2, src = 'disparo') {
   SND.play('eshot');
@@ -145,16 +151,11 @@ function dropGem(x, z, v) {
   { const q = { x, z }; pushOut(q, 0.3); x = q.x; z = q.z; }
   if (gems.length >= 300) {   // fusiona con la más lejana (que no esté ya volando hacia el jugador)
     let far = null, fd = -1;
-    for (const gm of gems) { if (gm.heal || gm.pull) continue; const d = (gm.mesh.position.x - P.pos.x) ** 2 + (gm.mesh.position.z - P.pos.z) ** 2; if (d > fd) { fd = d; far = gm; } }
+    for (const gm of gems) { if (gm.pull) continue; const d = (gm.mesh.position.x - P.pos.x) ** 2 + (gm.mesh.position.z - P.pos.z) ** 2; if (d > fd) { fd = d; far = gm; } }
     if (far) { far.val += v; styleOrb(far); return; }
   }
   const m = new THREE.Mesh(ORB_GEO, ORB_MAT[0]); m.add(new THREE.Mesh(ORB_CORE_GEO, ORB_CORE)); m.position.set(x, 0.5, z); scene.add(m);
-  const gm = { mesh: m, val: v, pull: false, heal: 0, tier: -1 }; styleOrb(gm); gems.push(gm);
-}
-function dropHeal(x, z) {
-  { const q = { x, z }; pushOut(q, 0.3); x = q.x; z = q.z; }
-  const m = new THREE.Mesh(G.oct, M.heal); m.scale.setScalar(0.32); m.position.set(x, 0.6, z); scene.add(m);
-  gems.push({ mesh: m, val: 0, pull: false, heal: BAL.healAmount });
+  const gm = { mesh: m, val: v, pull: false, tier: -1 }; styleOrb(gm); gems.push(gm);
 }
 function addFx(obj, life, grow, opacity) {
   scene.add(obj); fx.push({ obj, life, max: life, grow, base: obj.scale.x, op: opacity });

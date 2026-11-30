@@ -124,6 +124,67 @@
   .dmgrow .bar2>div{height:100%;background:linear-gradient(90deg,var(--violet),var(--gold))}
   .dmgrow span{text-align:right;color:var(--goldl)}
 
+  .pbtns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .btn2{font-size:24px;padding:10px 26px 12px;background:linear-gradient(180deg,#4a1a8a,#2a0a52 55%,#1a0638)}
+  .pw.evo,.slot.evo{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--gold),0 0 10px rgba(255,179,0,.7)!important}
+  .pw.fuse .ico,.slot.fuse .ico{position:absolute;width:58%!important;height:58%!important}
+  .pw.fuse .ico:first-child,.slot.fuse .ico:first-child{left:6%;top:6%}.pw.fuse .ico:last-of-type,.slot.fuse .ico:last-of-type{right:6%;bottom:6%}
+  .pw.fuse,.slot.fuse{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--violet),0 0 10px rgba(176,74,255,.8)!important}
+
+  /* Grimorio */
+  .grim{max-height:58vh;overflow:auto;text-align:left}
+  .grim .ttl small{font-family:'Pix';font-size:17px;color:#cbb2f5;margin-left:6px}
+  .glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+  .grow{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center;padding:5px 6px;background:rgba(18,4,31,.55);box-shadow:0 0 0 1px #5a22b4}
+  .grow .gic{display:flex;align-items:center;gap:2px;font-size:16px;color:var(--gold)}
+  .grow .gic .ico,.grow .gq{width:24px;height:24px}
+  .gq{display:grid;place-items:center;background:var(--ink);box-shadow:0 0 0 1px #5a22b4;color:#8f74c8;font-size:18px;line-height:1}
+  .grow .nm{font-family:'Pira';font-size:19px;color:var(--goldl);line-height:1}
+  .grow .ds{font-size:15px;line-height:1.05;color:#d8c8f8}
+  .grow.unk .nm{color:#8f74c8}.grow.unk .ds{color:#7a68a8}
+  .ghint{font-size:16px;color:#b9a0e8;line-height:1.1}
+
+  /* Cofre y fusión */
+  #reveal{z-index:4;gap:10px}
+  .rstage{position:relative;width:200px;height:170px;display:grid;place-items:center}
+  #revealChest{position:relative;z-index:2;width:110px;height:110px;animation:shake .12s infinite alternate}
+  #revealChest .ico{width:100%;height:100%;filter:drop-shadow(0 4px 0 var(--ink)) drop-shadow(0 0 14px rgba(255,179,0,.6))}
+  .rays{position:absolute;inset:-60px;border-radius:50%;opacity:0;background:repeating-conic-gradient(rgba(255,240,138,.55) 0 8deg,transparent 8deg 22deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);transition:opacity .3s;animation:spin 6s linear infinite}
+  #revealOrbit{position:absolute;inset:0;z-index:3;pointer-events:none}
+  #revealOrbit .orb{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;opacity:0;transform:scale(.2)}
+  #revealOrbit .orb .ico{width:100%;height:100%;filter:drop-shadow(0 0 8px var(--goldl)) drop-shadow(0 2px 0 var(--ink))}
+  #reveal.open #revealChest{animation:pop .35s ease-out}
+  #reveal.open .rays{opacity:1}
+  #reveal.open #revealOrbit{animation:spin 1.6s linear infinite}
+  #reveal.open #revealOrbit .orb{opacity:1;transition:all .5s ease-out calc(var(--i) * .08s);transform:rotate(calc(var(--i) / var(--n) * 360deg)) translateY(-78px) rotate(calc(var(--i) / var(--n) * -360deg))}
+  #revealRows,#revealBtn{display:none}
+  #reveal.done #revealRows{display:flex;flex-direction:column;gap:6px;max-width:min(520px,92vw);animation:fadeup .35s ease-out}
+  #reveal.done #revealBtn{display:block}
+  #reveal.done .rskip{display:none}
+  #reveal.done #revealOrbit{display:none}
+  .rrow{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:8px 12px;text-align:left}
+  .rrow .tile{position:relative;width:46px;height:46px;display:grid;place-items:center;background:radial-gradient(rgba(176,74,255,.45),rgba(18,4,31,.9) 70%);box-shadow:0 0 0 2px var(--ink),0 0 0 3px #5a22b4}
+  .rrow .tile .ico{width:34px;height:34px}
+  .rrow .tile.evo{box-shadow:0 0 0 2px var(--ink),0 0 0 3px var(--gold),0 0 14px var(--gold)}
+  .rrow .tile.fuse .ico{position:absolute;width:26px;height:26px}.rrow .tile.fuse .ico:first-child{left:3px;top:3px}.rrow .tile.fuse .ico:last-child{right:3px;bottom:3px}
+  .rrow .nm{font-family:'Pira';font-size:22px;color:var(--goldl);line-height:1}
+  .rrow.evo .nm{color:#fff;text-shadow:0 0 10px var(--fire),0 2px 0 var(--ink)}
+  .rrow .ds{font-size:18px;line-height:1.05;color:#e8dcff}
+  @keyframes shake{from{transform:rotate(-4deg) translateY(0)}to{transform:rotate(4deg) translateY(-3px)}}
+  @keyframes pop{0%{transform:scale(1.5)}100%{transform:scale(1)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes fadeup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  /* Indicadores en el borde: cofres, setas curativas y altar */
+  #marks{position:fixed;inset:0;pointer-events:none;z-index:1}
+  .mark{position:absolute;left:0;top:0;width:0;height:0;display:none}
+  .mark b{position:absolute;left:-15px;top:-15px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:rgba(18,4,31,.75);box-shadow:0 0 0 2px var(--ink),0 0 0 3px currentColor,0 0 12px currentColor;animation:pulse 1s ease-in-out infinite alternate}
+  .mark b .ico{width:20px;height:20px}
+  .mark i{position:absolute;left:-23px;top:-23px;width:46px;height:46px}
+  .mark i:after{content:'';position:absolute;right:-4px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:10px solid currentColor;filter:drop-shadow(0 0 3px currentColor)}
+  .mark.gold{color:var(--gold)}.mark.acid{color:var(--acid)}.mark.violet{color:var(--violet)}
+  @keyframes pulse{to{transform:scale(1.12)}}
+
   /* Créditos */
   .linkbtn{pointer-events:auto;background:none;border:0;cursor:pointer;font-family:'Pix',monospace;font-size:20px;color:#cbb2f5;text-decoration:underline;text-underline-offset:4px;text-shadow:0 2px 0 var(--ink);padding:2px 8px}
   .linkbtn:hover{color:var(--goldl)}
@@ -197,8 +258,18 @@
 <div id="pause" class="overlay hidden">
   <h2>Pausa</h2>
   <div class="build frame" id="buildBox"></div>
-  <button class="btn" id="resumeBtn">Seguir</button>
+  <div class="build grim frame hidden" id="grimBox"></div>
+  <div class="pbtns"><button class="btn" id="resumeBtn">Seguir</button><button class="btn btn2" id="grimBtn">Grimorio</button></div>
 </div>
+
+<div id="reveal" class="overlay hidden">
+  <h2 id="revealTitle">Cofre</h2>
+  <div class="rstage"><div class="rays"></div><div id="revealChest"></div><div id="revealOrbit"></div></div>
+  <div id="revealRows"></div>
+  <button class="btn" id="revealBtn">Seguir</button>
+  <div class="hint rskip">Toca para saltar</div>
+</div>
+<div id="marks"></div>
 
 <div id="credits" class="overlay hidden">
   <h2>Créditos</h2>
@@ -226,6 +297,7 @@
 <script src="js/datos.js"></script>
 <script src="js/juego.js"></script>
 <script src="js/poderes.js"></script>
+<script src="js/cofres.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/main.js"></script>

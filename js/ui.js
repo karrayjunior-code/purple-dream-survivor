@@ -13,13 +13,15 @@ function openLevelUp() {
   state = 'levelup'; hideJoy();
   const pool = [];
   // Inventario 6 + 6: con los huecos llenos solo salen mejoras de lo que ya tienes
-  const fullP = Object.keys(P.powers).length >= DB.slots.powers, fullR = Object.keys(P.passives).length >= DB.slots.relics;
+  const fullP = slotsUsed() >= DB.slots.powers, fullR = Object.keys(P.passives).length >= DB.slots.relics;
   for (const k in POWERS) { const l = P.powers[k] || 0; if (l < POWERS[k].max && (l > 0 || !fullP)) pool.push({ kind: 'power', key: k, lvl: l + 1 }); }
   for (const k in PASSIVES) { const l = P.passives[k] || 0; if (l < PASSIVES[k].max && (l > 0 || !fullR)) pool.push({ kind: 'passive', key: k, lvl: l + 1 }); }
-  // Sorteo ponderado sin repetir: lo que ya tienes sale el doble de a menudo (ayuda a completar builds)
+  // Sorteo ponderado sin repetir: lo que ya tienes sale el doble de a menudo (ayuda a completar builds) y la reliquia
+  // que falta para evolucionar un poder que ya tienes a nivel 4 o más, el triple
   curOpts = [];
+  const wantRelic = k => Object.keys(P.powers).some(p => !P.evo[p] && P.powers[p] >= 4 && DB.evolutions[p].relic === k);
   while (curOpts.length < 3 && pool.length) {
-    const w = pool.map(o => o.lvl > 1 ? 2 : 1); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
+    const w = pool.map(o => o.kind === 'passive' && o.lvl === 1 && wantRelic(o.key) ? 3 : o.lvl > 1 ? 2 : 1); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
     while (i < pool.length - 1 && (r -= w[i]) > 0) i++;
     curOpts.push(pool.splice(i, 1)[0]);
   }
@@ -28,7 +30,7 @@ function openLevelUp() {
   curOpts.forEach((o, i) => {
     let ic, nm, lv, ds;
     let isNew = false;
-    if (o.kind === 'heal') { ic = 'heal'; nm = 'Poción de sueño'; lv = 'Curación'; ds = 'Recupera 30 de vida.'; }
+    if (o.kind === 'heal') { ic = 'healshroom'; nm = 'Seta de sueño'; lv = 'Curación'; ds = 'Recupera el 30% de la vida.'; }
     else {
       const d = o.kind === 'power' ? POWERS[o.key] : PASSIVES[o.key]; ic = d.ic; nm = d.name;
       isNew = o.lvl === 1; lv = isNew ? 'NUEVO' : 'Nivel ' + o.lvl + ' / ' + d.max;
@@ -44,15 +46,25 @@ function choose(i) {
   const o = curOpts[i]; if (!o) return;
   if (o.kind === 'power') P.powers[o.key] = o.lvl;
   else if (o.kind === 'passive') { P.passives[o.key] = o.lvl; if (o.key === 'vit') { P.maxHp = maxHpOf(); P.hp = P.maxHp; } }
-  else P.hp = Math.min(P.maxHp, P.hp + 30);
+  else P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3 * healK());
   syncPowerMeshes(); renderPowers();
   pendingLv--;
   $('levelup').classList.add('hidden');
   if (pendingLv > 0) openLevelUp(); else state = 'play';
 }
+// Icono de un poder en el HUD y la pausa: dorado si ha evolucionado; las fusiones juntan los dos en un hueco
+function powerTiles(cls) {
+  let h = '';
+  for (const k in P.powers) {
+    const fk = P.fuseSrc[k], f = fk && DB.fusions[fk];
+    if (f && f.b === k) continue;
+    if (f) h += `<div class="${cls} fuse" title="${f.name}">${icon(POWERS[f.a].ic)}${icon(POWERS[f.b].ic)}</div>`;
+    else h += `<div class="${cls}${P.evo[k] ? ' evo' : ''}" title="${powerName(k)}">${icon(POWERS[k].ic)}<i>${P.evo[k] ? '' : P.powers[k]}</i></div>`;
+  }
+  return h;
+}
 function renderPowers() {
-  const box = $('powers'); box.innerHTML = '';
-  for (const k in P.powers) box.insertAdjacentHTML('beforeend', `<div class="pw frame" title="${POWERS[k].name}">${icon(POWERS[k].ic)}<i>${P.powers[k]}</i></div>`);
+  const box = $('powers'); box.innerHTML = powerTiles('pw frame');
   for (const k in P.passives) box.insertAdjacentHTML('beforeend', `<div class="pw frame" title="${PASSIVES[k].name}">${icon(PASSIVES[k].ic)}<i>${P.passives[k]}</i></div>`);
   syncPowerMeshes();
 }
@@ -91,7 +103,8 @@ addEventListener('pointerup', endJoy); addEventListener('pointercancel', endJoy)
 
 function renderBuild() {
   const slots = (list, defs, n) => { let h = ''; for (let i = 0; i < n; i++) { const k = list[i]; h += k ? `<div class="slot" title="${defs[k].name}">${icon(defs[k].ic)}<i>${(defs === POWERS ? P.powers : P.passives)[k]}</i></div>` : '<div class="slot empty"></div>'; } return h; };
-  $('buildBox').innerHTML = `<div class="row"><div class="ttl">Poderes</div><div class="slots">${slots(Object.keys(P.powers), POWERS, DB.slots.powers)}</div></div>`
+  let ph = powerTiles('slot'); for (let i = slotsUsed(); i < DB.slots.powers; i++) ph += '<div class="slot empty"></div>';
+  $('buildBox').innerHTML = `<div class="row"><div class="ttl">Poderes</div><div class="slots">${ph}</div></div>`
     + `<div class="row"><div class="ttl">Reliquias</div><div class="slots">${slots(Object.keys(P.passives), PASSIVES, DB.slots.relics)}</div></div>`
     + `<div class="info">Tiempo <b>${fmt(time)}</b> · Nivel <b>${P.lvl}</b> · Enemigos <b>${P.kills}</b> · Vida <b>${Math.ceil(P.hp)}/${P.maxHp}</b></div>`;
 }
@@ -99,12 +112,15 @@ function renderBuild() {
 function dmgRowsHtml() {
   const tot = Object.values(P.dmgBy).reduce((a, b) => a + b, 0) || 1;
   return '<div class="dmgrows">' + Object.entries(P.dmgBy).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
-    `<div class="dmgrow">${icon(POWERS[k].ic)}<div class="bar2"><div style="width:${(v / tot * 100).toFixed(0)}%"></div></div><span>${Math.round(v / tot * 100)}%</span></div>`).join('') + '</div>';
+    `<div class="dmgrow" title="${powerName(k)}">${icon(POWERS[k].ic)}<div class="bar2"><div style="width:${(v / tot * 100).toFixed(0)}%"></div></div><span>${Math.round(v / tot * 100)}%</span></div>`).join('') + '</div>';
 }
 function togglePause() {
-  if (state === 'play') { state = 'pause'; hideJoy(); renderBuild(); $('pause').classList.remove('hidden'); SND.pause(true); }
+  if (state === 'play') { state = 'pause'; hideJoy(); renderBuild(); showGrim(false); $('pause').classList.remove('hidden'); SND.pause(true); }
   else if (state === 'pause') { state = 'play'; $('pause').classList.add('hidden'); SND.pause(false); }
 }
+// Pausa: alterna entre la build y el Grimorio
+function showGrim(on) { if (on) renderGrim(); $('buildBox').classList.toggle('hidden', on); $('grimBox').classList.toggle('hidden', !on); $('grimBtn').textContent = on ? 'Tu build' : 'Grimorio'; }
+$('grimBtn').onclick = () => showGrim($('grimBox').classList.contains('hidden'));
 $('pauseBtn').onclick = () => { if (state === 'play' || state === 'pause') togglePause(); };
 $('resumeBtn').onclick = togglePause;
 
@@ -145,7 +161,7 @@ function gameOver() {
   state = 'over'; hideJoy(); player.visible = true; mageDie(); SND.music(null); SND.play('over');
   const best = Math.max(getBest(), time); setBest(best);
   const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`;
-  $('overStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('star', 'Mejor sueño', fmt(best))
+  $('overStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + row('star', 'Mejor sueño', fmt(best))
     + (time >= best && time > 1 ? '<span class="rec">¡Nuevo récord!</span>' : '') + dmgRowsHtml();
   $('best').innerHTML = icon('star') + 'Mejor sueño: ' + fmt(best);
   $('over').classList.remove('hidden');

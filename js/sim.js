@@ -16,7 +16,7 @@ function simStart() {
 function simDmg() { return Object.values(P.dmgBy).reduce((a, b) => a + b, 0); }
 function simEnd(reason) {
   const c = SIM.cur;
-  SIM.runs.push({ reason, hurtBy: { ...P.hurtBy }, t: time, lvl: P.lvl, kills: P.kills, lvlAt: c.lvlAt, dmgAt: c.dmgAt, bossKill: c.bossKill, dmgBy: { ...P.dmgBy }, powers: { ...P.powers }, passives: { ...P.passives } });
+  SIM.runs.push({ reason, hurtBy: { ...P.hurtBy }, t: time, lvl: P.lvl, kills: P.kills, lvlAt: c.lvlAt, dmgAt: c.dmgAt, bossKill: c.bossKill, dmgBy: { ...P.dmgBy }, powers: { ...P.powers }, passives: { ...P.passives }, elites: P.elites, chests: P.chests, evoAt: P.evoAt.slice(), evo: Object.keys(P.evo), fuseAt: P.fuseAt.slice(), fused: Object.keys(P.fused), healed: P.healed || 0 });
   if (SIM.runs.length >= SIM.n) { SIM.done = true; state = 'sim-done'; simReport(); } else simStart();
 }
 function simStep(dt) {
@@ -24,6 +24,10 @@ function simStep(dt) {
   SIM.ang += SIM.dir * dt * pSpeed() / SIM.r; let jx = -Math.sin(SIM.ang) * SIM.dir, jz = Math.cos(SIM.ang) * SIM.dir;
   // como un jugador novato: se desvía hacia la bolita más cercana si está a menos de 7
   let best = null, bd = 49; for (const gm of gems) { const dx = gm.mesh.position.x - P.pos.x, dz = gm.mesh.position.z - P.pos.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = [dx, dz]; } }
+  // y va a por cofres, al altar si puede fundir y a las setas curativas si le falta vida
+  const goals = chests.map(c => [c.x, c.z]); if (altar && altar.ready) goals.push([altar.x, altar.z]);
+  if (P.hp < P.maxHp * 0.8) for (const h of healShrooms) if (h.t > 1.5) goals.push([h.x, h.z]);
+  let gd = 1600; for (const [x, z] of goals) { const dx = x - P.pos.x, dz = z - P.pos.z, d = dx * dx + dz * dz; if (d < gd) { gd = d; best = [dx, dz]; } }
   if (best) { const l = Math.hypot(best[0], best[1]) || 1; jx = jx * 0.4 + best[0] / l * 0.6; jz = jz * 0.4 + best[1] / l * 0.6; }
   // y se aparta de los enemigos que tiene muy cerca (sin planificar nada más)
   let ax = 0, az = 0; for (const e of enemies) { if (e.dead) continue; const dx = P.pos.x - e.g.position.x, dz = P.pos.z - e.g.position.z, d = Math.hypot(dx, dz), R0 = 3 + e.r; if (d < R0 && d > 0.01) { const w = (R0 - d) / R0; ax += dx / d * w; az += dz / d * w; } }
@@ -54,6 +58,11 @@ function simReport() {
   }
   const bk = R.map(r => r.bossKill[0]).filter(v => v !== undefined);
   out += `\nHelioth (1ª vez): muerto en ${bk.length}/${R.filter(r => r.t > 150).length} partidas que llegan · tiempo medio ${f1(avg(bk))} s · min ${f1(Math.min(...bk))} · max ${f1(Math.max(...bk))}\n`;
+  const ev = R.flatMap(r => r.evoAt), first = R.map(r => r.evoAt[0]).filter(v => v !== undefined), fu = R.flatMap(r => r.fuseAt), evN = {};
+  for (const r of R) for (const k of r.evo) evN[k] = (evN[k] || 0) + 1;
+  out += `Élites muertos: media ${f1(avg(R.map(r => r.elites)))} · cofres: ${f1(avg(R.map(r => r.chests)))} · curado con setas: ${f1(avg(R.map(r => r.healed)))} de vida por partida\n`;
+  out += `Evoluciones: ${ev.length} en ${R.filter(r => r.evoAt.length).length} partidas · primera en el min ${f1(avg(first) / 60)} (media) · ${Object.entries(evN).map(([k, v]) => DB.evolutions[k].name + ' ' + v).join(', ')}\n`;
+  out += `Fusiones: ${fu.length} (min medio ${f1(avg(fu) / 60)}) · ${R.flatMap(r => r.fused).map(k => DB.fusions[k].name).join(', ') || '—'}\n`;
   const tot = {}; let all = 0; for (const r of R) for (const k in r.dmgBy) { tot[k] = (tot[k] || 0) + r.dmgBy[k]; all += r.dmgBy[k]; }
   out += '\nReparto de daño total: ' + Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${POWERS[k].name} ${(v / all * 100).toFixed(0)}%`).join(' · ') + '\n';
   const maxShare = R.map(r => { const t = Object.values(r.dmgBy).reduce((a, b) => a + b, 0) || 1; return Math.max(...Object.values(r.dmgBy)) / t; });

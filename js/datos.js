@@ -53,31 +53,41 @@ const DB = {
     lens:    { active: true, ic: 'lens',    name: 'Lupa de cristal',   max: 5, bonus: ['area', 0.08],    desc: '+8% área de los poderes.' },
     twin:    { active: true, ic: 'twin',    name: 'Espejo gemelo',     max: 2, bonus: ['proj', 1],       desc: '+1 proyectil a los poderes que lanzan cosas.' },
     candle:  { active: true, ic: 'candle',  name: 'Vela negra',        max: 5, bonus: ['dur', 0.08],     desc: '+8% duración de tableros, portales, espinas y relojes.' },
-    clover:  { active: true, ic: 'clover',  name: 'Trébol podrido',    max: 5, bonus: ['luck', 0.08],    desc: '+8% suerte: más pociones y bolitas dobles.' },
+    clover:  { active: true, ic: 'clover',  name: 'Trébol podrido',    max: 5, bonus: ['luck', 0.08],    desc: '+8% suerte: más setas curativas, mejores cofres y bolitas dobles.' },
     scale:   { active: true, ic: 'scale',   name: 'Escama de dragón',  max: 5, bonus: ['armor', 1],      desc: '+1 armadura: cada golpe te quita 1 menos.' },
     chalice: { active: true, ic: 'chalice', name: 'Cáliz de sangre',   max: 5, bonus: ['regen', 0.15],   desc: 'Regeneras 0,15 de vida por segundo.' },
     feather: { active: true, ic: 'feather', name: 'Pluma de cuervo',   max: 5, bonus: ['projSpd', 0.1],  desc: '+10% velocidad de proyectiles y mariposas.' },
   },
   // Topes globales de los bonus sumando todas las fuentes (reliquias, árbol, Dones, objetos, personaje). Ver Equilibrio en DISENO.md.
   caps: { dmg: 1.5, cd: 0.5, area: 1, speed: 0.6, proj: 3, armor: 10, dodge: 0.3 },
-  // Evoluciones (Fase 3): poder a nivel 7 + su reliquia + cofre de élite o de jefe. Aún sin activar.
+  // Evoluciones (Fase 3): poder a nivel 7 + su reliquia + abrir un cofre (élite o Helioth). Efectos en poderes.js (P.evo[k]).
   evolutions: {
-    eye:     { active: false, relic: 'twin',    name: 'Mil Ojos',          desc: 'Anillo de ojos con rayos continuos.' },
-    moons:   { active: false, relic: 'candle',  name: 'Eclipse Eterno',    desc: 'Lunas que nunca desaparecen y crecen.' },
-    chess:   { active: false, relic: 'haste',   name: 'Jaque Mate',        desc: 'Casillas que explotan en cadena.' },
-    portal:  { active: false, relic: 'magnet',  name: 'Agujero Negro',     desc: 'Absorbe también bolitas de exp.' },
-    storm:   { active: false, relic: 'power',   name: 'Cólera del Cielo',  desc: 'Rayos que saltan entre enemigos.' },
-    shroom:  { active: false, relic: 'chalice', name: 'Bosque Podrido',    desc: 'Setas que curan al explotar.' },
-    stars:   { active: false, relic: 'lens',    name: 'Supernova',         desc: 'Un meteorito gigante cada 10 s.' },
-    lava:    { active: false, relic: 'scale',   name: 'Corazón de Volcán', desc: 'Charcos de lava permanentes.' },
-    bell:    { active: false, relic: 'vit',     name: 'Repique del Alba',  desc: 'Doble onda que aturde 2 s; cada enemigo aturdido te cura 0,5.' },
-    mirror:  { active: false, relic: 'feather', name: 'Caleidoscopio',     desc: 'Los fragmentos se dividen en tres al golpear.' },
-    ivy:     { active: false, relic: 'speed',   name: 'Zarza Viva',        desc: 'Las espinas atan a los enemigos 1 s y persiguen a los cercanos.' },
-    moths:   { active: false, relic: 'clover',  name: 'Plaga Lunar',       desc: 'Cada enemigo que matan suelta una mariposa nueva (hasta 20).' },
-    skull:   { active: false, relic: 'candle',  name: 'Coro de Réquiem',   desc: 'Calaveras que giran a tu alrededor aullando y hacen huir a los enemigos.' },
-    lantern: { active: false, relic: 'power',   name: 'Faro de Almas',     desc: 'El cono de fuego gira 360º sin parar.' },
-    whip:    { active: false, relic: 'haste',   name: 'Danza de Sombras',  desc: 'Cuatro latigazos en cruz que dejan cortes que sangran sombra.' },
-    clock:   { active: false, relic: 'lens',    name: 'Reloj sin Horas',   desc: 'Zona enorme que congela a los enemigos 1 s cada 3 s.' },
+    eye:     { active: true, relic: 'twin',    name: 'Mil Ojos',          desc: 'Seis ojos en anillo con rayos continuos.' },
+    moons:   { active: true, relic: 'candle',  name: 'Eclipse Eterno',    desc: 'Lunas que nunca desaparecen y crecen.' },
+    chess:   { active: true, relic: 'haste',   name: 'Jaque Mate',        desc: 'Casillas que explotan en cadena.' },
+    portal:  { active: true, relic: 'magnet',  name: 'Agujero Negro',     desc: 'Absorbe también bolitas de exp.' },
+    storm:   { active: true, relic: 'power',   name: 'Cólera del Cielo',  desc: 'Rayos que saltan entre enemigos.' },
+    shroom:  { active: true, relic: 'chalice', name: 'Bosque Podrido',    desc: 'Setas que curan al explotar.' },
+    stars:   { active: true, relic: 'lens',    name: 'Supernova',         desc: 'Un meteorito gigante cada 10 s.' },
+    lava:    { active: true, relic: 'scale',   name: 'Corazón de Volcán', desc: 'Charcos de lava permanentes.' },
+    bell:    { active: true, relic: 'vit',     name: 'Repique del Alba',  desc: 'Doble onda que aturde 2 s; cada enemigo aturdido te cura 0,5.' },
+    mirror:  { active: true, relic: 'feather', name: 'Caleidoscopio',     desc: 'Más fragmentos y más fuertes; al golpear se dividen en tres.' },
+    ivy:     { active: true, relic: 'speed',   name: 'Zarza Viva',        desc: 'Las espinas atan a los enemigos 1 s y persiguen a los cercanos.' },
+    moths:   { active: true, relic: 'clover',  name: 'Plaga Lunar',       desc: 'Cada enemigo que matan suelta una mariposa nueva (hasta 20).' },
+    skull:   { active: true, relic: 'candle',  name: 'Coro de Réquiem',   desc: 'Calaveras que giran a tu alrededor aullando y hacen huir a los enemigos.' },
+    lantern: { active: true, relic: 'power',   name: 'Faro de Almas',     desc: 'El cono de fuego gira 360º sin parar.' },
+    whip:    { active: true, relic: 'haste',   name: 'Danza de Sombras',  desc: 'Cuatro latigazos en cruz que dejan cortes que sangran sombra.' },
+    clock:   { active: true, relic: 'lens',    name: 'Reloj sin Horas',   desc: 'Zona enorme que congela a los enemigos 1 s cada 3 s.' },
+  },
+  // Fusiones (Fase 3): dos poderes a nivel 7 en el altar de fusión (aparece al derrotar a Helioth). Ocupan un solo hueco,
+  // los dos poderes hacen +50% de daño (fuseMul en hurt) y ganan un efecto combinado (poderes.js, P.fused[k]).
+  fusions: {
+    moonStorm:  { active: true, a: 'moons',  b: 'storm',   name: 'Lunas Eléctricas',  desc: 'Cada luna lanza rayos a los enemigos cercanos.' },
+    eyeFire:    { active: true, a: 'eye',    b: 'lantern', name: 'Mirada Ardiente',   desc: 'Los rayos de los ojos queman; la linterna dispara más a menudo.' },
+    voidSwamp:  { active: true, a: 'portal', b: 'shroom',  name: 'Pantano del Vacío', desc: 'Cada portal brota setas en su borde y estalla en ácido al cerrarse.' },
+    queenRealm: { active: true, a: 'chess',  b: 'bell',    name: 'Reino de la Reina', desc: 'Tableros más grandes; cada uno hace sonar la campana y aturde.' },
+    ashSwarm:   { active: true, a: 'moths',  b: 'lava',    name: 'Enjambre de Ceniza', desc: 'Las mariposas queman al morder; la lava rebota 2 veces más.' },
+    brokenSky:  { active: true, a: 'mirror', b: 'stars',   name: 'Cielo Quebrado',    desc: 'Cada meteorito estalla en un anillo de fragmentos de espejo.' },
   },
   // Objetos especiales: solo salen de cofres de jefe (Fase 4). Rareza: raro, épico, legendario.
   items: {
@@ -106,8 +116,15 @@ const DB = {
   slots: { powers: 6, relics: 6 },
   // Números de equilibrio ajustados con el simulador (?sim). En simulación se pueden variar con ?bal={"playerHp":150,...}
   // hoodGap: separación mínima entre disparos de encapuchados de toda la horda (0 = sin límite)
-  balance: { playerHp: 100, invuln: 0.85, xpMul: 1, xp: [10, 11, 0.08], bossHp: 930, bossAt: 150, bossDmg: 10, bossBolt: 6,
-    hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0, healChance: 0.012, healAmount: 25 },
+  balance: { playerHp: 115, invuln: 0.85, xpMul: 1, xp: [10, 11, 0.08], bossHp: 930, bossAt: 150, bossDmg: 8, bossBolt: 4,
+    hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
+    // Setas curativas: cada 40-60 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
+    heal: { every: [40, 60], max: 3, pct: 0.2, grow: 2 },
+    // Élites: minutos del diseño (en s); nunca mientras hay un jefe (el de las 2:30 espera a que muera Helioth).
+    // hp ×40 sobre un enemigo normal de ese minuto; golpe en área con aviso cada 'every' s
+    elite: { at: [150, 240, 390, 480, 690, 780], hp: 40, sc: 1.8, r: 1.6, dmg: 2, speed: 1, every: 4, warn: 0.9, slam: 12, slamR: 3.6 },
+    // Cofre normal: sube 1, 3 o 5 cosas (probabilidad de 5 y de 3, que crece con la suerte)
+    chest: { p5: 0.06, p3: 0.3 } },
 };
 try { const m = location.search.match(/[?&]bal=([^&]+)/); if (m) Object.assign(DB.balance, JSON.parse(decodeURIComponent(m[1]))); } catch (e) { console.warn('bal', e); }
 const BAL = DB.balance;

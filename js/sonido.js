@@ -73,11 +73,21 @@ const SND = (() => {
       [1, 2.4, 3.9, 5.3].forEach((h, i) => tone({ f: 98 * h, type: 'sine', a: 0.01, d: 3 / (i + 1), v: 0.18 * v / (i + 1), t: t + 0.9, echo: 0.5 }));
       noise({ type: 'lowpass', f: 200, f2: 1200, a: 1.2, d: 0.8, v: 0.18 * v }); },
     bossDie: v => { noise({ type: 'lowpass', f: 1200, f2: 80, a: 0.02, d: 1.6, v: 0.6 * v }); tone({ f: 110, f2: 30, type: 'sawtooth', d: 1.2, v: 0.2 * v }); [72, 76, 79, 84].forEach((m, i) => tone({ f: mtof(m), type: 'triangle', d: 0.6, v: 0.1 * v, t: ctx.currentTime + 0.5 + i * 0.1, echo: 0.5 })); },
+    chest: v => { [72, 76, 79, 84, 88].forEach((m, i) => tone({ f: mtof(m), type: 'triangle', d: 0.4, v: 0.11 * v, t: ctx.currentTime + 0.9 + i * 0.07, echo: 0.5 })); for (let i = 0; i < 6; i++) noise({ f: 1800, q: 3, d: 0.05, v: 0.12 * v, t: ctx.currentTime + i * 0.13 }); noise({ type: 'highpass', f: 2000, f2: 8000, a: 0.3, d: 0.6, v: 0.06 * v, t: ctx.currentTime + 0.9, echo: 0.5 }); },
+    evolve: v => { const t = ctx.currentTime; for (let i = 0; i < 6; i++) noise({ f: 1500, q: 3, d: 0.05, v: 0.12 * v, t: t + i * 0.13 }); tone({ f: 55, f2: 30, type: 'sine', d: 1.2, v: 0.35 * v, t: t + 0.9 });
+      [60, 67, 72, 76, 79, 84, 88].forEach((m, i) => { tone({ f: mtof(m), type: 'sine', a: 0.02, d: 1.4, v: 0.1 * v, t: t + 0.9 + i * 0.05, echo: 0.6 }); tone({ f: mtof(m) * 2.76, type: 'sine', d: 0.4, v: 0.02 * v, t: t + 0.9 + i * 0.05 }); }); },
+    elite: v => { tone({ f: 70, f2: 42, type: 'sawtooth', a: 0.15, d: 0.9, v: 0.16 * v, det: 12 }); tone({ f: 73, f2: 44, type: 'sawtooth', a: 0.15, d: 0.9, v: 0.12 * v, det: -12 }); noise({ type: 'lowpass', f: 300, f2: 900, a: 0.3, d: 0.7, v: 0.2 * v, echo: 0.4 }); },
+    slam: v => { noise({ type: 'lowpass', f: 700, f2: 70, d: 0.45, v: 0.5 * v }); tone({ f: 95, f2: 30, type: 'sine', d: 0.4, v: 0.4 * v }); },
+    eat: v => { const t = ctx.currentTime; noise({ f: 2600, q: 2, d: 0.04, v: 0.25 * v, t }); noise({ f: 1900, q: 2, d: 0.05, v: 0.22 * v, t: t + 0.08 }); [76, 79, 83, 88].forEach((m, i) => tone({ f: mtof(m), type: 'sine', d: 0.35, v: 0.12 * v, t: t + 0.15 + i * 0.06, echo: 0.45 })); },
+    sprout: v => { tone({ f: 330, f2: 990, type: 'sine', a: 0.2, d: 0.5, v: 0.05 * v, echo: 0.6 }); noise({ f: 900, q: 2, a: 0.2, d: 0.3, v: 0.03 * v }); },
+    checkmate: v => { tone({ f: pick([660, 880, 990, 1320]), type: 'square', d: 0.05, v: 0.05 * v }); noise({ type: 'lowpass', f: 900, f2: 200, d: 0.12, v: 0.15 * v }); },
+    nova: v => { noise({ type: 'lowpass', f: 1500, f2: 60, a: 0.01, d: 1.3, v: 0.6 * v }); tone({ f: 70, f2: 25, type: 'sine', d: 1.1, v: 0.45 * v }); [84, 88, 91].forEach((m, i) => tone({ f: mtof(m), type: 'triangle', d: 0.5, v: 0.05 * v, t: ctx.currentTime + 0.1 + i * 0.07, echo: 0.6 })); },
     over: v => { [69, 65, 62, 57, 53].forEach((m, i) => { tone({ f: mtof(m), type: 'triangle', a: 0.05, d: 1.1, v: 0.13 * v, t: ctx.currentTime + i * 0.28, echo: 0.6 }); tone({ f: mtof(m - 12), type: 'sine', a: 0.05, d: 1.2, v: 0.08 * v, t: ctx.currentTime + i * 0.28 }); }); },
   };
   // Límite de voces: cuántos sonidos iguales a la vez, separación mínima y volumen menor si se repiten
   const LIMIT = { eye: [3, 0.05], moon: [3, 0.07], hit: [3, 0.045], die: [4, 0.04], gem: [3, 0.035], eshot: [2, 0.12], chess: [1, 0.2], portal: [2, 0.2], storm: [2, 0.08], shroom: [3, 0.08],
-    bell: [1, 0.3], stars: [2, 0.2], meteor: [3, 0.08], mirror: [2, 0.1], ivy: [1, 0.25], moth: [3, 0.06], skull: [2, 0.2], lava: [2, 0.15], sizzle: [2, 0.08], lantern: [1, 0.3], whip: [2, 0.1], clock: [1, 0.4] };
+    bell: [1, 0.3], stars: [2, 0.2], meteor: [3, 0.08], mirror: [2, 0.1], ivy: [1, 0.25], moth: [3, 0.06], skull: [2, 0.2], lava: [2, 0.15], sizzle: [2, 0.08], lantern: [1, 0.3], whip: [2, 0.1], clock: [1, 0.4],
+    chest: [1, 0.5], evolve: [1, 0.5], elite: [1, 1], slam: [2, 0.1], eat: [1, 0.2], sprout: [1, 0.5], checkmate: [3, 0.05], nova: [1, 0.5] };
   let gemN = 0, gemT = 0; const lastStart = {};
   function play(key) {
     if (!ctx || muted || ctx.state !== 'running') return;
