@@ -138,8 +138,10 @@ function update(dt) {
     const gm = gems[i], m = gm.mesh; m.rotation.y += dt * 3; m.position.y = 0.7 + Math.sin(time * 4 + i) * 0.12;
     const dx = P.pos.x - m.position.x, dz = P.pos.z - m.position.z, d = Math.hypot(dx, dz);
     if (d < mr) gm.pull = true;
+    if (!gm.pull && d < mr * 3) { const s = Math.min(d, 2.5 * dt); m.position.x += dx / (d || 1) * s; m.position.z += dz / (d || 1) * s; }   // radio grande (×3 el imán): se acercan despacio
     if (gm.pull) {
-      const s = Math.min(d, 16 * dt); m.position.x += dx / (d || 1) * s; m.position.z += dz / (d || 1) * s;
+      gm.v = Math.min(20, (gm.v || 2.5) + 45 * dt);   // dentro del imán aceleran
+      const s = Math.min(d, gm.v * dt); m.position.x += dx / (d || 1) * s; m.position.z += dz / (d || 1) * s;
       if (Math.random() < 0.5) emit(m.position.x, m.position.y, m.position.z, rand(-0.3, 0.3), rand(0, 0.4), rand(-0.3, 0.3), DB.orbs[gm.tier].color, 0.3);   // estela
     }
     if (d < 0.7) {

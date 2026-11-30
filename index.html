@@ -144,6 +144,15 @@
   .grow.unk .nm{color:#8f74c8}.grow.unk .ds{color:#7a68a8}
   .ghint{font-size:16px;color:#b9a0e8;line-height:1.1}
 
+  /* Menú del altar */
+  #fusemenu{z-index:4;justify-content:flex-start;gap:10px}
+  #fuseCards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:860px}
+  #fuseCards .card{width:250px}
+  #fuseCards .card .tile{position:relative}
+  #fuseCards .tile.fuse .ico{position:absolute;width:34px;height:34px}#fuseCards .tile.fuse .ico:first-child{left:5px;top:5px}#fuseCards .tile.fuse .ico:last-child{right:5px;bottom:5px}
+  #fuseCards .card.off{filter:grayscale(.85) brightness(.6);cursor:default}
+  #fuseCards .card.off:hover{transform:none}
+  @media (max-width:640px){#fuseCards .card{width:min(88vw,420px)}#fuseCards .tile.fuse .ico{width:26px;height:26px}#fuseCards .card .ds{font-size:16px}#fuseCards .card.off .ds{display:none}#fuseCards .card{padding:8px 12px}#fusemenu h2{font-size:34px}}
   /* Cofre y fusión */
   #reveal{z-index:4;gap:10px}
   .rstage{position:relative;width:200px;height:170px;display:grid;place-items:center}
@@ -182,7 +191,7 @@
   .mark b .ico{width:20px;height:20px}
   .mark i{position:absolute;left:-23px;top:-23px;width:46px;height:46px}
   .mark i:after{content:'';position:absolute;right:-4px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:10px solid currentColor;filter:drop-shadow(0 0 3px currentColor)}
-  .mark.gold{color:var(--gold)}.mark.acid{color:var(--acid)}.mark.violet{color:var(--violet)}
+  .mark.fire{color:var(--fire)}.mark.gold{color:var(--gold)}.mark.acid{color:var(--acid)}.mark.violet{color:var(--violet)}
   @keyframes pulse{to{transform:scale(1.12)}}
 
   /* Créditos */
@@ -268,6 +277,12 @@
   <div id="revealRows"></div>
   <button class="btn" id="revealBtn">Seguir</button>
   <div class="hint rskip">Toca para saltar</div>
+</div>
+<div id="fusemenu" class="overlay hidden">
+  <h2>Altar de fusión</h2>
+  <div class="hint">Funde dos poderes a nivel 7: ocupan un hueco y hacen +50% de daño</div>
+  <div id="fuseCards"></div>
+  <button class="btn btn2" id="fuseExit">Salir</button>
 </div>
 <div id="marks"></div>
 

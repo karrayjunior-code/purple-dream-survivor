@@ -144,11 +144,29 @@ function updateAltar(dt) {
   if (!altar) return; const u = altar.mesh.userData, ready = readyFusion(); altar.cd -= dt; altar.ready = ready;
   u.sp.rotation.z += dt * (ready ? 3 : 0.6); u.glow.material.opacity = ready ? 0.7 + Math.sin(time * 6) * 0.25 : 0.35; u.pil.material.opacity = ready ? 0.3 : 0.1;
   if (ready && Math.random() < 0.5) emit(altar.x + rand(-1, 1), 0.8, altar.z + rand(-1, 1), 0, rand(1, 3), 0, pick([0xb04aff, 0x3ef0ff, 0xffb300]), 0.8);
-  if (Math.hypot(P.pos.x - altar.x, P.pos.z - altar.z) < 2 && altar.cd <= 0) {
-    altar.cd = 5;
-    if (ready) fuse(ready); else banner('El altar pide dos poderes a nivel 7 que se puedan fundir', 2.5, 'altar');
-  }
+  // al pisarlo (y solo al entrar, no mientras sigues encima) se abre el menú de fusiones
+  const inside = Math.hypot(P.pos.x - altar.x, P.pos.z - altar.z) < 2;
+  if (inside && !altar.inside) { if (SIM) { if (ready) fuse(ready); } else openFuseMenu(); }
+  altar.inside = inside;
 }
+// Menú del altar: las fusiones posibles se eligen; las que faltan salen en gris con lo que necesitas
+function openFuseMenu() {
+  state = 'fusemenu'; hideJoy(); SND.play('levelup');
+  const box = $('fuseCards'); box.innerHTML = '';
+  const lv = k => P.powers[k] ? `${POWERS[k].name} ${P.powers[k]}/7` : `${POWERS[k].name} (no lo tienes)`;
+  const list = Object.entries(DB.fusions).filter(([, f]) => f.active).map(([k, f]) => ({ k, f, done: P.fused[k], ok: !P.fused[k] && P.powers[f.a] >= 7 && P.powers[f.b] >= 7 }));
+  list.sort((a, b) => b.ok - a.ok || a.done - b.done);
+  for (const { k, f, done, ok } of list) {
+    const b = document.createElement('button'); b.className = 'card frame' + (ok ? '' : ' off'); b.disabled = !ok;
+    b.innerHTML = `<div class="tile fuse">${icon(POWERS[f.a].ic)}${icon(POWERS[f.b].ic)}</div><div><div class="nm">${f.name}</div><div class="lv${ok ? ' new' : ''}">${done ? 'Ya fundida' : ok ? 'Lista para fundir' : 'Necesitas: ' + lv(f.a) + ' + ' + lv(f.b)}</div><div class="ds">${f.desc}</div></div>`;
+    if (ok) b.onclick = () => { $('fusemenu').classList.add('hidden'); state = 'play'; fuse(k); };
+    box.appendChild(b);
+  }
+  $('fusemenu').classList.remove('hidden');
+}
+function closeFuseMenu() { $('fusemenu').classList.add('hidden'); state = 'play'; if (pendingLv > 0) openLevelUp(); }
+$('fuseExit').onclick = closeFuseMenu;
+addEventListener('keydown', e => { if (state === 'fusemenu' && e.key === 'Escape') closeFuseMenu(); });
 function fuse(k) {
   const f = DB.fusions[k]; P.fused[k] = true; P.fuseSrc[f.a] = P.fuseSrc[f.b] = k; P.fuseAt.push(time); discover('fus:' + k);
   renderPowers(); burst(altar.x, 1.5, altar.z, 50, 0xb04aff, 6, 5, 0.8);
@@ -229,6 +247,7 @@ function updateMarks() {
     for (const c of chests) list.push([c.x, c.z, 'chest', 'gold']);
     for (const h of healShrooms) if (h.t > BAL.heal.grow * 0.6) list.push([h.x, h.z, 'healshroom', 'acid']);
     if (altar && altar.ready) list.push([altar.x, altar.z, 'altar', 'violet']);
+    if (boss && !boss.dead) list.push([boss.g.position.x, boss.g.position.z, 'sun', 'fire']);
   }
   const W0 = innerWidth, H0 = innerHeight, mx = 30, top = 92, bot = 70;
   let n = 0;
