@@ -43,20 +43,23 @@ const DB = {
       st: { cd: [7, 6.6, 6.2, 5.8, 5.4, 5, 4.5], r: [3, 3.3, 3.6, 3.9, 4.2, 4.5, 5], dur: [3, 3.2, 3.4, 3.6, 3.8, 4, 4.5], k: [0.35, 0.33, 0.3, 0.28, 0.25, 0.22, 0.2], dmg: [3, 4.5, 4.5, 6, 7.5, 9, 10.5] } },
   },
   // Reliquias (pasivas). Su efecto en juego.js (areaMul, durMul, nProj, projSpd, armor, regen, luck...).
+  // Reliquias (pasivas), 5 niveles (Espejo gemelo 2). bonus: [tipo, valor por nivel]; se suma con las demás fuentes en bonus() (juego.js).
   relics: {
-    speed:   { active: true, ic: 'speed',   name: 'Botas de niebla',   max: 5, desc: '+8% velocidad de movimiento.' },
-    vit:     { active: true, ic: 'vit',     name: 'Corazón astral',    max: 5, desc: '+20 vida máxima y te cura entero.' },
-    magnet:  { active: true, ic: 'magnet',  name: 'Imán de cristales', max: 5, desc: '+40% radio para recoger cristales.' },
-    power:   { active: true, ic: 'power',   name: 'Orbe arcano',       max: 5, desc: '+12% daño de todos los poderes.' },
-    haste:   { active: true, ic: 'haste',   name: 'Reloj de arena',    max: 5, desc: 'Los hechizos se lanzan un 8% más rápido.' },
-    lens:    { active: true, ic: 'lens',    name: 'Lupa de cristal',   max: 5, desc: '+10% área de los poderes.' },
-    twin:    { active: true, ic: 'twin',    name: 'Espejo gemelo',     max: 2, desc: '+1 proyectil a los poderes que lanzan cosas.' },
-    candle:  { active: true, ic: 'candle',  name: 'Vela negra',        max: 5, desc: '+12% duración de tableros, portales, espinas y relojes.' },
-    clover:  { active: true, ic: 'clover',  name: 'Trébol podrido',    max: 5, desc: 'Suerte: +30% pociones y 5% de bolitas dobles.' },
-    scale:   { active: true, ic: 'scale',   name: 'Escama de dragón',  max: 5, desc: '+1 armadura: cada golpe te quita 1 menos.' },
-    chalice: { active: true, ic: 'chalice', name: 'Cáliz de sangre',   max: 5, desc: 'Regeneras 0,3 de vida por segundo.' },
-    feather: { active: true, ic: 'feather', name: 'Pluma de cuervo',   max: 5, desc: '+15% velocidad de proyectiles y mariposas.' },
+    speed:   { active: true, ic: 'speed',   name: 'Botas de niebla',   max: 5, bonus: ['speed', 0.06],   desc: '+6% velocidad de movimiento.' },
+    vit:     { active: true, ic: 'vit',     name: 'Corazón astral',    max: 5, bonus: ['hp', 0.15],      desc: '+15% vida máxima y te cura entero.' },
+    magnet:  { active: true, ic: 'magnet',  name: 'Imán de cristales', max: 5, bonus: ['magnet', 0.2],   desc: '+20% radio para recoger cristales.' },
+    power:   { active: true, ic: 'power',   name: 'Orbe arcano',       max: 5, bonus: ['dmg', 0.08],     desc: '+8% daño de todos los poderes.' },
+    haste:   { active: true, ic: 'haste',   name: 'Reloj de arena',    max: 5, bonus: ['cd', 0.06],      desc: '−6% tiempo de recarga de los hechizos.' },
+    lens:    { active: true, ic: 'lens',    name: 'Lupa de cristal',   max: 5, bonus: ['area', 0.08],    desc: '+8% área de los poderes.' },
+    twin:    { active: true, ic: 'twin',    name: 'Espejo gemelo',     max: 2, bonus: ['proj', 1],       desc: '+1 proyectil a los poderes que lanzan cosas.' },
+    candle:  { active: true, ic: 'candle',  name: 'Vela negra',        max: 5, bonus: ['dur', 0.08],     desc: '+8% duración de tableros, portales, espinas y relojes.' },
+    clover:  { active: true, ic: 'clover',  name: 'Trébol podrido',    max: 5, bonus: ['luck', 0.08],    desc: '+8% suerte: más pociones y bolitas dobles.' },
+    scale:   { active: true, ic: 'scale',   name: 'Escama de dragón',  max: 5, bonus: ['armor', 1],      desc: '+1 armadura: cada golpe te quita 1 menos.' },
+    chalice: { active: true, ic: 'chalice', name: 'Cáliz de sangre',   max: 5, bonus: ['regen', 0.15],   desc: 'Regeneras 0,15 de vida por segundo.' },
+    feather: { active: true, ic: 'feather', name: 'Pluma de cuervo',   max: 5, bonus: ['projSpd', 0.1],  desc: '+10% velocidad de proyectiles y mariposas.' },
   },
+  // Topes globales de los bonus sumando todas las fuentes (reliquias, árbol, Dones, objetos, personaje). Ver Equilibrio en DISENO.md.
+  caps: { dmg: 1.5, cd: 0.5, area: 1, speed: 0.6, proj: 3, armor: 10, dodge: 0.3 },
   // Evoluciones (Fase 3): poder a nivel 7 + su reliquia + cofre de élite o de jefe. Aún sin activar.
   evolutions: {
     eye:     { active: false, relic: 'twin',    name: 'Mil Ojos',          desc: 'Anillo de ojos con rayos continuos.' },

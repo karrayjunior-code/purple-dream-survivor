@@ -101,6 +101,32 @@ const DG = {
   coneR: new THREE.ConeGeometry(1, 1, 6, 1, true), box: CG.box, oct: CG.oct,
 };
 for (const k in DG) { const g = DG[k]; if (!g.index) { const n = g.attributes.position.count, ix = new Uint16Array(n); for (let i = 0; i < n; i++) ix[i] = i; g.setIndex(new THREE.BufferAttribute(ix, 1)); } g.computeBoundingBox(); }
+// Obstáculos sólidos (torres, árboles grandes y caras de piedra): círculos en una rejilla de 10×10 para buscarlos rápido.
+// Setas, matas, cristales y rocas pequeñas no tienen colisión.
+const SOLIDS = [], SOLID_CELL = 10, solidGrid = new Map();
+function addSolid(x, z, r) {
+  const s = { x, z, r }; SOLIDS.push(s);
+  for (let cx = Math.floor((x - r) / SOLID_CELL); cx <= Math.floor((x + r) / SOLID_CELL); cx++)
+    for (let cz = Math.floor((z - r) / SOLID_CELL); cz <= Math.floor((z + r) / SOLID_CELL); cz++) {
+      const k = cx * 4096 + cz; if (!solidGrid.has(k)) solidGrid.set(k, []); solidGrid.get(k).push(s);
+    }
+}
+// Obstáculo que toca un círculo (x, z, r), o null
+function solidAt(x, z, r) {
+  const c = solidGrid.get(Math.floor(x / SOLID_CELL) * 4096 + Math.floor(z / SOLID_CELL)); if (!c) return null;
+  for (const s of c) { const dx = x - s.x, dz = z - s.z, rr = s.r + r; if (dx * dx + dz * dz < rr * rr) return s; }
+  return null;
+}
+// Saca un punto {x, z} de los obstáculos (empuja hacia fuera por el camino más corto). Devuelve el obstáculo tocado.
+function pushOut(p, r) {
+  let hit = null;
+  for (let it = 0; it < 3; it++) {
+    const s = solidAt(p.x, p.z, r); if (!s) break; hit = s;
+    let dx = p.x - s.x, dz = p.z - s.z, d = Math.hypot(dx, dz); if (d < 1e-4) { dx = 1; dz = 0; d = 1; }
+    p.x = s.x + dx / d * (s.r + r + 0.01); p.z = s.z + dz / d * (s.r + r + 0.01);
+  }
+  return hit;
+}
 const DECO = {
   shrooms(R) {
     const n = 2 + (Math.random() * 3 | 0);
@@ -113,7 +139,7 @@ const DECO = {
     }
   },
   tree(R) {
-    const h = rand(2.6, 4.4), TR = 0x221035;
+    const h = rand(2.6, 4.4), TR = 0x221035; R.solid = 0.45;
     for (let i = 0; i < 5; i++) { const sh = 1 - i * 0.15; R.add(DG.cylT, TR, 0.28 * sh, h / 5 + 0.05, 0.28 * sh, 0, h / 10, 0, 0, 0, 0, 0.2); R.push(0, h / 5, 0, rand(-0.3, 0.3), rand(0, 1), rand(-0.3, 0.3)); }
     for (let k = 0; k < 3; k++) { R.push(0, 0, 0, rand(-1.1, 1.1), k * 2.1, rand(0.6, 1.2)); R.add(DG.cylT, TR, 0.06, 1.3, 0.06, 0, 0.6, 0, 0, 0, 0, 0.2); R.push(0, 1.2, 0, 0, 0, rand(-0.8, 0.8)); R.add(DG.cylT, TR, 0.035, 0.8, 0.035, 0, 0.35, 0); R.pop(); R.pop(); }
     for (let i = 0; i < 5; i++) R.pop();
@@ -121,7 +147,7 @@ const DECO = {
     R.add(DG.cylT, TR, 0.5, 0.3, 0.5, 0, 0.12, 0, 0, 0, 0, 0.1);
   },
   tower(R) {
-    const h = rand(5, 8.5), r = rand(0.9, 1.4);
+    const h = rand(5, 8.5), r = rand(0.9, 1.4); R.solid = r;
     R.fx(0, 1).add(DG.cylT, 0x3a2a6a, r, h, r, 0, h / 2, 0, 0, 0, 0, 0.4).fx(0);
     R.add(DG.cylT, 0x2a1a50, r * 1.15, 0.4, r * 1.15, 0, h, 0);
     R.add(DG.coneR, pick([PAL.elec, 0x3a1a9a, PAL.blood]), r * 1.3, h * 0.38, r * 1.3, 0, h + h * 0.19 + 0.2, 0, 0, 0, 0, 0.5);
@@ -134,7 +160,7 @@ const DECO = {
     R.fx(0.55); for (let i = 0; i < n; i++) { const h = rand(0.5, 1.8); R.add(DG.oct, col, h * 0.3, h, h * 0.3, rand(-0.7, 0.7), h * 0.6, rand(-0.7, 0.7), rand(-0.4, 0.4), 0, rand(-0.4, 0.4), 0.5); } R.fx(0);
   },
   face(R) {   // cara gigante de piedra medio enterrada
-    const S = rand(1.6, 2.4), ST = 0x3e3070;
+    const S = rand(1.6, 2.4), ST = 0x3e3070; R.solid = 1.05 * S;
     R.push(0, 0, 0, rand(-0.2, 0.1), 0, rand(-0.15, 0.15), S);
     R.fx(0, 1).add(DG.sph, ST, 1.2, 1.5, 1.1, 0, 0.9, 0, 0, 0, 0, 0.5).add(DG.box, ST, 0.4, 0.8, 0.5, 0, 0.95, 1.05, 0, 0, 0, 0.3).fx(0);
     R.add(DG.box, 0x1a0a30, 1.3, 0.22, 0.4, 0, 1.55, 0.9, 0, 0, 0, 0);
@@ -152,6 +178,7 @@ const DECO = {
       const a = rand(0, TAU), d = Math.sqrt(Math.random()) * (175 - minD) + minD, x = Math.cos(a) * d, z = Math.sin(a) * d;
       if (avoidPath && (zoneAt(x, z, 2) > 0.2 || zoneAt(x, z, 3) > 0.3)) continue;
       const R = Rig(); R.push(x, 0, z, 0, rand(0, TAU), 0); DECO[kind](R); R.pop();
+      if (R.solid) addSolid(x, z, R.solid);
       const k = Math.floor(x / CH) + ',' + Math.floor(z / CH); if (!chunks.has(k)) chunks.set(k, []); chunks.get(k).push(...R.parts);
     }
   };

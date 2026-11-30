@@ -34,7 +34,9 @@ Inspirada en la tendencia de TikTok de CGI de finales de los 90 / principios de 
 - Pantano: Champiñón de ácido, Hiedra de espinas (rastro al andar), Mariposas nocturnas (enjambre que muerde), Calavera aullante (atraviesa y empuja).
 - Fuego: Bola de lava (rebota y quema), Linterna de almas (cono de fuego al más cercano), Látigo de sombra (barrido a los dos lados), Reloj roto (zona que frena el tiempo).
 
-**Reliquias (12):** Botas de niebla (velocidad), Corazón astral (vida), Imán de cristales (recogida), Orbe arcano (daño), Reloj de arena (cadencia), Lupa de cristal (área), Espejo gemelo (+1 proyectil), Vela negra (duración), Trébol podrido (suerte: pociones y bolitas dobles), Escama de dragón (armadura), Cáliz de sangre (regeneración), Pluma de cuervo (velocidad de proyectil).
+**Reliquias (12), 5 niveles:** Botas de niebla (+6% velocidad), Corazón astral (+15% vida), Imán de cristales (+20% recogida), Orbe arcano (+8% daño), Reloj de arena (−6% recarga), Lupa de cristal (+8% área), Espejo gemelo (+1 proyectil, solo 2 niveles), Vela negra (+8% duración), Trébol podrido (+8% suerte: pociones y bolitas dobles), Escama de dragón (+1 armadura), Cáliz de sangre (+0,15 vida/s), Pluma de cuervo (+10% velocidad de proyectil).
+
+**Topes globales (todas las fuentes se suman, no se multiplican; `DB.caps`):** daño +150%, recarga −50%, área +100%, velocidad +60%, proyectiles +3, armadura 10 (mínimo 1 de daño por golpe), esquiva 30%.
 
 **Enemigos (mucha variedad):** goblins, esqueletos, ojos flotantes, encapuchados rojos (disparan) y gnomos súper raros (el gnomo se divide en 2 mini-gnomos más pequeños y débiles; se quieren más variantes raras).
 
@@ -82,12 +84,12 @@ Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90)
   - `render.js`: renderer, escena, cámara, post-proceso, `resize`, resolución dinámica (`perfTick`/`dynScale`), luces, `canvasTex`, texturas y geometrías/materiales compartidos (`G`, `M`).
   - `personajes.js`: `charShader`, `Rig`, `mergeParts`, poses, paleta `PAL` y modelos por código (`PROC`: goblin, ojo, gnomo).
   - `jefes.js`: Helioth (`lavaMat`, `flameMat`, `buildBoss`, `animBoss`) y la tabla de jefes `B`.
-  - `mundo.js`: suelo por zonas, decoración fusionada, horizonte y cielo con luna (`updateSky`).
+  - `mundo.js`: suelo por zonas, decoración fusionada, obstáculos sólidos (`SOLIDS`, `solidAt`, `pushOut`), horizonte y cielo con luna (`updateSky`).
   - `particulas.js`: partículas de hechizos (`emit`, `burst`).
   - `enemigos.js`: `ETYPES`, `WAVES`, horneado de animaciones e InstancedMesh (`bakeProc`, `bakeGltf`, `renderEnemies`) y `spawnPoint`.
   - `jugador.js`: aura del jugador (`buildPlayer`) y mago KayKit animado (`mage*`).
   - `datos.js`: `DB` (poderes con sus tablas de 7 niveles `st`, reliquias, evoluciones, objetos, curvas), `BAL`, `upText()` (texto de cada nivel), `POWERS`, `PASSIVES`.
-  - `juego.js`: estado de la partida (`P`, `state`, listas, temporizadores `W`), efecto de las reliquias (`dmgMul`, `cdMul`, `areaMul`, `durMul`, `nProj`, `projSpd`, `armor`, `regen`, `luck`), `reset`, combate (`hurt`, `kill`, `damagePlayer`...), proyectiles (`shoot`, `fireBolt`), bolitas de exp y efectos.
+  - `juego.js`: estado de la partida (`P`, `state`, listas, temporizadores `W`), bonus del jugador (`bonus(tipo)` suma reliquias y `P.mods` con los topes de `DB.caps`; `dmgMul`, `cdMul`, `areaMul`, `durMul`, `nProj`, `projSpd`, `armor`, `regen`, `luck`, `maxHpOf`), `reset`, combate (`hurt`, `kill`, `damagePlayer`...), proyectiles (`shoot`, `fireBolt`), bolitas de exp y efectos.
   - `poderes.js`: mallas, efectos y lógica de los 16 poderes (`ST(k)` lee las stats del nivel, `syncPowerMeshes`, `updatePowers`; quemaduras y aturdidos).
   - `ui.js`: subida de nivel, mensajes, controles (teclado y joystick), pausa con build, créditos, botones, mejor tiempo y game over.
   - `sim.js`: simulador (`?sim=`).
@@ -106,6 +108,7 @@ Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90)
 - Partículas de hechizos: un único sistema de puntos aditivos (`emit`/`burst`): estelas de proyectiles, chispas de lunas, remolino del portal, destellos de rayos, ácido de setas, brillo del ajedrez, estelas de meteoritos y lava, fuego de la linterna, arena del reloj, estrellitas de aturdidos y al morir enemigos.
 - Sonido (módulo `SND`): todo sintetizado con Web Audio, sin archivos. Un efecto por cada poder (y golpe de meteorito y chisporroteo de lava), golpes, muertes, cristales (suben de tono en racha), subir de nivel, daño, Helioth y game over; música en bucle por secuenciador (tranquila 70 bpm inquietante y otra de jefe 128 bpm, con fundido). Límite de voces por sonido, eco compartido y compresor. Arranca al pulsar "Jugar"; se suspende en pausa; botón de silencio (y tecla M) recordado en `localStorage`.
 - Los enemigos aparecen siempre fuera de la vista (`spawnPoint`: comprueba el campo de visión) o dentro de la niebla al frente.
+- Colisiones: torres, árboles grandes y caras de piedra son círculos sólidos (rejilla de 10×10) que bloquean al mago y a los enemigos; los enemigos los rodean por un lado fijo para no atascarse. Setas, matas, cristales y rocas pequeñas no chocan. Enemigos y bolitas nunca aparecen dentro. Helioth (flota) no choca.
 - **Diseño y plan por fases:** `docs/DISENO.md` (referencia para todo lo nuevo; incluye la tabla de niveles de cada poder). Fases 1 y 2 hechas.
 - **Datos (`DB` en `js/datos.js`):** 16 poderes y 12 reliquias activos; 16 evoluciones y 12 objetos especiales solo como datos (`active: false`, Fases 3 y 4); bolitas de experiencia, curvas de dificultad e inventario 6 + 6. Cada poder tiene `st`: una columna por estadística con su valor en los niveles 1-7 (cd = recarga, n = cuántos, r = área/alcance...); para equilibrar, cambia esas tablas (el texto de las cartas sale solo con `upText`). En la subida de nivel, lo que ya tienes sale el doble de a menudo.
 - **Equilibrio (`DB.balance`, en `js/datos.js`):** vida del jugador 100, fórmula de exp por nivel `10 + 11·nivel + 0,08·nivel²` (nivel ≈ 15/30/45 en los minutos 5/10/15), Helioth a las 2:30 con 930 de vida, 10 de daño por contacto y disparos de 6; encapuchados: disparo 5, cada 4-6 s, alcance 12, velocidad 6. Oleadas: ojos 0:30, gnomos 1:00, esqueletos 2:00, encapuchados 4:00.

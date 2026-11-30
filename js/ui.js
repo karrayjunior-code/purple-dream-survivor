@@ -43,7 +43,7 @@ function openLevelUp() {
 function choose(i) {
   const o = curOpts[i]; if (!o) return;
   if (o.kind === 'power') P.powers[o.key] = o.lvl;
-  else if (o.kind === 'passive') { P.passives[o.key] = o.lvl; if (o.key === 'vit') { P.maxHp += 20; P.hp = P.maxHp; } }
+  else if (o.kind === 'passive') { P.passives[o.key] = o.lvl; if (o.key === 'vit') { P.maxHp = maxHpOf(); P.hp = P.maxHp; } }
   else P.hp = Math.min(P.maxHp, P.hp + 30);
   syncPowerMeshes(); renderPowers();
   pendingLv--;

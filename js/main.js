@@ -29,12 +29,13 @@ function update(dt) {
   const sp = pSpeed();
   P.pos.x = Math.max(-180, Math.min(180, P.pos.x + mx * sp * dt));
   P.pos.z = Math.max(-180, Math.min(180, P.pos.z + mz * sp * dt));
+  pushOut(P.pos, 0.45);   // torres, árboles grandes y caras de piedra bloquean (se resbala por el borde)
   const moving = ml > 0.1;
   player.position.set(P.pos.x, 0, P.pos.z); P.moving = moving;
   if (moving) { const target = Math.atan2(mx, mz); let dr = target - player.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); player.rotation.y += dr * Math.min(1, dt * 12); }
   player.visible = P.inv > 0 ? Math.floor(time * 20) % 2 === 0 : true;
   P.inv -= dt;
-  if (P.passives.chalice) P.hp = Math.min(P.maxHp, P.hp + regen() * dt);   // Cáliz de sangre
+  { const rg = regen(); if (rg > 0) P.hp = Math.min(P.maxHp, P.hp + rg * dt); }   // regeneración (Cáliz de sangre)
 
   // Aparición de enemigos
   spawnT -= dt;
@@ -51,11 +52,22 @@ function update(dt) {
   for (const e of enemies) {
     if (e.dead) continue;
     const g = e.g, dx = P.pos.x - g.position.x, dz = P.pos.z - g.position.z, d = Math.hypot(dx, dz) || 0.001;
-    if (d > DESPAWN && !e.def.boss) { const [x, z] = spawnPoint(); g.position.set(x, 0, z); continue; }
+    if (d > DESPAWN && !e.def.boss) { const [x, z] = spawnPoint(); g.position.set(x, 0, z); pushOut(g.position, e.r * 0.8); continue; }
     e.slow -= dt; e.moonCd -= dt; e.stun -= dt; e.tslow -= dt;
     // aturdido (Campana) = quieto, salvo jefes; Reloj roto frena más que el ajedrez
     const s = e.stun > 0 && !e.def.boss ? 0 : e.speed * (e.tslow > 0 ? e.tslowK : e.slow > 0 ? 0.55 : 1);
-    g.position.x += dx / d * s * dt; g.position.z += dz / d * s * dt;
+    let vx = dx / d * s * dt, vz = dz / d * s * dt;
+    if (!e.def.boss) {   // obstáculos: si el paso choca, rodea el obstáculo por un lado fijo (no se queda atascado de frente)
+      e.sideT -= dt;
+      const ob = solidAt(g.position.x + vx, g.position.z + vz, e.r * 0.8);
+      if (ob) {
+        const ox = g.position.x - ob.x, oz = g.position.z - ob.z, ol = Math.hypot(ox, oz) || 1, tx = -oz / ol, tz = ox / ol, sp = Math.hypot(vx, vz);
+        if (e.sideT <= 0) e.side = (tx * vx + tz * vz) >= 0 ? 1 : -1;
+        e.sideT = 0.6; vx = tx * sp * e.side; vz = tz * sp * e.side;
+      }
+    }
+    g.position.x += vx; g.position.z += vz;
+    if (!e.def.boss) pushOut(g.position, e.r * 0.8);
     if (!e.def.boss) g.rotation.y = Math.atan2(dx, dz);
     if (e.def.boss) {
       g.userData.float.position.y = g.userData.fy + Math.sin(time * 3 + e.ph) * 0.25;
@@ -91,6 +103,8 @@ function update(dt) {
       }
     }
   }
+
+  for (const e of enemies) if (!e.dead && !e.def.boss) pushOut(e.g.position, e.r * 0.8);   // la separación no puede meterlos en obstáculos
 
   updatePowers(dt);
 

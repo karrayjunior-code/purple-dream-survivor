@@ -270,6 +270,37 @@ Fórmulas: vida = 1 + 0,12·t + 0,012·t²; daño = 1 + 0,06·t; velocidad +2% p
 | Árbol completo | ×1,6 en total | Se ajusta con árbol a medias |
 | Personajes | Ventaja ≈ desventaja | Todos llegan al min 15 con una partida media |
 
+**Reliquias y topes globales** (desde la Fase 2; en `DB.relics[k].bonus` y `DB.caps`)
+
+| Reliquia | Por nivel (5 niveles) | Máximo con la reliquia |
+| --- | --- | --- |
+| Orbe arcano | +8% daño | +40% |
+| Reloj de arena | −6% recarga | −30% |
+| Lupa de cristal | +8% área | +40% |
+| Corazón astral | +15% vida máxima (y cura entero) | +75% |
+| Cáliz de sangre | +0,15 vida/s | 0,75/s |
+| Escama de dragón | +1 armadura (resta 1 a cada golpe) | 5 |
+| Botas de niebla | +6% velocidad | +30% |
+| Imán de cristales | +20% radio de recogida | +100% |
+| Vela negra | +8% duración | +40% |
+| Trébol podrido | +8% suerte (pociones ×(1 + suerte); bolitas dobles con probabilidad suerte / 2) | 40% |
+| Pluma de cuervo | +10% velocidad de proyectil | +50% |
+| Espejo gemelo | +1 proyectil (solo 2 niveles) | +2 |
+
+Topes sumando **todas** las fuentes (reliquias, árbol, Dones, objetos y personaje). Los bonus del mismo tipo se **suman**, no se multiplican, y luego se recortan al tope:
+
+| Bonus | Tope |
+| --- | --- |
+| Daño | +150% |
+| Recarga | −50% |
+| Área | +100% |
+| Velocidad de movimiento | +60% |
+| Proyectiles | +3 |
+| Armadura | 10 (cada golpe hace como mínimo 1 de daño) |
+| Esquiva | 30% |
+
+En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.mods` (ahí entrarán árbol, Dones, objetos y personaje como objetos `{ dmg: 0.1, ... }`) y aplica `DB.caps`.
+
 **Escenarios y dificultad opcional**
 - Multiplicador de vida y daño por escenario: ×1; ×1,4; ×1,9; ×2,5.
 - Nodo "Maldición" en el árbol (opcional): +10% enemigos y +10% Polvo por rango.
@@ -298,3 +329,4 @@ Fórmulas: vida = 1 + 0,12·t + 0,012·t²; daño = 1 + 0,06·t; velocidad +2% p
 
 - **Fase 1 (hecha):** tablas de datos (`DB`), inventario 6 + 6, pausa con la build, bolitas de 1/5/25/100, curvas de dificultad y modo `?sim`. Diferencias provisionales con este documento: Helioth sigue a las 2:30 hasta la Fase 4 (vida ajustada para matarlo en ~45-60 s con la build de ese minuto); los poderes mantienen sus niveles actuales (5-6) hasta la Fase 2; las oleadas se retrasan para que los 2 primeros minutos sean tranquilos (esqueletos 2:00, encapuchados 4:00). Con solo un jefe, el bot que sobrevive a Helioth suele llegar al minuto 15: la presión del final llegará con élites y jefes (Fases 3 y 4).
 - **Fase 2 (hecha):** 16 poderes y 12 reliquias activos, con 7 niveles por poder; las 8 evoluciones nuevas definidas (sin activar). Cada poder nuevo tiene efecto visual, sonido e icono propio. Cambios de diseño: en la subida de nivel, lo que ya tienes sale el doble de a menudo (para que las builds se completen); la Linterna apunta al enemigo más cercano en vez de hacia donde caminas (si no, con el jugador huyendo casi no hacía daño). Equilibrio tras 3 rondas de 20 partidas: en las partidas que llegan al minuto 10, 5 de 11 tienen un poder por encima del 40% (casi siempre builds con solo 2-3 poderes); después se bajó la Lluvia de estrellas un 20% y se subió el Espejo roto un 30% sin volver a simular. Con 28 mejoras posibles la build se reparte más y el bot es más débil que en la Fase 1: sobrevive 9 de 20 y tarda ~2 min en matar a Helioth (objetivo 45-60 s); se reajustará con élites, cofres y evoluciones (Fases 3-4).
+- **Colisiones y reliquias (después de la Fase 2):** torres, árboles grandes y caras de piedra bloquean al mago y a los enemigos (círculos; los enemigos rodean el obstáculo por un lado fijo). Setas, matas, cristales y rocas pequeñas no chocan. Ni enemigos ni bolitas aparecen dentro de un obstáculo. Reliquias rebajadas a los valores de la tabla de Equilibrio y topes globales en `DB.caps`. Simulación de 20 partidas sin errores: sobreviven 8/20, Helioth muere en 9 de 20 (79 s de media).
