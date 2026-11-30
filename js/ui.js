@@ -1,0 +1,146 @@
+// Purple Dream Survivor — Interfaz: subida de nivel, mensajes, controles, pausa, créditos, botones y game over.
+// Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
+
+// ---------- Subida de nivel ----------
+function addXP(v) {
+  P.xp += v;
+  while (P.xp >= P.next) { P.xp -= P.next; P.lvl++; P.next = Math.floor((BAL.xp[0] + P.lvl * BAL.xp[1] + P.lvl * P.lvl * BAL.xp[2]) * BAL.xpMul); pendingLv++; }
+  if (pendingLv > 0 && state === 'play') openLevelUp();
+}
+let curOpts = [];
+function openLevelUp() {
+  SND.play('levelup');
+  state = 'levelup'; hideJoy();
+  const pool = [];
+  // Inventario 6 + 6: con los huecos llenos solo salen mejoras de lo que ya tienes
+  const fullP = Object.keys(P.powers).length >= DB.slots.powers, fullR = Object.keys(P.passives).length >= DB.slots.relics;
+  for (const k in POWERS) { const l = P.powers[k] || 0; if (l < POWERS[k].max && (l > 0 || !fullP)) pool.push({ kind: 'power', key: k, lvl: l + 1 }); }
+  for (const k in PASSIVES) { const l = P.passives[k] || 0; if (l < PASSIVES[k].max && (l > 0 || !fullR)) pool.push({ kind: 'passive', key: k, lvl: l + 1 }); }
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  curOpts = pool.slice(0, 3); if (!curOpts.length) curOpts = [{ kind: 'heal' }];
+  const box = $('cards'); box.innerHTML = '';
+  curOpts.forEach((o, i) => {
+    let ic, nm, lv, ds;
+    let isNew = false;
+    if (o.kind === 'heal') { ic = 'heal'; nm = 'Poción de sueño'; lv = 'Curación'; ds = 'Recupera 30 de vida.'; }
+    else {
+      const d = o.kind === 'power' ? POWERS[o.key] : PASSIVES[o.key]; ic = d.ic; nm = d.name;
+      isNew = o.lvl === 1; lv = isNew ? 'NUEVO' : 'Nivel ' + o.lvl + ' / ' + d.max;
+      ds = o.kind === 'power' && o.lvl > 1 ? d.up : d.desc;
+    }
+    const b = document.createElement('button'); b.className = 'card frame';
+    b.innerHTML = `<span class="key">${i + 1}</span><div class="tile">${icon(ic)}</div><div><div class="nm">${nm}</div><div class="lv${isNew ? ' new' : ''}">${lv}</div><div class="ds">${ds}</div></div>`;
+    b.onclick = () => choose(i); box.appendChild(b);
+  });
+  $('levelup').classList.remove('hidden');
+}
+function choose(i) {
+  const o = curOpts[i]; if (!o) return;
+  if (o.kind === 'power') P.powers[o.key] = o.lvl;
+  else if (o.kind === 'passive') { P.passives[o.key] = o.lvl; if (o.key === 'vit') { P.maxHp += 20; P.hp = P.maxHp; } }
+  else P.hp = Math.min(P.maxHp, P.hp + 30);
+  syncPowerMeshes(); renderPowers();
+  pendingLv--;
+  $('levelup').classList.add('hidden');
+  if (pendingLv > 0) openLevelUp(); else state = 'play';
+}
+function renderPowers() {
+  const box = $('powers'); box.innerHTML = '';
+  for (const k in P.powers) box.insertAdjacentHTML('beforeend', `<div class="pw frame" title="${POWERS[k].name}">${icon(POWERS[k].ic)}<i>${P.powers[k]}</i></div>`);
+  for (const k in P.passives) box.insertAdjacentHTML('beforeend', `<div class="pw frame" title="${PASSIVES[k].name}">${icon(PASSIVES[k].ic)}<i>${P.passives[k]}</i></div>`);
+  syncPowerMeshes();
+}
+
+// ---------- Mensajes ----------
+let bannerT = 0;
+function banner(txt, dur = 2.5, ic) {
+  const b = $('banner'); b.innerHTML = ''; const t = document.createElement('span'); t.textContent = txt;
+  if (ic) b.insertAdjacentHTML('beforeend', icon(ic)); b.appendChild(t); if (ic) b.insertAdjacentHTML('beforeend', icon(ic));
+  b.style.opacity = 1; bannerT = dur;
+}
+
+// ---------- Controles ----------
+const keys = {};
+addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (state === 'levelup' && ['1', '2', '3'].includes(e.key)) choose(+e.key - 1);
+  if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (state === 'play' || state === 'pause')) togglePause();
+});
+addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
+function hideJoy() { joy.id = null; joy.x = joy.y = 0; $('joy').style.display = 'none'; }
+canvas.addEventListener('pointerdown', e => {
+  if (state !== 'play' || joy.id !== null) return;
+  joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.x = joy.y = 0;
+  const j = $('joy'); j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.style.display = 'block'; $('knob').style.transform = '';
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId !== joy.id) return;
+  let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy; const d = Math.hypot(dx, dy), max = 50;
+  if (d > max) { dx = dx / d * max; dy = dy / d * max; }
+  joy.x = dx / max; joy.y = dy / max; $('knob').style.transform = `translate(${dx}px,${dy}px)`;
+});
+const endJoy = e => { if (e.pointerId === joy.id) hideJoy(); };
+addEventListener('pointerup', endJoy); addEventListener('pointercancel', endJoy);
+
+function renderBuild() {
+  const slots = (list, defs, n) => { let h = ''; for (let i = 0; i < n; i++) { const k = list[i]; h += k ? `<div class="slot" title="${defs[k].name}">${icon(defs[k].ic)}<i>${(defs === POWERS ? P.powers : P.passives)[k]}</i></div>` : '<div class="slot empty"></div>'; } return h; };
+  $('buildBox').innerHTML = `<div class="row"><div class="ttl">Poderes</div><div class="slots">${slots(Object.keys(P.powers), POWERS, DB.slots.powers)}</div></div>`
+    + `<div class="row"><div class="ttl">Reliquias</div><div class="slots">${slots(Object.keys(P.passives), PASSIVES, DB.slots.relics)}</div></div>`
+    + `<div class="info">Tiempo <b>${fmt(time)}</b> · Nivel <b>${P.lvl}</b> · Enemigos <b>${P.kills}</b> · Vida <b>${Math.ceil(P.hp)}/${P.maxHp}</b></div>`;
+}
+// Reparto del daño por poder (pantalla de muerte)
+function dmgRowsHtml() {
+  const tot = Object.values(P.dmgBy).reduce((a, b) => a + b, 0) || 1;
+  return '<div class="dmgrows">' + Object.entries(P.dmgBy).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
+    `<div class="dmgrow">${icon(POWERS[k].ic)}<div class="bar2"><div style="width:${(v / tot * 100).toFixed(0)}%"></div></div><span>${Math.round(v / tot * 100)}%</span></div>`).join('') + '</div>';
+}
+function togglePause() {
+  if (state === 'play') { state = 'pause'; hideJoy(); renderBuild(); $('pause').classList.remove('hidden'); SND.pause(true); }
+  else if (state === 'pause') { state = 'play'; $('pause').classList.add('hidden'); SND.pause(false); }
+}
+$('pauseBtn').onclick = () => { if (state === 'play' || state === 'pause') togglePause(); };
+$('resumeBtn').onclick = togglePause;
+
+// Créditos: se leen de CREDITS.md (markdown sencillo: títulos, listas, negrita y enlaces)
+function mdToHtml(md) {
+  const esc = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+  let out = '', inList = false, item = null;
+  const flush = () => { if (item !== null) { out += '<li>' + item + '</li>'; item = null; } };
+  for (const raw of md.split('\n')) {
+    const l = raw.trimEnd();
+    if (/^#\s/.test(l)) continue;                                                   // el título ya está en la pantalla
+    if (/^#{2,}\s/.test(l)) { flush(); if (inList) { out += '</ul>'; inList = false; } out += '<h3>' + inline(l.replace(/^#+\s/, '')) + '</h3>'; }
+    else if (/^\s*-\s/.test(l)) { flush(); if (!inList) { out += '<ul>'; inList = true; } item = inline(l.replace(/^\s*-\s/, '')); }
+    else if (l.trim() && item !== null) item += '<br>' + inline(l.trim());
+    else if (l.trim()) { flush(); if (inList) { out += '</ul>'; inList = false; } out += '<p>' + inline(l) + '</p>'; }
+  }
+  flush(); if (inList) out += '</ul>';
+  return out;
+}
+$('creditsBtn').onclick = () => {
+  $('credits').classList.remove('hidden');
+  fetch('CREDITS.md').then(r => r.ok ? r.text() : Promise.reject()).then(t => { $('creditsText').innerHTML = mdToHtml(t); })
+    .catch(() => { $('creditsText').textContent = 'No se pudieron cargar los créditos.'; });
+};
+$('creditsBack').onclick = () => $('credits').classList.add('hidden');
+$('playBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner('Sobrevive al sueño morado…'); };
+$('againBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('over').classList.add('hidden'); state = 'play'; };
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
+
+function fmt(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
+function getBest() { try { return +localStorage.getItem('pds_best') || 0; } catch (e) { return 0; } }
+function setBest(v) { try { localStorage.setItem('pds_best', v); } catch (e) {} }
+{ const b = getBest(); if (b) $('best').innerHTML = icon('star') + 'Mejor sueño: ' + fmt(b); }
+
+function gameOver() {
+  if (SIM) return simEnd('muerte');
+  state = 'over'; hideJoy(); player.visible = true; mageDie(); SND.music(null); SND.play('over');
+  const best = Math.max(getBest(), time); setBest(best);
+  const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`;
+  $('overStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('star', 'Mejor sueño', fmt(best))
+    + (time >= best && time > 1 ? '<span class="rec">¡Nuevo récord!</span>' : '') + dmgRowsHtml();
+  $('best').innerHTML = icon('star') + 'Mejor sueño: ' + fmt(best);
+  $('over').classList.remove('hidden');
+}

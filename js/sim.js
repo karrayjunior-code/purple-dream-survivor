@@ -1,0 +1,67 @@
+// Purple Dream Survivor — Modo simulación (?sim=50).
+// Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
+
+// ---------- Modo simulación (?sim=50) ----------
+// Un bot se mueve en círculos, elige mejoras al azar y juega lo más rápido posible sin dibujar.
+// Registra minuto de muerte, nivel por minuto, DPS, reparto de daño por poder y tiempo en matar a Helioth.
+const SIM = (() => {
+  const m = location.search.match(/[?&]sim(?:=(\d+))?/); if (!m) return null;
+  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/); return { maxMin: mm ? +mm[1] : 15, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
+})();
+function simStart() {
+  reset(); state = 'play'; $('start').classList.add('hidden');
+  SIM.ang = rand(0, TAU); SIM.dir = Math.random() < 0.5 ? 1 : -1;
+  SIM.cur = { lvlAt: [], dmgAt: [], bossSpawn: [], bossKill: [], minute: 0 };
+}
+function simDmg() { return Object.values(P.dmgBy).reduce((a, b) => a + b, 0); }
+function simEnd(reason) {
+  const c = SIM.cur;
+  SIM.runs.push({ reason, hurtBy: { ...P.hurtBy }, t: time, lvl: P.lvl, kills: P.kills, lvlAt: c.lvlAt, dmgAt: c.dmgAt, bossKill: c.bossKill, dmgBy: { ...P.dmgBy }, powers: { ...P.powers }, passives: { ...P.passives } });
+  if (SIM.runs.length >= SIM.n) { SIM.done = true; state = 'sim-done'; simReport(); } else simStart();
+}
+function simStep(dt) {
+  // bot: círculo amplio (radio SIM.r) alrededor de donde está
+  SIM.ang += SIM.dir * dt * pSpeed() / SIM.r; let jx = -Math.sin(SIM.ang) * SIM.dir, jz = Math.cos(SIM.ang) * SIM.dir;
+  // como un jugador novato: se desvía hacia la bolita más cercana si está a menos de 7
+  let best = null, bd = 49; for (const gm of gems) { const dx = gm.mesh.position.x - P.pos.x, dz = gm.mesh.position.z - P.pos.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = [dx, dz]; } }
+  if (best) { const l = Math.hypot(best[0], best[1]) || 1; jx = jx * 0.4 + best[0] / l * 0.6; jz = jz * 0.4 + best[1] / l * 0.6; }
+  // y se aparta de los enemigos que tiene muy cerca (sin planificar nada más)
+  let ax = 0, az = 0; for (const e of enemies) { if (e.dead) continue; const dx = P.pos.x - e.g.position.x, dz = P.pos.z - e.g.position.z, d = Math.hypot(dx, dz), R0 = 3 + e.r; if (d < R0 && d > 0.01) { const w = (R0 - d) / R0; ax += dx / d * w; az += dz / d * w; } }
+  jx += ax * SIM.avoid; jz += az * SIM.avoid;
+  joy.x = jx; joy.y = jz;
+  if (state === 'levelup') choose(Math.floor(Math.random() * curOpts.length));
+  if (state !== 'play') return;
+  update(dt); updateFx(dt);
+  // cámara como en el juego (la usa spawnPoint para saber qué se ve)
+  const el = (portrait ? 45 : 42) * Math.PI / 180, D = portrait ? 20 : 14.5, pitch = el - Math.atan(Math.tan(camera.fov / 2 * Math.PI / 180) * 0.2);
+  camera.position.set(P.pos.x, Math.sin(el) * D + 0.8, P.pos.z + Math.cos(el) * D); camera.rotation.set(-pitch, 0, 0);
+  const c = SIM.cur, min = Math.floor(time / 60);
+  while (c.minute < min) { c.minute++; c.lvlAt[c.minute] = P.lvl; c.dmgAt[c.minute] = simDmg(); }
+  if (state === "play" && time >= (SIM.maxMin || 15) * 60) simEnd("sobrevive");
+}
+function simReport() {
+  const R = SIM.runs, n = R.length, avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN, f1 = v => isNaN(v) ? '—' : v.toFixed(1);
+  const deaths = R.filter(r => r.reason === 'muerte').map(r => r.t / 60).sort((a, b) => a - b);
+  const pct = p => deaths.length ? deaths[Math.min(deaths.length - 1, Math.floor(p * deaths.length))] : NaN;
+  let out = `SIMULACIÓN: ${n} partidas\n`;
+  out += `Sobreviven 15 min: ${n - deaths.length}/${n}\n`;
+  out += `Muerte (min): media ${f1(avg(deaths))} · p10 ${f1(pct(0.1))} · mediana ${f1(pct(0.5))} · p90 ${f1(pct(0.9))}\n`;
+  out += `Nivel al morir/terminar: media ${f1(avg(R.map(r => r.lvl)))} · enemigos ${f1(avg(R.map(r => r.kills)))}\n\nMinuto | partidas vivas | nivel medio | DPS medio\n`;
+  for (let m = 1; m <= 15; m++) {
+    const alive = R.filter(r => r.lvlAt[m] !== undefined); if (!alive.length) break;
+    const dps = alive.map(r => (r.dmgAt[m] - (r.dmgAt[m - 1] || 0)) / 60);
+    out += `${String(m).padStart(6)} | ${String(alive.length).padStart(14)} | ${f1(avg(alive.map(r => r.lvlAt[m]))).padStart(11)} | ${f1(avg(dps)).padStart(9)}\n`;
+  }
+  const bk = R.map(r => r.bossKill[0]).filter(v => v !== undefined);
+  out += `\nHelioth (1ª vez): muerto en ${bk.length}/${R.filter(r => r.t > 150).length} partidas que llegan · tiempo medio ${f1(avg(bk))} s · min ${f1(Math.min(...bk))} · max ${f1(Math.max(...bk))}\n`;
+  const tot = {}; let all = 0; for (const r of R) for (const k in r.dmgBy) { tot[k] = (tot[k] || 0) + r.dmgBy[k]; all += r.dmgBy[k]; }
+  out += '\nReparto de daño total: ' + Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${POWERS[k].name} ${(v / all * 100).toFixed(0)}%`).join(' · ') + '\n';
+  const maxShare = R.map(r => { const t = Object.values(r.dmgBy).reduce((a, b) => a + b, 0) || 1; return Math.max(...Object.values(r.dmgBy)) / t; });
+  out += `Partidas donde un poder hace >40% del daño: ${maxShare.filter(v => v > 0.4).length}/${n}\n`;
+  const hb = {}; let ht = 0; for (const r of R) for (const k in r.hurtBy) { hb[k] = (hb[k] || 0) + r.hurtBy[k]; ht += r.hurtBy[k]; }
+  out += 'Daño recibido por fuente: ' + Object.entries(hb).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / ht * 100).toFixed(0)}%`).join(' · ') + '\n';
+  window.__sim = { runs: R, text: out };
+  const pre = document.createElement('pre'); pre.id = 'simOut'; pre.textContent = out;
+  pre.style.cssText = 'position:fixed;inset:10px;overflow:auto;z-index:99;background:rgba(18,4,31,.94);color:#e2c4ff;font:15px/1.3 monospace;padding:14px;white-space:pre-wrap;pointer-events:auto';
+  document.body.appendChild(pre); console.log(out);
+}

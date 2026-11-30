@@ -1,0 +1,158 @@
+// Purple Dream Survivor — Estado de la partida, combate, proyectiles, bolitas de exp y efectos.
+// Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
+
+// ---------- Estado ----------
+const player = buildPlayer(); scene.add(player);
+let hoodLast = -9, P, state = 'start', time = 0, spawnT = 0, nextBoss = 150, boss = null, bossCount = 0, waveIdx = 1, pendingLv = 0;
+const enemies = [], bolts = [], gems = [], fx = [], zones = [], portals = [], shrooms = [];
+const W = { eyeT: 0.5, eyes: [], moons: [], moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5 };
+const dmgMul = () => 1 + 0.12 * (P.passives.power || 0);
+const cdMul = () => 1 - 0.08 * (P.passives.haste || 0);
+const pSpeed = () => 6 * (1 + 0.08 * (P.passives.speed || 0));
+const magnetR = () => 2.4 * (1 + 0.4 * (P.passives.magnet || 0));
+
+function clearArr(arr, key) { for (const o of arr) { const m = key ? o[key] : o; if (m) scene.remove(m); } arr.length = 0; }
+function reset() {
+  clearArr(enemies, 'g'); clearArr(bolts, 'mesh'); clearArr(gems, 'mesh'); clearArr(zones, 'mesh'); clearArr(portals, 'mesh'); clearArr(shrooms, 'mesh');
+  for (const f of fx) { scene.remove(f.obj); } fx.length = 0;
+  for (const d of dying) scene.remove(d.g); dying.length = 0; corpses.length = 0; mageReset(); clearParticles();
+  W.eyes.forEach(m => scene.remove(m)); W.eyes.length = 0; W.moons.forEach(m => scene.remove(m)); W.moons.length = 0;
+  P = { pos: new THREE.Vector3(), hp: BAL.playerHp, maxHp: BAL.playerHp, lvl: 1, xp: 0, next: Math.floor((BAL.xp[0] + BAL.xp[1] + BAL.xp[2]) * BAL.xpMul), inv: 0, kills: 0, powers: { eye: 1 }, passives: {}, dmgBy: {}, hurtBy: {}, bosses: 0 };
+  time = 0; spawnT = 0.5; nextBoss = BAL.bossAt; boss = null; bossCount = 0; waveIdx = 1; pendingLv = 0;
+  Object.assign(W, { eyeT: 0.5, moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5 });
+  bossLight.intensity = 0; $('bosswrap').style.display = 'none';
+  player.position.set(0, 0, 0);
+  renderPowers();
+}
+
+// ---------- Utilidades de combate ----------
+function spawnEnemy(type, x, z) {
+  const def = ETYPES[type];
+  const rk = def.boss ? null : (type === 'minignome' ? 'gnome' : type);
+  const g = rk ? new THREE.Object3D() : B[type](); g.scale.setScalar(def.sc);
+  if (x === undefined) [x, z] = spawnPoint();
+  g.position.set(x, 0, z); if (!rk) scene.add(g);
+  const t = time / 60, hpMul = def.boss ? (1 + bossCount * 0.6) * BAL.bossHp / def.hp : DB.curve.hp(t), dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
+  const e = { type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? BAL.bossDmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1 };
+  enemies.push(e); return e;
+}
+function chooseType() {
+  const pool = WAVES.filter(w => time >= w.t); let tot = pool.reduce((s, w) => s + w.w, 0), r = Math.random() * tot;
+  for (const w of pool) { r -= w.w; if (r <= 0) return w.type; } return 'goblin';
+}
+function spawnBoss() {
+  boss = spawnEnemy('boss'); boss.spawnT = time;
+  bossLight.intensity = 2.2;
+  $('bosswrap').style.display = 'block';
+  banner('¡Despierta Helioth, el Sol que Sueña!', 3, 'sun'); SND.play('boss'); SND.music('boss');
+}
+function hurt(e, dmg, src) {
+  if (e.dead) return; if (e.def.boss && e.firstHit === undefined) e.firstHit = time; if (src) P.dmgBy[src] = (P.dmgBy[src] || 0) + Math.min(dmg, Math.max(0, e.hp)); e.hp -= dmg; e.hitT = 0.12; SND.play('hit');
+  if (e.hitA < -0.25) e.hitA = HIT_DUR;
+  if (e.hp <= 0) kill(e);
+}
+function kill(e) {
+  e.dead = true; P.kills++; if (!e.def.boss) SND.play('die');
+  const p = e.g.position;
+  if (e.def.boss) dying.push({ g: e.g, t: 0 });
+  else { e.g.scale.setScalar(e.sc); e.g.updateMatrix(); corpses.push({ rk: e.rk, m: e.g.matrix.clone(), t: 0 }); if (corpses.length > 160) corpses.shift(); }
+  puff(p.x, p.z, e.def.color, e.def.boss ? 4 : 1);
+  burst(p.x, 0.8, p.z, e.def.boss ? 60 : 5, e.def.boss ? 0xffb300 : 0xb04aff, e.def.boss ? 9 : 2.5, 3, 0.5);
+  if (e.def.boss) {
+    dropGem(p.x, p.z, 100); for (let i = 0; i < 4; i++) dropGem(p.x + rand(-3, 3), p.z + rand(-3, 3), 25);   // ~3 niveles de golpe
+    dropHeal(p.x, p.z);
+    if (SIM) SIM.cur.bossKill.push(time - (e.firstHit !== undefined ? e.firstHit : e.spawnT));   // tiempo de combate: desde el primer golpe
+    boss = null; bossCount++; P.bosses++; nextBoss = time + 180; bossLight.intensity = 0; $('bosswrap').style.display = 'none';
+    banner('¡Has derrotado a Helioth! Sigue sobreviviendo…', 3, 'star'); SND.play('bossDie'); SND.music('calm');
+    return;
+  }
+  dropGem(p.x, p.z, e.def.xp);
+  if (Math.random() < BAL.healChance) dropHeal(p.x + 0.6, p.z);
+  if (e.def.split) for (let i = 0; i < 2; i++) spawnEnemy('minignome', p.x + rand(-0.8, 0.8), p.z + rand(-0.8, 0.8));
+}
+function nearest(pos, maxD) {
+  let best = null, bd = maxD * maxD;
+  for (const e of enemies) { if (e.dead) continue; const dx = e.g.position.x - pos.x, dz = e.g.position.z - pos.z, d = dx * dx + dz * dz; if (d < bd) { bd = d; best = e; } }
+  return best;
+}
+function enemiesNear(x, z, r) {
+  const out = [], r2 = r * r;
+  for (const e of enemies) { if (e.dead) continue; const dx = e.g.position.x - x, dz = e.g.position.z - z; if (dx * dx + dz * dz < r2) out.push(e); }
+  return out;
+}
+function hurtArea(x, z, r, dmg, src) { for (const e of enemiesNear(x, z, r + 0.3)) hurt(e, dmg, src); }
+function damagePlayer(d, src) {
+  if (src) P.hurtBy[src] = (P.hurtBy[src] || 0) + d; P.hp -= d; P.inv = BAL.invuln; mageUpper('hit'); SND.play('hurt');
+  const f = $('dmgflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; });
+}
+
+// ---------- Proyectiles, cristales, efectos ----------
+function fireBolt(from, tx, tz, dmg, pierce) {
+  SND.play('eye');
+  const dx = tx - from.x, dz = tz - from.z, d = Math.hypot(dx, dz) || 1;
+  const m = new THREE.Mesh(G.sph, M.bolt); m.scale.setScalar(0.2); m.position.set(from.x, 1.2, from.z); scene.add(m);
+  bolts.push({ mesh: m, vx: dx / d * 18, vz: dz / d * 18, life: 1.3, dmg, pierce, hit: new Set(), enemy: false });
+}
+function enemyBolt(x, z, dx, dz, sp, dmg, y = 1.2, src = 'disparo') {
+  SND.play('eshot');
+  const m = new THREE.Mesh(G.sph, M.ebolt); m.scale.setScalar(0.28); m.position.set(x, y, z); scene.add(m);
+  bolts.push({ mesh: m, vx: dx * sp, vz: dz * sp, life: 4, dmg, enemy: true, src });
+}
+// Bolitas de experiencia: 1 (cian), 5 (morado), 25 (oro) y 100 (rojo con aura). Con más de 300 en el suelo,
+// la nueva se funde con la más lejana del jugador, que crece y cambia de color según el valor que acumula.
+// esferas brillantes (sin sombreado, siempre se ven) con un núcleo blanco que les da aspecto de bolita de luz
+const ORB_MAT = DB.orbs.map(o => new THREE.MeshBasicMaterial({ color: o.color, transparent: true, opacity: 0.92, depthWrite: false }));
+const ORB_CORE = new THREE.MeshBasicMaterial({ color: 0xffffff });
+const ORB_GEO = new THREE.SphereGeometry(1, 12, 8), ORB_CORE_GEO = new THREE.SphereGeometry(0.45, 8, 6);
+const orbTier = v => v >= 100 ? 3 : v >= 25 ? 2 : v >= 5 ? 1 : 0;
+function styleOrb(gm) {
+  const t = orbTier(gm.val), o = DB.orbs[t], m = gm.mesh;
+  if (gm.tier === t) return; gm.tier = t;
+  m.material = ORB_MAT[t]; m.scale.setScalar(o.s);
+  if (o.aura && !m.userData.aura) {
+    const a = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: o.color, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }));
+    a.scale.setScalar(t === 3 ? 3.2 : 2.3); m.add(a); m.userData.aura = a;
+  }
+}
+function dropGem(x, z, v) {
+  if (gems.length >= 300) {   // fusiona con la más lejana (que no esté ya volando hacia el jugador)
+    let far = null, fd = -1;
+    for (const gm of gems) { if (gm.heal || gm.pull) continue; const d = (gm.mesh.position.x - P.pos.x) ** 2 + (gm.mesh.position.z - P.pos.z) ** 2; if (d > fd) { fd = d; far = gm; } }
+    if (far) { far.val += v; styleOrb(far); return; }
+  }
+  const m = new THREE.Mesh(ORB_GEO, ORB_MAT[0]); m.add(new THREE.Mesh(ORB_CORE_GEO, ORB_CORE)); m.position.set(x, 0.5, z); scene.add(m);
+  const gm = { mesh: m, val: v, pull: false, heal: 0, tier: -1 }; styleOrb(gm); gems.push(gm);
+}
+function dropHeal(x, z) {
+  const m = new THREE.Mesh(G.oct, M.heal); m.scale.setScalar(0.32); m.position.set(x, 0.6, z); scene.add(m);
+  gems.push({ mesh: m, val: 0, pull: false, heal: BAL.healAmount });
+}
+function addFx(obj, life, grow, opacity) {
+  scene.add(obj); fx.push({ obj, life, max: life, grow, base: obj.scale.x, op: opacity });
+}
+function basicMat(color, op, additive) {
+  return new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending });
+}
+function puff(x, z, color, size) {
+  const m = new THREE.Mesh(G.sph, basicMat(color, 0.7, true)); m.scale.setScalar(0.5 * size); m.position.set(x, 0.9 * size, z);
+  addFx(m, 0.3, 1.4 * size, 0.7);
+}
+function lightning(x, z) {
+  const grp = new THREE.Group(); const m1 = basicMat(0xeeddff, 1, true), m2 = basicMat(0x9b4cff, 0.6, true);
+  let px = x + rand(-1, 1), py = 14, pz = z + rand(-1, 1);
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < 7; i++) {
+    const nx = i === 6 ? x : x + rand(-0.9, 0.9), ny = 14 - (i + 1) * 2, nz = i === 6 ? z : z + rand(-0.9, 0.9);
+    const dir = new THREE.Vector3(nx - px, ny - py, nz - pz), len = dir.length(); dir.normalize();
+    for (const [m, w] of [[m1, 0.07], [m2, 0.22]]) {
+      const s = new THREE.Mesh(G.cyl4, m); s.scale.set(w, len, w); s.position.set((px + nx) / 2, (py + ny) / 2, (pz + nz) / 2);
+      s.quaternion.setFromUnitVectors(up, dir); grp.add(s);
+    }
+    px = nx; py = ny; pz = nz;
+  }
+  grp.userData.mats = [m1, m2];
+  burst(x, 0.3, z, 18, 0xe2c4ff, 4, 4, 0.5); burst(x, 0.3, z, 10, 0x7a1cff, 3, 2, 0.6);
+  addFx(grp, 0.2, 0, 1);
+  const ring = new THREE.Mesh(G.ring, basicMat(0xb07bff, 0.9, true)); ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.1, z); ring.scale.setScalar(0.4);
+  addFx(ring, 0.3, 1.6, 0.9);
+}

@@ -45,7 +45,7 @@ Inspirada en la tendencia de TikTok de CGI de finales de los 90 / principios de 
 ## Guía visual (referencia para todo cambio gráfico)
 Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90). Copiar el **estilo**, nunca personajes ni escenas concretas.
 
-**Paleta** (constante `PAL` en `index.html`):
+**Paleta** (constante `PAL` en `js/personajes.js`):
 | Uso | Color | Código |
 |---|---|---|
 | Fondo / sombras | morado casi negro | `#1A0638` |
@@ -70,14 +70,30 @@ Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90)
 
 **Interfaz:**
 - Tipografías en `fonts/` (OFL): **Uncial Antiqua** solo para el título del juego, **Pirata One** para encabezados, botones y nombres, **VT323** (pixel) para el texto.
-- **Nada de emojis.** Los iconos son pixel art propio de 12×12 (`ICONS` + `icon()` en `index.html`, se pintan como SVG nítido); para uno nuevo, dibuja la cuadrícula con las letras de `ICON_PAL`.
+- **Nada de emojis.** Los iconos son pixel art propio de 12×12 (`ICONS` + `icon()` en `js/base.js`, se pintan como SVG nítido); para uno nuevo, dibuja la cuadrícula con las letras de `ICON_PAL`.
 - Paneles con esquinas recortadas y doble borde biselado (clase `.frame`), barras segmentadas (vida rojo sangre, experiencia cian, jefe fuego), botones morados con texto dorado.
 - Menú de inicio: el mundo animado de fondo (cámara de cine alrededor del mago), título, un solo botón y el mejor tiempo.
 
 **Implementación actual:** shader común de personajes (`charShader`: moteado, rim light, ojos con brillo, venas) y post-proceso final (FXAA ligero, saturación, contraste, sombras moradas, viñeta que respira). El color de cada pieza va en `PAL`; los modelos KayKit se recolorean en `tools/prepare-models.mjs`.
 
 ## Estado actual
-- `index.html`: toda la demo en un solo archivo (HTML + CSS + JS).
+- `index.html`: HTML y CSS; carga los scripts de `js/` en orden.
+- `js/`: el código, en **scripts clásicos sin build** (no módulos ES): todos comparten el ámbito global, así que el **orden de `<script>` en `index.html` importa** (un archivo solo puede usar al cargar lo de los anteriores; dentro de funciones, cualquier cosa). Lo que arranca el juego (carga de modelos y bucle) va en `main.js`, el último.
+  - `base.js`: utilidades (`$`, `rand`, `pick`, `TAU`) e iconos pixel art (`ICON_PAL`, `ICONS`, `icon()`).
+  - `sonido.js`: `SND` (efectos y música sintetizados).
+  - `render.js`: renderer, escena, cámara, post-proceso, `resize`, resolución dinámica (`perfTick`/`dynScale`), luces, `canvasTex`, texturas y geometrías/materiales compartidos (`G`, `M`).
+  - `personajes.js`: `charShader`, `Rig`, `mergeParts`, poses, paleta `PAL` y modelos por código (`PROC`: goblin, ojo, gnomo).
+  - `jefes.js`: Helioth (`lavaMat`, `flameMat`, `buildBoss`, `animBoss`) y la tabla de jefes `B`.
+  - `mundo.js`: suelo por zonas, decoración fusionada, horizonte y cielo con luna (`updateSky`).
+  - `particulas.js`: partículas de hechizos (`emit`, `burst`).
+  - `enemigos.js`: `ETYPES`, `WAVES`, horneado de animaciones e InstancedMesh (`bakeProc`, `bakeGltf`, `renderEnemies`) y `spawnPoint`.
+  - `jugador.js`: aura del jugador (`buildPlayer`) y mago KayKit animado (`mage*`).
+  - `datos.js`: `DB`, `BAL`, `POWERS`, `PASSIVES`.
+  - `juego.js`: estado de la partida (`P`, `state`, listas), `reset`, combate (`hurt`, `kill`, `damagePlayer`...), proyectiles, bolitas de exp y efectos.
+  - `poderes.js`: mallas y lógica de los poderes (`syncPowerMeshes`, `updatePowers`).
+  - `ui.js`: subida de nivel, mensajes, controles (teclado y joystick), pausa con build, créditos, botones, mejor tiempo y game over.
+  - `sim.js`: simulador (`?sim=`).
+  - `main.js`: carga de modelos, `update`, HUD y bucle principal.
 - `vendor/three.min.js`: Three.js r128 (sin dependencias de CDN). `vendor/GLTFLoader.js`: cargador glTF de r128 (minificado).
 - `models/`: mago, esqueleto y encapuchado de KayKit (CC0), recortados con `tools/prepare-models.mjs` (accesorios fuera, pocas animaciones, menos polígonos, recoloreados).
 - Goblin, ojo, gnomo y Helioth (el sol) están hechos por código con el mismo estilo (color por vértice + sombreado plano).
@@ -93,8 +109,8 @@ Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90)
 - Sonido (módulo `SND`): todo sintetizado con Web Audio, sin archivos. Efectos por poder, golpes, muertes, cristales (suben de tono en racha), subir de nivel, daño, Helioth y game over; música en bucle por secuenciador (tranquila 70 bpm inquietante y otra de jefe 128 bpm, con fundido). Límite de voces por sonido, eco compartido y compresor. Arranca al pulsar "Jugar"; se suspende en pausa; botón de silencio (y tecla M) recordado en `localStorage`.
 - Los enemigos aparecen siempre fuera de la vista (`spawnPoint`: comprueba el campo de visión) o dentro de la niebla al frente.
 - **Diseño y plan por fases:** `docs/DISENO.md` (referencia para todo lo nuevo). Fase 1 hecha.
-- **Datos (`DB` en `index.html`):** 16 poderes (6 activos), 12 reliquias (5 activas), 12 objetos especiales (solo datos hasta la Fase 4), bolitas de experiencia, curvas de dificultad e inventario 6 + 6. `active: false` = definido pero aún no implementado.
-- **Equilibrio (`DB.balance`):** vida del jugador 100, fórmula de exp por nivel `10 + 11·nivel + 0,08·nivel²` (nivel ≈ 15/30/45 en los minutos 5/10/15), Helioth a las 2:30 con 930 de vida, 10 de daño por contacto y disparos de 6; encapuchados: disparo 5, cada 4-6 s, alcance 12, velocidad 6. Oleadas: ojos 0:30, gnomos 1:00, esqueletos 2:00, encapuchados 4:00.
+- **Datos (`DB` en `js/datos.js`):** 16 poderes (6 activos), 12 reliquias (5 activas), 12 objetos especiales (solo datos hasta la Fase 4), bolitas de experiencia, curvas de dificultad e inventario 6 + 6. `active: false` = definido pero aún no implementado.
+- **Equilibrio (`DB.balance`, en `js/datos.js`):** vida del jugador 100, fórmula de exp por nivel `10 + 11·nivel + 0,08·nivel²` (nivel ≈ 15/30/45 en los minutos 5/10/15), Helioth a las 2:30 con 930 de vida, 10 de daño por contacto y disparos de 6; encapuchados: disparo 5, cada 4-6 s, alcance 12, velocidad 6. Oleadas: ojos 0:30, gnomos 1:00, esqueletos 2:00, encapuchados 4:00.
 - **Curvas (`DB.curve`, t en minutos):** vida de enemigos 1 + 0,12t + 0,012t² (×1,15 por minuto pasado el 15), daño 1 + 0,06t, velocidad +2%/min (tope +30%), enemigos a la vez 30 → 150 (min 5) → 300 (min 10) → 400 (min 15).
 - **Bolitas de exp:** esferas brillantes con núcleo blanco: 1 cian, 5 morada, 25 oro (con aura) y 100 roja con aura grande (la suelta Helioth junto a 4 de 25). Vuelan con estela; con 300 en el suelo, las nuevas se funden con la más lejana.
 - **Pausa:** muestra la build (6 huecos de poderes y 6 de reliquias), tiempo, nivel, enemigos y vida. La pantalla de muerte añade jefes derrotados y el reparto de daño por poder.
@@ -110,4 +126,4 @@ Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90)
 - El dueño prueba desde el **móvil** usando el enlace de GitHub Pages: después de cada cambio, haz commit y push a `main` para que se publique.
 - Una o dos mejoras por vez; antes de subir, comprueba que el juego arranca sin errores.
 - Mantén el juego ligero (rendimiento en móviles) y sin recursos externos que no estén en el repo.
-- Si el proyecto crece, se puede dividir el código en módulos, pero sin pasos de build complicados mientras se publique desde GitHub Pages.
+- Código dividido en `js/` (scripts clásicos, sin build). Para un archivo nuevo, añádelo a `index.html` en el orden correcto y apúntalo en la lista de arriba.

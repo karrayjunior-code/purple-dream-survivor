@@ -1,0 +1,197 @@
+// Purple Dream Survivor — Arranque: carga de modelos y bucle principal (va el último).
+// Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
+
+// ---------- Carga de modelos ----------
+{
+  const btn = $('playBtn'), txt = btn.textContent, loader = new THREE.GLTFLoader();
+  const load = url => new Promise((ok, ko) => loader.load(url, ok, undefined, ko));
+  btn.disabled = true; btn.textContent = 'Cargando…';
+  Promise.all(['models/mago.glb', 'models/esqueleto.glb', 'models/encapuchado.glb'].map(load)).then(([mg, sk, ho]) => {
+    setupMage(mg);
+    registerType('skeleton', bakeGltf(sk, 1.9, { vein: (r, g, b) => b > 0.6 && b > r * 1.1 }));   // huesos de piedra con venas eléctricas
+    registerType('hooded', bakeGltf(ho, 2.2, { eyes: { x: 0.17, y: 0.42, z: 0.22, r: 0.11, color: PAL.acid } }));
+    btn.disabled = false; btn.textContent = txt;
+    if (SIM) simStart();
+  }).catch(err => { console.error(err); btn.textContent = 'Error al cargar'; });
+}
+
+// ---------- Bucle principal ----------
+function update(dt) {
+  time += dt;
+  while (waveIdx < WAVES.length && time >= WAVES[waveIdx].t) { banner(WAVES[waveIdx].msg, 2.5, WAVES[waveIdx].ic); waveIdx++; }
+
+  // Movimiento
+  let mx = 0, mz = 0;
+  if (keys.w || keys.arrowup) mz -= 1; if (keys.s || keys.arrowdown) mz += 1;
+  if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
+  mx += joy.x; mz += joy.y;
+  const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
+  const sp = pSpeed();
+  P.pos.x = Math.max(-180, Math.min(180, P.pos.x + mx * sp * dt));
+  P.pos.z = Math.max(-180, Math.min(180, P.pos.z + mz * sp * dt));
+  const moving = ml > 0.1;
+  player.position.set(P.pos.x, 0, P.pos.z); P.moving = moving;
+  if (moving) { const target = Math.atan2(mx, mz); let dr = target - player.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); player.rotation.y += dr * Math.min(1, dt * 12); }
+  player.visible = P.inv > 0 ? Math.floor(time * 20) % 2 === 0 : true;
+  P.inv -= dt;
+
+  // Aparición de enemigos
+  spawnT -= dt;
+  if (spawnT <= 0) {
+    // Grupos que crecen con el tiempo; el tope de enemigos vivos sigue la curva del diseño (30 → 150 → 300 → 400)
+    const cap = Math.min(MAX_ENEMIES, DB.curve.cap(time / 60)), n = 2 + Math.floor(time / 30);
+    const [cx, cz] = spawnPoint(), spr = 1.5 + n * 0.3;
+    for (let i = 0; i < n && enemies.length < cap; i++) spawnEnemy(chooseType(), cx + rand(-spr, spr), cz + rand(-spr, spr));
+    spawnT = Math.max(0.45, 1.6 - time * 0.005);
+  }
+  if (!boss && time >= nextBoss) spawnBoss();
+
+  // Enemigos
+  for (const e of enemies) {
+    if (e.dead) continue;
+    const g = e.g, dx = P.pos.x - g.position.x, dz = P.pos.z - g.position.z, d = Math.hypot(dx, dz) || 0.001;
+    if (d > DESPAWN && !e.def.boss) { const [x, z] = spawnPoint(); g.position.set(x, 0, z); continue; }
+    e.slow -= dt; e.moonCd -= dt;
+    const s = e.speed * (e.slow > 0 ? 0.55 : 1);
+    g.position.x += dx / d * s * dt; g.position.z += dz / d * s * dt;
+    if (!e.def.boss) g.rotation.y = Math.atan2(dx, dz);
+    if (e.def.boss) {
+      g.userData.float.position.y = g.userData.fy + Math.sin(time * 3 + e.ph) * 0.25;
+      animBoss(g, e, dt);
+
+    } else e.hitA -= dt;
+    if (e.hitT > 0) { e.hitT -= dt; g.scale.setScalar(e.sc * (1 + e.hitT * 2)); } else g.scale.setScalar(e.sc);
+    if (d < e.r + 0.5 && P.inv <= 0) damagePlayer(e.dmg, e.type);
+    if (e.def.shoots) { e.shootT -= dt; if (e.shootT <= 0 && d < BAL.hoodRange && time - hoodLast >= BAL.hoodGap) { hoodLast = time; enemyBolt(g.position.x, g.position.z, dx / d, dz / d, BAL.hoodSpeed, BAL.hoodBolt * DB.curve.dmg(time / 60)); e.shootT = rand(BAL.hoodEvery[0], BAL.hoodEvery[1]); } }
+    if (e.def.boss) {
+      g.userData.rays.rotation.z += dt * 0.25;
+      bossLight.position.set(g.position.x, 4, g.position.z);
+      e.shootT -= dt;
+      if (e.shootT <= 0) { e.shootT = 3; const off = rand(0, TAU); for (let i = 0; i < 14; i++) { const a = off + i / 14 * TAU; enemyBolt(g.position.x, g.position.z, Math.cos(a), Math.sin(a), 6, BAL.bossBolt, 2, 'boss-disparo'); } }
+      $('bossfill').style.width = Math.max(0, e.hp / e.maxHp * 100) + '%';
+    }
+  }
+  // Separación para que no se amontonen (rejilla espacial: evita comparar todos con todos)
+  sepGrid.clear();
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i]; if (e.dead || e.def.boss) continue;
+    e.ci = i; e.cx = Math.floor(e.g.position.x / 1.25); e.cz = Math.floor(e.g.position.z / 1.25);
+    const k = e.cx * 4096 + e.cz; let c = sepGrid.get(k); if (!c) { c = []; sepGrid.set(k, c); } c.push(e);
+  }
+  for (const a of enemies) {
+    if (a.dead || a.def.boss) continue;
+    for (let ox = -1; ox <= 1; ox++) for (let oz = -1; oz <= 1; oz++) {
+      const c = sepGrid.get((a.cx + ox) * 4096 + a.cz + oz); if (!c) continue;
+      for (const b of c) {
+        if (b.ci <= a.ci) continue;
+        const dx = b.g.position.x - a.g.position.x, dz = b.g.position.z - a.g.position.z, min = (a.r + b.r) * 0.9, d2 = dx * dx + dz * dz;
+        if (d2 < min * min && d2 > 0.0001) { const d = Math.sqrt(d2), push = (min - d) * 0.5; a.g.position.x -= dx / d * push; a.g.position.z -= dz / d * push; b.g.position.x += dx / d * push; b.g.position.z += dz / d * push; }
+      }
+    }
+  }
+
+  updatePowers(dt);
+
+  // Proyectiles
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    const b = bolts[i]; b.life -= dt; b.mesh.position.x += b.vx * dt; b.mesh.position.z += b.vz * dt;
+    { const bp = b.mesh.position; emit(bp.x + rand(-0.08, 0.08), bp.y + rand(-0.08, 0.08), bp.z + rand(-0.08, 0.08), -b.vx * 0.06 + rand(-0.4, 0.4), rand(-0.2, 0.4), -b.vz * 0.06 + rand(-0.4, 0.4), b.enemy ? 0xff5a00 : pick([0x9ffbff, 0xe2c4ff, 0x3ef0ff]), b.enemy ? 0.35 : 0.3); }   // estela
+    let dead = b.life <= 0;
+    if (b.enemy) {
+      const dx = P.pos.x - b.mesh.position.x, dz = P.pos.z - b.mesh.position.z;
+      if (dx * dx + dz * dz < 0.45 && P.inv <= 0) { damagePlayer(b.dmg, b.src || 'disparo'); dead = true; }
+    } else {
+      for (const e of enemies) {
+        if (e.dead || b.hit.has(e)) continue;
+        const dx = e.g.position.x - b.mesh.position.x, dz = e.g.position.z - b.mesh.position.z, rr = e.r + 0.25;
+        if (dx * dx + dz * dz < rr * rr) { hurt(e, b.dmg, 'eye'); b.hit.add(e); if (b.pierce-- <= 0) { dead = true; break; } }
+      }
+    }
+    if (dead) { scene.remove(b.mesh); bolts.splice(i, 1); }
+  }
+
+  // Cristales
+  const mr = magnetR();
+  for (let i = gems.length - 1; i >= 0; i--) {
+    const gm = gems[i], m = gm.mesh; m.rotation.y += dt * 3; m.position.y = 0.7 + Math.sin(time * 4 + i) * 0.12;
+    const dx = P.pos.x - m.position.x, dz = P.pos.z - m.position.z, d = Math.hypot(dx, dz);
+    if (d < mr) gm.pull = true;
+    if (gm.pull) {
+      const s = Math.min(d, 16 * dt); m.position.x += dx / (d || 1) * s; m.position.z += dz / (d || 1) * s;
+      if (!gm.heal && Math.random() < 0.5) emit(m.position.x, m.position.y, m.position.z, rand(-0.3, 0.3), rand(0, 0.4), rand(-0.3, 0.3), DB.orbs[gm.tier].color, 0.3);   // estela
+    }
+    if (d < 0.7) {
+      scene.remove(m); gems.splice(i, 1);
+      SND.play(gm.heal ? 'heal' : 'gem');
+      if (gm.heal) P.hp = Math.min(P.maxHp, P.hp + gm.heal); else addXP(gm.val);
+      if (state !== 'play') break;
+    }
+  }
+
+  updateCorpses(dt);
+
+  // Limpieza
+  for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].dead) enemies.splice(i, 1);
+
+  if (P.hp <= 0) gameOver();
+}
+
+function updateFx(dt) {
+  updateParticles(dt);
+  for (let i = fx.length - 1; i >= 0; i--) {
+    const f = fx[i]; f.life -= dt; const k = Math.max(0, f.life / f.max);
+    if (f.grow) f.obj.scale.setScalar(f.base + f.grow * (1 - k));
+    const mats = f.obj.userData.mats || [f.obj.material];
+    mats.forEach(m => { m.opacity = f.op * k; });
+    if (f.life <= 0) { scene.remove(f.obj); mats.forEach(m => m.dispose()); fx.splice(i, 1); }
+  }
+  for (let i = 0; i < SPN; i++) {
+    let x = spPos[i * 3], z = spPos[i * 3 + 2];
+    spPos[i * 3 + 1] += Math.sin(time + i) * dt * 0.3;
+    if (x - P.pos.x > 45) x -= 90; else if (x - P.pos.x < -45) x += 90;
+    if (z - P.pos.z > 45) z -= 90; else if (z - P.pos.z < -45) z += 90;
+    spPos[i * 3] = x; spPos[i * 3 + 2] = z;
+  }
+  spGeo.attributes.position.needsUpdate = true;
+}
+
+function updateHud() {
+  $('hpfill').style.width = Math.max(0, P.hp / P.maxHp * 100) + '%';
+  $('xpfill').style.width = (P.xp / P.next * 100) + '%';
+  $('lvl').textContent = P.lvl; $('kills').textContent = P.kills; $('timer').textContent = fmt(time);
+}
+
+const camOff = new THREE.Vector3(), sepGrid = new Map();
+let last = performance.now();
+reset();
+function loop(now) {
+  if (SIM) {   // simulación: solo lógica, sin dibujar, todos los pasos que quepan en ~50 ms
+    if (SIM.cur && !SIM.done) { const t0 = performance.now(); while (performance.now() - t0 < 50 && !SIM.done) simStep(1 / 30); }
+    if (!SIM.done) requestAnimationFrame(loop); return;
+  }
+  const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
+  if (state === 'play' || state === 'start') perfTick(raw);
+  if (state === 'play') { update(dt); updateHud(); }
+  if (state === 'play' || state === 'start') updateFx(dt);
+  if (state === 'start') {   // menú: el mago recorre el sueño en un gran círculo
+    const a = now * 0.00007; P.pos.set(Math.cos(a) * 38, 0, Math.sin(a) * 38);
+    player.position.copy(P.pos); player.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
+  }
+  if (state === 'play' || state === 'start' || state === 'over') mageAnim(dt, state === 'start' || (state === 'play' && P.moving));
+  if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').style.opacity = 0; }
+  if (state === 'start') {   // cámara de cine lenta alrededor del mago
+    const b = now * 0.00012, r = portrait ? 10 : 8.5;
+    camera.position.set(P.pos.x + Math.sin(b) * r, portrait ? 5 : 4.2, P.pos.z + Math.cos(b) * r);
+    camera.lookAt(P.pos.x, 1.5, P.pos.z);
+  } else {   // tercera persona: cámara a ~42-45º detrás del mago, mago algo por debajo del centro
+    const el = (portrait ? 45 : 42) * Math.PI / 180, D = portrait ? 20 : 14.5;
+    const pitch = el - Math.atan(Math.tan(camera.fov / 2 * Math.PI / 180) * 0.2);   // mago al ~60% de la altura de pantalla
+    camOff.set(P.pos.x, Math.sin(el) * D + 0.8, P.pos.z + Math.cos(el) * D);
+    camera.position.lerp(camOff, Math.min(1, dt * 8)); camera.rotation.set(-pitch, 0, 0);
+  }
+  updateSky();
+  renderEnemies();
+  renderFrame(now / 1000);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
