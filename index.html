@@ -219,6 +219,34 @@
   #biName{font-family:'Pira';font-size:clamp(30px,7vw,56px);line-height:1;color:var(--goldl);text-shadow:0 0 16px var(--fire),0 3px 0 var(--ink)}
   #biSub{font-size:clamp(20px,4vw,28px);color:#e2c4ff;text-shadow:0 2px 0 var(--ink);text-align:left}
   @keyframes biIn{0%{opacity:0;transform:scale(1.4)}15%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+  #timer.cursed{color:#ff8aa0;text-shadow:0 0 12px var(--blood),0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink)}
+  #freeze{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px rgba(62,240,255,.85);background:rgba(62,240,255,.08);opacity:0}
+  /* Objetos especiales y Dones: rareza por color (raro morado, épico oro, legendario rojo) */
+  .r-raro{--rc:var(--violet)}.r-epico{--rc:var(--gold)}.r-legendario{--rc:var(--red)}
+  .pw.item,.slot.item,.slot.gift{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--rc),0 0 10px var(--rc)!important}
+  .build .slots.s7{grid-template-columns:repeat(7,1fr)}
+  #revealPicks,#revealPickHint{display:none}
+  #reveal.pick.done #revealRows:empty{display:none}
+  #reveal.pick.done #revealPicks{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:860px;animation:fadeup .35s ease-out}
+  #reveal.pick.done #revealPickHint{display:block}
+  #reveal.pick.done #revealBtn{font-size:22px;padding:8px 28px 10px;background:linear-gradient(180deg,#5a2a9a,#3a1470 45%,#24084a)}
+  #reveal[data-kind=bosschest] #revealChest .ico{filter:drop-shadow(0 4px 0 var(--ink)) drop-shadow(0 0 22px rgba(255,90,0,.9))}
+  #reveal[data-kind=cursedchest] #revealChest .ico{filter:drop-shadow(0 4px 0 var(--ink)) drop-shadow(0 0 22px rgba(255,42,74,.9))}
+  #reveal[data-kind=cursedchest] .rays{background:repeating-conic-gradient(rgba(255,42,74,.5) 0 8deg,transparent 8deg 22deg)}
+  .card.item,.card.gift{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--rc),inset 0 4px 0 4px rgba(255,240,138,.2),inset 0 -4px 0 4px rgba(0,0,0,.35),0 0 18px var(--rc)}
+  .card.item .lv,.card.gift .lv{color:var(--rc)}
+  .card.item .tile,.card.gift .tile{box-shadow:0 0 0 2px var(--ink),0 0 0 3px var(--rc),0 0 14px var(--rc)}
+  /* Cartas doradas de los Dones (borde rojo los legendarios); entran girando */
+  #giftCards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:860px}
+  .card.gift{background:linear-gradient(180deg,rgba(122,60,0,.95),rgba(58,20,4,.95) 55%,rgba(26,6,8,.96));animation:giftIn .5s ease-out both;animation-delay:calc(var(--i) * .12s)}
+  .card.gift.r-legendario{background:linear-gradient(180deg,rgba(140,0,24,.95),rgba(60,4,20,.95) 55%,rgba(26,4,12,.96))}
+  .card.gift .nm{color:#fffbe0;text-shadow:0 0 10px var(--fire),0 2px 0 var(--ink)}
+  .card.gift .tile{background:radial-gradient(rgba(255,179,0,.5),rgba(18,4,31,.9) 70%)}
+  .card.gift:after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,240,138,.35) 50%,transparent 65%);background-size:250% 100%;animation:shine 2.4s linear infinite}
+  #gift h2{background:linear-gradient(180deg,#fffbe0,var(--goldl) 30%,var(--gold) 55%,var(--fire));-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 12px rgba(255,179,0,.6))}
+  @keyframes giftIn{0%{opacity:0;transform:perspective(600px) rotateY(90deg) scale(.8)}100%{opacity:1;transform:none}}
+  @keyframes shine{0%{background-position:150% 0}100%{background-position:-100% 0}}
+  .mark.blood{color:var(--red)}
   #timer.night{color:var(--red);text-shadow:0 0 10px var(--red),0 2px 0 var(--ink)}
   #win .linkbtn{font-size:22px}
 </style>
@@ -251,6 +279,7 @@
 <div id="joy"><div id="knob"></div></div>
 <div id="banner"></div>
 <div id="dmgflash"></div>
+<div id="freeze"></div>
 
 <div id="start" class="overlay">
   <button id="muteBtn2" class="frame iconbtn" aria-label="Silenciar"></button>
@@ -269,7 +298,7 @@
 
 <div id="levelup" class="overlay hidden">
   <h2>¡Subes de nivel!</h2>
-  <div class="hint">Elige un don del sueño</div>
+  <div class="hint">Elige una mejora</div>
   <div id="cards"></div>
 </div>
 
@@ -284,8 +313,15 @@
   <h2 id="revealTitle">Cofre</h2>
   <div class="rstage"><div class="rays"></div><div id="revealChest"></div><div id="revealOrbit"></div></div>
   <div id="revealRows"></div>
+  <div class="hint" id="revealPickHint"></div>
+  <div id="revealPicks"></div>
   <button class="btn" id="revealBtn">Seguir</button>
   <div class="hint rskip">Toca para saltar</div>
+</div>
+<div id="gift" class="overlay hidden">
+  <h2>Don del Sueño</h2>
+  <div class="hint" id="giftHint">Elige un don</div>
+  <div id="giftCards"></div>
 </div>
 <div id="fusemenu" class="overlay hidden">
   <h2>Altar de fusión</h2>
@@ -332,6 +368,7 @@
 <script src="js/juego.js"></script>
 <script src="js/poderes.js"></script>
 <script src="js/cofres.js"></script>
+<script src="js/dones.js"></script>
 <script src="js/jefes-ataques.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/sim.js"></script>

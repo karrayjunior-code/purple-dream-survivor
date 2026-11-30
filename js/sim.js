@@ -17,7 +17,7 @@ function simStart() {
 function simDmg() { return Object.values(P.dmgBy).reduce((a, b) => a + b, 0); }
 function simEnd(reason) {
   const c = SIM.cur;
-  SIM.runs.push({ reason, hurtBy: { ...P.hurtBy }, t: time, lvl: P.lvl, kills: P.kills, lvlAt: c.lvlAt, dmgAt: c.dmgAt, bossKill: c.bossKill, dmgBy: { ...P.dmgBy }, powers: { ...P.powers }, passives: { ...P.passives }, elites: P.elites, chests: P.chests, evoAt: P.evoAt.slice(), evo: Object.keys(P.evo), fuseAt: P.fuseAt.slice(), fused: Object.keys(P.fused), healed: P.healed || 0 });
+  SIM.runs.push({ reason, hurtBy: { ...P.hurtBy }, t: time, lvl: P.lvl, kills: P.kills, lvlAt: c.lvlAt, dmgAt: c.dmgAt, bossKill: c.bossKill, dmgBy: { ...P.dmgBy }, powers: { ...P.powers }, passives: { ...P.passives }, elites: P.elites, chests: P.chests, evoAt: P.evoAt.slice(), evo: Object.keys(P.evo), fuseAt: P.fuseAt.slice(), fused: Object.keys(P.fused), healed: P.healed || 0, items: P.itemsGot.slice(), gifts: Object.keys(P.gifts), curses: P.curses, revives: P.revives });
   if (SIM.runs.length >= SIM.n) { SIM.done = true; state = 'sim-done'; simReport(); } else simStart();
 }
 function simStep(dt) {
@@ -40,6 +40,7 @@ function simStep(dt) {
   }
   joy.x = jx; joy.y = jz;
   if (state === 'levelup') choose(Math.floor(Math.random() * curOpts.length));
+  if (state === 'gift') takeGift(Math.floor(Math.random() * giftOpts.length));
   if (state !== 'play') return;
   update(dt); updateFx(dt);
   // cámara como en el juego (la usa spawnPoint para saber qué se ve)
@@ -73,6 +74,9 @@ function simReport() {
   out += `Élites muertos: media ${f1(avg(R.map(r => r.elites)))} · cofres: ${f1(avg(R.map(r => r.chests)))} · curado con setas: ${f1(avg(R.map(r => r.healed)))} de vida por partida\n`;
   out += `Evoluciones: ${ev.length} en ${R.filter(r => r.evoAt.length).length} partidas · primera en el min ${f1(avg(first) / 60)} (media) · ${Object.entries(evN).map(([k, v]) => DB.evolutions[k].name + ' ' + v).join(', ')}\n`;
   out += `Fusiones: ${fu.length} (min medio ${f1(avg(fu) / 60)}) · ${R.flatMap(r => r.fused).map(k => DB.fusions[k].name).join(', ') || '—'}\n`;
+  const itN = {}, gfN = {}; for (const r of R) { for (const k of r.items) itN[k] = (itN[k] || 0) + 1; for (const k of r.gifts) gfN[k] = (gfN[k] || 0) + 1; }
+  out += `Objetos especiales: ${f1(avg(R.map(r => r.items.length)))} por partida (malditos ${f1(avg(R.map(r => r.curses)))}) · ${Object.entries(itN).sort((a, b) => b[1] - a[1]).map(([k, v]) => DB.items[k].name + ' ' + v).join(', ') || '—'}\n`;
+  out += `Dones: ${f1(avg(R.map(r => r.gifts.length)))} por partida · resurrecciones ${f1(avg(R.map(r => r.revives)))} · ${Object.entries(gfN).sort((a, b) => b[1] - a[1]).map(([k, v]) => DB.gifts[k].name + ' ' + v).join(', ') || '—'}\n`;
   const tot = {}; let all = 0; for (const r of R) for (const k in r.dmgBy) { tot[k] = (tot[k] || 0) + r.dmgBy[k]; all += r.dmgBy[k]; }
   out += '\nReparto de daño total: ' + Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${POWERS[k].name} ${(v / all * 100).toFixed(0)}%`).join(' · ') + '\n';
   const maxShare = R.map(r => { const t = Object.values(r.dmgBy).reduce((a, b) => a + b, 0) || 1; return Math.max(...Object.values(r.dmgBy)) / t; });

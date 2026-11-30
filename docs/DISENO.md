@@ -251,7 +251,7 @@ No hay pociones: ni los enemigos ni los jefes sueltan curación.
 - Cada 30-45 s (dividido entre 1 + suerte) crece una seta del suelo cerca del jugador, fuera de la pantalla o en el borde. Como mucho 3 a la vez. Además, cada élite y cada Helioth dejan una al morir.
 - Crece en unos 2 s con un pequeño rebote, tierra y esporas, y tiene un brillo verde ácido y un haz de luz que se ven de lejos. Si queda fuera de la pantalla, un indicador en el borde la señala.
 - Al pasar por encima te la comes: cura el 20% de la vida máxima, con partículas y sonido.
-- El Don **Gula de Cristal** las deja en la mitad y al **Hijo del Sol** no le curan (en el código, `healK()` en `js/cofres.js`; se activará en las Fases 4 y 5).
+- El Don **Gula de Cristal** las deja en la mitad y al **Hijo del Sol** no le curan (en el código, `healK()` en `js/dones.js`; Gula de Cristal activa desde la Fase 4, Hijo del Sol en la Fase 5).
 - Valores en `DB.balance.heal`.
 
 ## Experiencia en bolitas y sensación de juego

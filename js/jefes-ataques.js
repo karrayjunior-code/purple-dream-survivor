@@ -46,10 +46,10 @@ function introStep(dt) {
 }
 function bossDie(e) {
   const p = e.g.position, info = BOSS_INFO[e.type], last = e.idx === BAL.bosses.length - 1;
-  // lluvia de bolitas que crece con cada jefe, cofre normal (el de jefe llega en la segunda mitad de la Fase 4) y seta curativa
+  // lluvia de bolitas que crece con cada jefe, cofre de jefe (elige 1 de 3 objetos especiales, dones.js) y seta curativa
   for (let i = 0; i <= e.idx * 3; i++) dropGem(p.x + rand(-2, 2), p.z + rand(-2, 2), 100);
   for (let i = 0; i < 4; i++) dropGem(p.x + rand(-3, 3), p.z + rand(-3, 3), 25);
-  dropChest(p.x + 2, p.z); addHealShroom(p.x - 2, p.z, 0); if (!altar) spawnAltar();
+  dropChest(p.x + 2.5, p.z, 'boss', { type: e.type, bi: e.idx }); addHealShroom(p.x - 2, p.z, 0); if (!altar) spawnAltar();
   if (SIM) SIM.cur.bossKill[e.idx] = time - (e.firstHit !== undefined ? e.firstHit : e.spawnT);   // tiempo de combate: desde el primer golpe
   for (const w of warns) scene.remove(w.mesh); warns.length = 0;
   boss = null; bossIdx++; P.bosses++; bossLight.intensity = 0; $('bosswrap').style.display = 'none';

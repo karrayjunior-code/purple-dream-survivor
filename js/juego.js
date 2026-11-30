@@ -9,11 +9,13 @@ const enemies = [], bolts = [], gems = [], fx = [], zones = [], portals = [], sh
 const W0 = { eyeT: 0.5, moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5, bellT: 1.5, bell2T: 0, starsT: 1, novaT: 6, mirrorT: 0.6, ivyT: 0, skullT: 1, howlT: 2, choirA: 0, lavaT: 1, lanternT: 1, faroA: 0, faroT: 0, whipT: 0.8, clockT: 2, bigClockT: 0, zapT: 0, eclipse: 0 };
 const W = Object.assign({ eyes: [], beams: [], moons: [], moths: [], choir: [], bell: null, lantern: null, faro: null, bigClock: null }, W0);
 // Bonus del jugador por tipo: SUMA de todas las fuentes (reliquias: DB.relics[k].bonus × nivel; P.mods: lista de
-// objetos {tipo: valor} para árbol, Dones, objetos y personaje en fases siguientes), con los topes globales de DB.caps.
+// objetos {tipo: valor} para árbol y personaje en fases siguientes; objetos especiales y Dones con su campo 'mods'), con los topes globales de DB.caps.
 function bonus(k) {
   let v = 0;
   for (const r in P.passives) { const b = DB.relics[r].bonus; if (b[0] === k) v += b[1] * P.passives[r]; }
   for (const m of P.mods) if (m[k]) v += m[k];
+  for (const i of P.items) { const m = DB.items[i].mods; if (m && m[k]) v += m[k]; }   // objetos especiales
+  for (const g in P.gifts) { const m = DB.gifts[g].mods; if (m && m[k]) v += m[k]; }   // Dones del Sueño
   return DB.caps[k] !== undefined ? Math.min(v, DB.caps[k]) : v;
 }
 const dmgMul = () => 1 + bonus('dmg');
@@ -25,7 +27,7 @@ const durMul = () => 1 + bonus('dur');
 const nProj = () => bonus('proj');
 const projSpd = () => 1 + bonus('projSpd');
 const armor = () => bonus('armor');
-const regen = () => bonus('regen');
+const regen = () => P.gifts.lavaPact ? 0 : bonus('regen');   // Pacto de Lava: sin regeneración
 const luck = () => bonus('luck');
 const maxHpOf = () => Math.round(BAL.playerHp * (1 + bonus('hp')));
 
@@ -39,7 +41,9 @@ function reset() {
   resetExtras();   // élites, cofres, altar y setas curativas (cofres.js)
   if (W.lantern) W.lantern.visible = false; if (W.bell) W.bell.visible = false;
   P = { pos: new THREE.Vector3(), hp: BAL.playerHp, maxHp: BAL.playerHp, lvl: 1, xp: 0, next: xpNeed(1), inv: 0, kills: 0, powers: { eye: 1 }, passives: {}, mods: [], dmgBy: {}, hurtBy: {}, bosses: 0,
-    evo: {}, fused: {}, fuseSrc: {}, chests: 0, elites: 0, evoAt: [], fuseAt: [] };
+    evo: {}, fused: {}, fuseSrc: {}, chests: 0, elites: 0, evoAt: [], fuseAt: [],
+    items: [], itemsGot: [], mirrorK: null, gifts: {}, giftQ: [], orbN: 0, gnomeK: 0, curses: 0, revives: 0, soulUsed: false };   // objetos especiales y Dones (dones.js)
+  resetGifts();
   time = 0; spawnT = 0.5; boss = null; waveIdx = 1; pendingLv = 0; resetBosses();
   Object.assign(W, W0);
   bossLight.intensity = 0; $('bosswrap').style.display = 'none';
@@ -55,7 +59,7 @@ function spawnEnemy(type, x, z) {
   if (x === undefined) [x, z] = spawnPoint();
   if (!def.boss) { const q = { x, z }; pushOut(q, def.r * 0.8); x = q.x; z = q.z; }   // nunca dentro de un obstáculo
   g.position.set(x, 0, z); if (!rk) scene.add(g);
-  const t = time / 60, hpMul = def.boss ? bossDef().hp / def.hp : DB.curve.hp(t), dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
+  const t = time / 60, hpMul = def.boss ? bossDef().hp / def.hp : DB.curve.hp(t) * enemyHpK(), dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
   const e = { big: !!def.boss, fear: 0, bleedT: 0, bleedD: 0, rootCd: 0, hold: 0, type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? bossDef().dmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1, side: 1, sideT: 0, stun: 0, tslow: 0, tslowK: 1, burnT: 0, burnD: 0, burnTick: 0 };
   enemies.push(e); return e;
 }
@@ -65,7 +69,7 @@ function chooseType() {
 }
 // Golpe a un enemigo. Los dos poderes de una fusión hacen +50% de daño.
 function hurt(e, dmg, src) {
-  if (e.dead) return; if (src && P.fuseSrc[src]) dmg *= 1.5;
+  if (e.dead) return; if (src && P.fuseSrc[src]) dmg *= 1.5; if (src) dmg *= itemDmgK(src);   // Espejo del Mago y Escama del Dragón
   if (e.def.boss && e.firstHit === undefined) e.firstHit = time; if (src) P.dmgBy[src] = (P.dmgBy[src] || 0) + Math.min(dmg, Math.max(0, e.hp)); e.hp -= dmg; e.hitT = 0.12; SND.play('hit');
   if (e.hitA < -0.25) e.hitA = HIT_DUR;
   if (e.hp <= 0) kill(e, src);
@@ -75,7 +79,7 @@ function kill(e, src) {
   const p = e.g.position;
   if (e.def.boss) dying.push({ g: e.g, t: 0 });
   else { e.g.scale.setScalar(e.sc); e.g.updateMatrix(); corpses.push({ rk: e.rk, m: e.g.matrix.clone(), t: 0 }); if (corpses.length > 160) corpses.shift(); }
-  puff(p.x, p.z, e.def.color, e.def.boss ? 4 : 1);
+  puff(p.x, p.z, e.def.color, e.def.boss ? 4 : 1); onKill(e);   // gnomos aliados y Pieza de la Reina (dones.js)
   burst(p.x, 0.8, p.z, e.def.boss ? 60 : 5, e.def.boss ? 0xffb300 : 0xb04aff, e.def.boss ? 9 : 2.5, 3, 0.5);
   if (e.def.boss) { bossDie(e); return; }
   if (e.elite) eliteDie(e);
@@ -95,6 +99,7 @@ function enemiesNear(x, z, r) {
 }
 function hurtArea(x, z, r, dmg, src) { for (const e of enemiesNear(x, z, r + 0.3)) hurt(e, dmg, src); }
 function damagePlayer(d, src) {
+  if (src && src.startsWith('helioth') && P.items.includes('dragonScale')) return;   // Escama del Dragón Antiguo: inmune al fuego
   if (Math.random() < bonus('dodge')) { burst(P.pos.x, 1.2, P.pos.z, 6, 0xe2c4ff, 2, 1, 0.3); return; }   // esquiva (aún sin fuentes)
   d = Math.max(1, d - armor());   // armadura: resta por golpe, mínimo 1 de daño
   if (src) P.hurtBy[src] = (P.hurtBy[src] || 0) + d; P.hp -= d; P.inv = BAL.invuln; mageUpper('hit'); SND.play('hurt');

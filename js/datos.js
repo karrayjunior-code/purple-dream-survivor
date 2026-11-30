@@ -89,20 +89,39 @@ const DB = {
     ashSwarm:   { active: true, a: 'moths',  b: 'lava',    name: 'Enjambre de Ceniza', desc: 'Las mariposas queman al morder; la lava rebota 2 veces más.' },
     brokenSky:  { active: true, a: 'mirror', b: 'stars',   name: 'Cielo Quebrado',    desc: 'Cada meteorito estalla en un anillo de fragmentos de espejo.' },
   },
-  // Objetos especiales: solo salen de cofres de jefe (Fase 4). Rareza: raro, épico, legendario.
+  // Objetos especiales (Fase 4): salen de cofres de jefe (elige 1 de 3) y del cofre maldito; como mucho 3 a la vez.
+  // pool: jefes que lo ofrecen ('comun' = todos). Los de jefes que aún no existen (Reina Blanca, Mago Espejo, Árbol Vivo,
+  // Dragón) los ofrecen de momento los jefes actuales. mods: bonus que se suman en bonus() con los topes de DB.caps.
+  // Efectos en js/dones.js (hasItem).
   items: {
-    heliothTooth:  { active: false, name: 'Diente de Helioth',          desc: 'Tus proyectiles queman 3 s.', from: 'Helioth', rarity: 'epico' },
-    gnomeCrown:    { active: false, name: 'Corona del Rey Gnomo',       desc: 'Cada 10 gnomos muertos, uno lucha a tu lado.', from: 'Rey Gnomo', rarity: 'epico' },
-    stoneHeart:    { active: false, name: 'Corazón de Piedra',          desc: '+50% vida máxima, −10% velocidad.', from: 'Gigante de Piedra', rarity: 'epico' },
-    queenPiece:    { active: false, name: 'Pieza de la Reina',          desc: 'El Suelo de ajedrez aparece donde mueren élites.', from: 'Reina Blanca', rarity: 'epico' },
-    mageMirror:    { active: false, name: 'Espejo del Mago',            desc: 'Copia al azar uno de tus poderes al 50%.', from: 'Mago Espejo', rarity: 'legendario' },
-    motherRoot:    { active: false, name: 'Raíz Madre',                 desc: 'Regeneras 1% de vida por segundo sobre hierba.', from: 'Árbol Vivo', rarity: 'epico' },
-    dragonScale:   { active: false, name: 'Escama del Dragón Antiguo',  desc: 'Inmune al fuego; tus poderes de Fuego +30%.', from: 'Dragón', rarity: 'legendario' },
-    goldHourglass: { active: false, name: 'Reloj de Arena Dorado',      desc: '−15% tiempo de recarga de todo.', from: 'común', rarity: 'raro' },
-    bottomlessBag: { active: false, name: 'Bolsa sin Fondo',            desc: '+1 hueco de reliquia (7 en total).', from: 'común', rarity: 'legendario' },
-    crystalEye:    { active: false, name: 'Ojo de Cristal',             desc: 'Ves cofres malditos y élites en el borde de la pantalla.', from: 'común', rarity: 'raro' },
-    dreamcatcher:  { active: false, name: 'Atrapasueños',               desc: 'Cada 60 s atrae todas las bolitas del mapa.', from: 'común', rarity: 'raro' },
-    phoenixFeather:{ active: false, name: 'Pluma de Fénix',             desc: 'Al morir, renaces una vez con toda la vida.', from: 'común', rarity: 'legendario' },
+    heliothTooth:  { active: true, ic: 'tooth',       name: 'Diente de Helioth',         desc: 'Tus proyectiles queman 3 s.', from: 'Helioth', pool: ['helioth'], rarity: 'epico' },
+    gnomeCrown:    { active: true, ic: 'gnomehat',    name: 'Corona del Rey Gnomo',      desc: 'Cada 10 gnomos muertos, uno lucha a tu lado.', from: 'Rey Gnomo', pool: ['gnomeking'], rarity: 'epico' },
+    stoneHeart:    { active: true, ic: 'stoneheart',  name: 'Corazón de Piedra',         desc: '+50% vida máxima, −10% velocidad.', from: 'Gigante de Piedra', pool: ['giant'], rarity: 'epico', mods: { hp: 0.5, speed: -0.1 } },
+    queenPiece:    { active: true, ic: 'queen',       name: 'Pieza de la Reina',         desc: 'El Suelo de ajedrez aparece donde mueren élites y jefes.', from: 'Reina Blanca', pool: ['gnomeking'], rarity: 'epico' },
+    mageMirror:    { active: true, ic: 'magemirror',  name: 'Espejo del Mago',           desc: 'Copia al azar uno de tus poderes al 50%.', from: 'Mago Espejo', pool: ['giant'], rarity: 'legendario' },
+    motherRoot:    { active: true, ic: 'root',        name: 'Raíz Madre',                desc: 'Regeneras 1% de vida por segundo sobre hierba.', from: 'Árbol Vivo', pool: ['gnomeking'], rarity: 'epico' },
+    dragonScale:   { active: true, ic: 'dragonscale', name: 'Escama del Dragón Antiguo', desc: 'Inmune al fuego; tus poderes de Fuego +30% de daño.', from: 'Dragón', pool: ['helioth'], rarity: 'legendario' },
+    goldHourglass: { active: true, ic: 'hourglass',   name: 'Reloj de Arena Dorado',     desc: '−15% tiempo de recarga de todo.', from: 'común', pool: ['comun'], rarity: 'raro', mods: { cd: 0.15 } },
+    bottomlessBag: { active: true, ic: 'bag',         name: 'Bolsa sin Fondo',           desc: '+1 hueco de reliquia (7 en total).', from: 'común', pool: ['comun'], rarity: 'legendario' },
+    crystalEye:    { active: true, ic: 'crystaleye',  name: 'Ojo de Cristal',            desc: 'Ves cofres malditos y élites en el borde de la pantalla.', from: 'común', pool: ['comun'], rarity: 'raro' },
+    dreamcatcher:  { active: true, ic: 'catcher',     name: 'Atrapasueños',              desc: 'Cada 60 s atrae todas las bolitas del mapa.', from: 'común', pool: ['comun'], rarity: 'raro' },
+    phoenixFeather:{ active: true, ic: 'phoenix',     name: 'Pluma de Fénix',            desc: 'Al morir, renaces una vez con toda la vida (la pluma se consume).', from: 'común', pool: ['comun'], rarity: 'legendario' },
+  },
+  // Dones del Sueño (Fase 4): en los niveles 5, 10, 15… eliges 1 de 3 cartas doradas; no ocupan hueco ni se repiten.
+  // Los legendarios solo salen en los niveles 25 y 50. mods: igual que en los objetos. Efectos en js/dones.js (hasGift).
+  gifts: {
+    thirdEye:     { ic: 'thirdeye',    name: 'Tercer Ojo',         desc: '+1 opción en cada subida de nivel.', rarity: 'epico' },
+    dreamTwin:    { ic: 'twin',        name: 'Gemelo Onírico',     desc: 'Un clon tuyo lanza tus poderes al 40% de daño.', rarity: 'legendario', mods: { dmg: 0.4 } },
+    fullMoon:     { ic: 'fullmoon',    name: 'Luna Llena',         desc: '+1 proyectil a todos los poderes.', rarity: 'legendario', mods: { proj: 1 } },
+    lucidDream:   { ic: 'lucid',       name: 'Sueño Lúcido',       desc: 'Al subir de nivel, una onda limpia la pantalla.', rarity: 'epico' },
+    doubleSoul:   { ic: 'soul',        name: 'Alma Doble',         desc: 'Resucitas una vez con la mitad de la vida.', rarity: 'epico' },
+    gluttony:     { ic: 'glutton',     name: 'Gula de Cristal',    desc: 'Las bolitas dan +50% de exp, pero las setas curativas curan la mitad.', rarity: 'raro' },
+    mistBody:     { ic: 'mist',        name: 'Cuerpo de Niebla',   desc: '15% de probabilidad de esquivar golpes.', rarity: 'raro', mods: { dodge: 0.15 } },
+    stoppedClock: { ic: 'frozenclock', name: 'Reloj Parado',       desc: 'Cada 30 s todo se congela 2 s.', rarity: 'epico' },
+    thornCrown:   { ic: 'thorns',      name: 'Corona de Espinas',  desc: 'Devuelves el 100% del daño de contacto a quien te toca.', rarity: 'raro' },
+    ambition:     { ic: 'ambition',    name: 'Ambición',           desc: 'Los cofres dan 1 objeto más, pero los enemigos tienen +15% de vida.', rarity: 'raro' },
+    stormEye:     { ic: 'stormeye',    name: 'Ojo de la Tormenta', desc: 'Cada 50 bolitas recogidas, cae un rayo en cadena.', rarity: 'raro' },
+    lavaPact:     { ic: 'lavapact',    name: 'Pacto de Lava',      desc: '+40% de daño, pero no regeneras vida.', rarity: 'epico', mods: { dmg: 0.4 } },
   },
   // Bolitas de experiencia (valor, color, tamaño)
   orbs: [ { v: 1, color: 0x5ff6ff, s: 0.22 }, { v: 5, color: 0xd070ff, s: 0.3 }, { v: 25, color: 0xffc020, s: 0.4, aura: true }, { v: 100, color: 0xff3050, s: 0.56, aura: true } ],
@@ -130,7 +149,12 @@ const DB = {
     // hp ×40 sobre un enemigo normal de ese minuto; golpe en área con aviso cada 'every' s
     elite: { at: [150, 240, 390, 480, 690, 780], hp: 40, sc: 1.8, r: 1.6, dmg: 2, speed: 1, every: 4, warn: 0.9, slam: 12, slamR: 3.6 },
     // Cofre normal: sube 1, 3 o 5 cosas (probabilidad de 5 y de 3, que crece con la suerte)
-    chest: { p5: 0.06, p3: 0.3 } },
+    chest: { p5: 0.06, p3: 0.3 },
+    // Cofre maldito: aparece al azar (cada 'every' s desde el minuto 'from', lejos del jugador) si tienes hueco de objeto;
+    // da un objeto especial gratis, pero los enemigos que salgan en 'dur' s tienen +20% de vida. Dura 'life' s en el mapa.
+    curse: { from: 120, every: [100, 160], hp: 1.2, dur: 120, life: 75 },
+    // Rareza en los sorteos: peso de raro / épico / legendario (cofres de jefe: los legendarios pesan más en cada jefe)
+    rarityW: { raro: 3, epico: 2, legendario: [0.5, 1, 1.6] } },
 };
 try { const m = location.search.match(/[?&]bal=([^&]+)/); if (m) Object.assign(DB.balance, JSON.parse(decodeURIComponent(m[1]))); } catch (e) { console.warn('bal', e); }
 const BAL = DB.balance;

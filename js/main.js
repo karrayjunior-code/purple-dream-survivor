@@ -74,7 +74,7 @@ function update(dt) {
     if (!e.def.boss && e.hold <= 0) g.rotation.y = Math.atan2(dx, dz) + (e.fear > 0 && !e.big ? Math.PI : 0);
     if (e.def.boss) updateBoss(e, dt); else e.hitA -= dt;
     if (e.hitT > 0) { e.hitT -= dt; g.scale.setScalar(e.sc * (1 + e.hitT * (e.def.boss ? 0.5 : 2))); } else g.scale.setScalar(e.sc);
-    if (d < e.r + 0.5 && P.inv <= 0 && !e.air && introT <= 0) damagePlayer(e.dmg, e.type);
+    if (d < e.r + 0.5 && !e.air && introT <= 0) { if (P.inv <= 0) damagePlayer(e.dmg, e.type); thorns(e, dt); }   // Corona de Espinas (dones.js)
     if (e.def.shoots) { e.shootT -= dt; if (e.shootT <= 0 && d < BAL.hoodRange && time - hoodLast >= BAL.hoodGap) { hoodLast = time; enemyBolt(g.position.x, g.position.z, dx / d, dz / d, BAL.hoodSpeed, BAL.hoodBolt * DB.curve.dmg(time / 60)); e.shootT = rand(BAL.hoodEvery[0], BAL.hoodEvery[1]); } }
   }
   // Separación para que no se amontonen (rejilla espacial: evita comparar todos con todos)
@@ -146,7 +146,7 @@ function update(dt) {
   // Limpieza
   for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].dead) enemies.splice(i, 1);
 
-  if (P.hp <= 0) gameOver();
+  if (P.hp <= 0 && !tryRevive()) gameOver();   // Pluma de Fénix y Alma Doble (dones.js)
 }
 
 function updateFx(dt) {

@@ -2,10 +2,11 @@
 // Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
 
 // ---------- Subida de nivel ----------
+// Cada bolita recogida: Gula de Cristal da +50% de exp; en los niveles 5, 10, 15… se gana un Don del Sueño (dones.js)
 function addXP(v) {
-  P.xp += v;
-  while (P.xp >= P.next) { P.xp -= P.next; P.lvl++; P.next = xpNeed(P.lvl); pendingLv++; }
-  if (pendingLv > 0 && state === 'play') openLevelUp();
+  P.xp += v * (P.gifts.gluttony ? 1.5 : 1); onOrb();
+  while (P.xp >= P.next) { P.xp -= P.next; P.lvl++; P.next = xpNeed(P.lvl); pendingLv++; if (P.lvl % 5 === 0) P.giftQ.push(P.lvl); onLevel(); }
+  if ((pendingLv > 0 || P.giftQ.length) && state === 'play') nextOverlay();
 }
 let curOpts = [];
 function openLevelUp() {
@@ -13,14 +14,14 @@ function openLevelUp() {
   state = 'levelup'; hideJoy();
   const pool = [];
   // Inventario 6 + 6: con los huecos llenos solo salen mejoras de lo que ya tienes
-  const fullP = slotsUsed() >= DB.slots.powers, fullR = Object.keys(P.passives).length >= DB.slots.relics;
+  const fullP = slotsUsed() >= DB.slots.powers, fullR = Object.keys(P.passives).length >= relicSlots();
   for (const k in POWERS) { const l = P.powers[k] || 0; if (l < POWERS[k].max && (l > 0 || !fullP)) pool.push({ kind: 'power', key: k, lvl: l + 1 }); }
   for (const k in PASSIVES) { const l = P.passives[k] || 0; if (l < PASSIVES[k].max && (l > 0 || !fullR)) pool.push({ kind: 'passive', key: k, lvl: l + 1 }); }
   // Sorteo ponderado sin repetir: lo que ya tienes sale el doble de a menudo (ayuda a completar builds) y la reliquia
   // que falta para evolucionar un poder que ya tienes a nivel 4 o más, el triple
   curOpts = [];
   const wantRelic = k => Object.keys(P.powers).some(p => !P.evo[p] && P.powers[p] >= 4 && DB.evolutions[p].relic === k);
-  while (curOpts.length < 3 && pool.length) {
+  while (curOpts.length < (hasGift('thirdEye') ? 4 : 3) && pool.length) {   // Tercer Ojo: 4 opciones
     const w = pool.map(o => o.kind === 'passive' && o.lvl === 1 && wantRelic(o.key) ? 3 : o.lvl > 1 ? 2 : 1); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
     while (i < pool.length - 1 && (r -= w[i]) > 0) i++;
     curOpts.push(pool.splice(i, 1)[0]);
@@ -50,7 +51,7 @@ function choose(i) {
   syncPowerMeshes(); renderPowers();
   pendingLv--;
   $('levelup').classList.add('hidden');
-  if (pendingLv > 0) openLevelUp(); else state = 'play';
+  nextOverlay();
 }
 // Icono de un poder en el HUD y la pausa: dorado si ha evolucionado; las fusiones juntan los dos en un hueco
 function powerTiles(cls) {
@@ -66,6 +67,7 @@ function powerTiles(cls) {
 function renderPowers() {
   const box = $('powers'); box.innerHTML = powerTiles('pw frame');
   for (const k in P.passives) box.insertAdjacentHTML('beforeend', `<div class="pw frame" title="${PASSIVES[k].name}">${icon(PASSIVES[k].ic)}<i>${P.passives[k]}</i></div>`);
+  for (const k of P.items) box.insertAdjacentHTML('beforeend', `<div class="pw frame item r-${ITEMS[k].rarity}" title="${itemTitle(k)}">${icon(ITEMS[k].ic)}</div>`);   // objetos especiales
   syncPowerMeshes();
 }
 
@@ -81,7 +83,7 @@ function banner(txt, dur = 2.5, ic) {
 const keys = {};
 addEventListener('keydown', e => {
   keys[e.key.toLowerCase()] = true;
-  if (state === 'levelup' && ['1', '2', '3'].includes(e.key)) choose(+e.key - 1);
+  if (state === 'levelup' && ['1', '2', '3', '4'].includes(e.key)) choose(+e.key - 1);
   if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (state === 'play' || state === 'pause')) togglePause();
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
@@ -105,7 +107,9 @@ function renderBuild() {
   const slots = (list, defs, n) => { let h = ''; for (let i = 0; i < n; i++) { const k = list[i]; h += k ? `<div class="slot" title="${defs[k].name}">${icon(defs[k].ic)}<i>${(defs === POWERS ? P.powers : P.passives)[k]}</i></div>` : '<div class="slot empty"></div>'; } return h; };
   let ph = powerTiles('slot'); for (let i = slotsUsed(); i < DB.slots.powers; i++) ph += '<div class="slot empty"></div>';
   $('buildBox').innerHTML = `<div class="row"><div class="ttl">Poderes</div><div class="slots">${ph}</div></div>`
-    + `<div class="row"><div class="ttl">Reliquias</div><div class="slots">${slots(Object.keys(P.passives), PASSIVES, DB.slots.relics)}</div></div>`
+    + `<div class="row"><div class="ttl">Reliquias</div><div class="slots${relicSlots() > 6 ? ' s7' : ''}">${slots(Object.keys(P.passives), PASSIVES, relicSlots())}</div></div>`
+    + `<div class="row"><div class="ttl">Objetos especiales</div><div class="slots">${[0, 1, 2].map(i => { const k = P.items[i]; return k ? `<div class="slot item r-${ITEMS[k].rarity}" title="${itemTitle(k)}: ${ITEMS[k].desc}">${icon(ITEMS[k].ic)}</div>` : '<div class="slot empty"></div>'; }).join('')}</div></div>`
+    + (Object.keys(P.gifts).length ? `<div class="row"><div class="ttl">Dones del Sueño</div><div class="slots">${Object.keys(P.gifts).map(k => `<div class="slot gift r-${DB.gifts[k].rarity}" title="${DB.gifts[k].name}: ${DB.gifts[k].desc}">${icon(DB.gifts[k].ic)}</div>`).join('')}</div></div>` : '')
     + `<div class="info">Tiempo <b>${fmt(time)}</b> · Nivel <b>${P.lvl}</b> · Enemigos <b>${P.kills}</b> · Vida <b>${Math.ceil(P.hp)}/${P.maxHp}</b></div>`;
 }
 // Reparto del daño por poder (pantalla de muerte)

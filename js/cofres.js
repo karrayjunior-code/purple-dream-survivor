@@ -3,7 +3,6 @@
 
 const elites = [], chests = [], healShrooms = [];
 let altar = null, eliteIdx = 0, eliteLast = -99, healT = 50;
-const healK = () => 1;   // multiplicador de curación: Gula de Cristal ×0,5 y Hijo del Sol ×0 (Fases 4-5)
 function resetExtras() {
   for (const e of elites) { scene.remove(e.aura); if (e.warn) scene.remove(e.warn); } elites.length = 0;
   for (const c of chests) scene.remove(c.mesh); chests.length = 0;
@@ -11,7 +10,7 @@ function resetExtras() {
   if (altar) scene.remove(altar.mesh); altar = null;
   eliteIdx = 0; eliteLast = -99; healT = rand(BAL.heal.every[0], BAL.heal.every[1]) * 0.6;
 }
-function updateExtras(dt) { updateElites(dt); updateChests(dt); updateAltar(dt); updateHealShrooms(dt); }
+function updateExtras(dt) { updateElites(dt); updateChests(dt); updateAltar(dt); updateHealShrooms(dt); updateGifts(dt); }
 const addMat = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending });
 const pillar = (color, h) => { const m = new THREE.Mesh(G.cyl, addMat(color, 0.25)); m.scale.set(0.35, h, 0.35); m.position.y = h / 2; return m; };   // haz de luz que se ve de lejos
 
@@ -68,8 +67,15 @@ function updateElites(dt) {
 
 // ---------- Cofre normal (madera morada con oro) ----------
 const CHEST_M = { wood: mat(0x5a1a9a, 0x1a0638), dark: mat(0x2a0a52, 0x0a0218), gold: mat(0xffb300, 0x7a3a00, { shininess: 90 }), gem: new THREE.MeshBasicMaterial({ color: 0x3ef0ff }) };
-function chestMesh() {
-  const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
+// Variantes: cofre de jefe (oro, más grande) y cofre maldito (rojo sangre con herrajes negros y gema verde)
+const CHEST_K = {
+  normal: { M: CHEST_M, glow: 0xffb300, sc: 1 },
+  boss:   { M: { wood: mat(0xff8a00, 0x5a1a00), dark: mat(0xb0001e, 0x2a0008), gold: mat(0xfff08a, 0x8a5a00, { shininess: 90 }), gem: new THREE.MeshBasicMaterial({ color: 0xff2a4a }) }, glow: 0xffd040, sc: 1.45 },
+  cursed: { M: { wood: mat(0x8a0018, 0x2a0008), dark: mat(0x1a0638, 0x05010c), gold: mat(0x2a0a52, 0x0a0218, { shininess: 60 }), gem: new THREE.MeshBasicMaterial({ color: 0x8cff1a }) }, glow: 0xff2a4a, sc: 1.2 },
+};
+function chestMesh(kind = 'normal') {
+  const K = CHEST_K[kind], CHEST_M = K.M;
+  const g = new THREE.Group(), body = new THREE.Group(); g.add(body); body.scale.setScalar(K.sc);
   part(G.box, CHEST_M.wood, 1.1, 0.62, 0.72, 0, 0.31, 0, body);
   for (const x of [-0.42, 0.42]) part(G.box, CHEST_M.gold, 0.1, 0.66, 0.76, x, 0.32, 0, body);
   part(G.box, CHEST_M.dark, 1.12, 0.06, 0.74, 0, 0.62, 0, body);
@@ -77,20 +83,22 @@ function chestMesh() {
   part(G.cyl, CHEST_M.wood, 0.36, 1.1, 0.36, 0, 0.0, 0.36, lid).rotation.z = Math.PI / 2;
   for (const x of [-0.42, 0.42]) part(G.cyl, CHEST_M.gold, 0.38, 0.1, 0.38, x, 0.0, 0.36, lid).rotation.z = Math.PI / 2;
   part(G.box, CHEST_M.gold, 0.2, 0.24, 0.08, 0, 0.5, 0.38, body); part(G.oct, CHEST_M.gem, 0.07, 0.09, 0.05, 0, 0.5, 0.43, body);
-  const gl = glowSprite(0xffb300, 4); gl.position.y = 0.6; g.add(gl); g.add(pillar(0xffb300, 9));
+  const gl = glowSprite(K.glow, 4 * K.sc); gl.position.y = 0.6; g.add(gl); g.add(pillar(K.glow, kind === 'boss' ? 14 : 9));
   g.userData = { body, lid }; return g;
 }
-function dropChest(x, z) {
-  const q = { x, z }; pushOut(q, 0.8); const m = chestMesh(); m.position.set(q.x, 0, q.z); scene.add(m);
-  chests.push({ mesh: m, x: q.x, z: q.z, t: 0 }); burst(q.x, 1, q.z, 20, 0xffb300, 3, 4, 0.6);
+// kind: 'normal' (élites), 'boss' (jefes: o = { type, bi }) o 'cursed' (al azar en el mapa, desaparece a los BAL.curse.life s)
+function dropChest(x, z, kind = 'normal', o = {}) {
+  const q = { x, z }; pushOut(q, 0.8); const m = chestMesh(kind); m.position.set(q.x, 0, q.z); scene.add(m);
+  chests.push(Object.assign({ mesh: m, x: q.x, z: q.z, t: 0, kind, life: kind === 'cursed' ? BAL.curse.life : 1e9 }, o)); burst(q.x, 1, q.z, 20, CHEST_K[kind].glow, 3, 4, 0.6);
 }
 function updateChests(dt) {
   for (let i = chests.length - 1; i >= 0; i--) {
     const c = chests[i], u = c.mesh.userData; c.t += dt;
     u.body.position.y = Math.abs(Math.sin(c.t * 2.2)) * 0.25; u.body.rotation.y = Math.sin(c.t * 0.8) * 0.5; u.lid.rotation.x = -Math.abs(Math.sin(c.t * 4.4)) * 0.12;
-    c.mesh.scale.setScalar(Math.min(1, c.t * 3));
-    if (Math.random() < 0.4) emit(c.x + rand(-0.6, 0.6), rand(0.2, 1), c.z + rand(-0.6, 0.6), 0, rand(1, 2.5), 0, pick([0xffb300, 0xfff08a, 0xb04aff]), 0.7);
-    if (Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < 1.4 && c.t > 0.4) { scene.remove(c.mesh); chests.splice(i, 1); openChest(); if (state !== 'play') return; }
+    c.mesh.scale.setScalar(Math.max(0.01, Math.min(1, c.t * 3, (c.life - c.t) / 2)));   // el maldito se encoge al acabarse
+    if (c.t >= c.life) { scene.remove(c.mesh); chests.splice(i, 1); continue; }
+    if (Math.random() < 0.4) emit(c.x + rand(-0.6, 0.6), rand(0.2, 1), c.z + rand(-0.6, 0.6), 0, rand(1, 2.5), 0, pick(c.kind === 'cursed' ? [0xff2a4a, 0xb0001e, 0x8cff1a] : [0xffb300, 0xfff08a, 0xb04aff]), 0.7);
+    if (Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < 1.4 + (c.kind === 'boss' ? 0.4 : 0) && c.t > 0.4) { scene.remove(c.mesh); chests.splice(i, 1); openChest(c); if (state !== 'play') return; }
   }
 }
 // ---------- Evoluciones ----------
@@ -104,7 +112,7 @@ const powerName = k => P.evo[k] ? DB.evolutions[k].name : POWERS[k].name;
 // Contenido del cofre: primero una evolución si cumples la receta; después sube poderes (o reliquias) al azar.
 function chestRewards() {
   const rows = [], C = BAL.chest, L = luck(), r = Math.random();
-  let n = r < C.p5 * (1 + 2 * L) ? 5 : r < C.p5 * (1 + 2 * L) + C.p3 * (1 + L) ? 3 : 1;
+  let n = (r < C.p5 * (1 + 2 * L) ? 5 : r < C.p5 * (1 + 2 * L) + C.p3 * (1 + L) ? 3 : 1) + (hasGift('ambition') ? 1 : 0);   // Ambición: 1 más
   const evo = Object.keys(P.powers).find(canEvolve);
   if (evo) { evolve(evo); rows.push({ ic: POWERS[evo].ic, evo: true, nm: DB.evolutions[evo].name, tx: '¡Evolución! ' + DB.evolutions[evo].desc }); n--; }
   for (; n > 0; n--) {
@@ -116,7 +124,9 @@ function chestRewards() {
   }
   return rows;
 }
-function openChest() {
+function openChest(c) {
+  if (c.kind === 'boss') return openBossChest(c);   // dones.js
+  if (c.kind === 'cursed') return openCursedChest();
   P.chests++; const rows = chestRewards(); syncPowerMeshes(); renderPowers();
   if (SIM) return;
   showReveal('Cofre del sueño', 'chest', 'chestopen', rows, rows.some(r => r.evo));
@@ -170,7 +180,7 @@ function openFuseMenu() {
   }
   $('fusemenu').classList.remove('hidden');
 }
-function closeFuseMenu() { $('fusemenu').classList.add('hidden'); state = 'play'; if (pendingLv > 0) openLevelUp(); }
+function closeFuseMenu() { $('fusemenu').classList.add('hidden'); nextOverlay(); }
 $('fuseExit').onclick = closeFuseMenu;
 addEventListener('keydown', e => { if (state === 'fusemenu' && e.key === 'Escape') closeFuseMenu(); });
 function fuse(k) {
@@ -181,27 +191,32 @@ function fuse(k) {
 const slotsUsed = () => Object.keys(P.powers).length - Object.keys(P.fused).length;
 
 // ---------- Pantalla de cofre y fusión: se para el tiempo, el cofre tiembla, se abre y giran los premios (2,5 s; se puede saltar) ----------
-let revealT = [], revealStage = 0;
-function showReveal(title, ic, ic2, rows, big) {
+// pick = { opts, take(k, drop) }: cofre de jefe y maldito, al abrirse muestra las cartas de objetos para elegir (dones.js)
+let revealT = [], revealStage = 0, revealPick = null;
+function showReveal(title, ic, ic2, rows, big, pick) {
+  revealPick = pick || null; $('revealPicks').innerHTML = ''; $('revealPickHint').textContent = ''; $('revealBtn').textContent = pick ? 'Renunciar' : 'Seguir';
+  $('reveal').classList.toggle('pick', !!pick); $('reveal').dataset.kind = ic;
   state = 'chest'; hideJoy(); SND.play(big ? 'evolve' : 'chest');
   const ov = $('reveal'); ov.classList.remove('hidden', 'open', 'done'); $('revealTitle').textContent = title;
   $('revealChest').innerHTML = icon(ic); $('revealChest').dataset.ic2 = ic2;
   const tile = r => r.ic2 ? `<div class="tile fuse">${icon(r.ic)}${icon(r.ic2)}</div>` : `<div class="tile${r.evo ? ' evo' : ''}">${icon(r.ic)}</div>`;
-  $('revealOrbit').innerHTML = rows.map((r, i) => `<div class="orb" style="--i:${i};--n:${rows.length}">${icon(r.ic)}</div>`).join('');
+  const orb = pick ? pick.opts.map(k => ({ ic: ITEMS[k].ic })) : rows;
+  $('revealOrbit').innerHTML = orb.map((r, i) => `<div class="orb" style="--i:${i};--n:${orb.length}">${icon(r.ic)}</div>`).join('');
   $('revealRows').innerHTML = rows.map(r => `<div class="rrow frame${r.evo || r.ic2 ? ' evo' : ''}">${tile(r)}<div><div class="nm">${r.nm}</div><div class="ds">${r.tx}</div></div></div>`).join('');
   revealStage = 0; revealT.forEach(clearTimeout);
   revealT = [setTimeout(revealOpen, 900), setTimeout(revealDone, 2500)];
 }
 function revealOpen() { if (revealStage > 0) return; revealStage = 1; $('reveal').classList.add('open'); $('revealChest').innerHTML = icon($('revealChest').dataset.ic2); }
-function revealDone() { revealOpen(); if (revealStage > 1) return; revealStage = 2; revealT.forEach(clearTimeout); $('reveal').classList.add('done'); }
+function revealDone() { revealOpen(); if (revealStage > 1) return; revealStage = 2; revealT.forEach(clearTimeout); $('reveal').classList.add('done'); if (revealPick) renderPicks(); }
 function closeReveal() {
   if (revealStage < 2) return revealDone();
-  $('reveal').classList.add('hidden'); state = 'play';
-  if (pendingLv > 0) openLevelUp();
+  if (revealSwap && revealPick) return renderPicks();   // 'Volver' desde la elección de qué objeto soltar
+  revealPick = null; revealSwap = null;
+  $('reveal').classList.add('hidden'); nextOverlay();
 }
 $('reveal').addEventListener('pointerup', e => { if (e.target.id !== 'revealBtn') revealDone(); });
 $('revealBtn').onclick = closeReveal;
-addEventListener('keydown', e => { if (state === 'chest' && (e.key === 'Enter' || e.key === ' ')) closeReveal(); });
+addEventListener('keydown', e => { if (state === 'chest' && !revealPick && (e.key === 'Enter' || e.key === ' ')) closeReveal(); });
 
 // ---------- Setas curativas ----------
 // Cada 30-45 s (÷ (1 + suerte)) crece una seta cerca del jugador, fuera de la pantalla o en el borde; como mucho 3.
@@ -250,7 +265,8 @@ const markPool = [], _mv = new THREE.Vector3();
 function updateMarks() {
   const list = [];
   if (state === 'play' || state === 'pause') {
-    for (const c of chests) list.push([c.x, c.z, 'chest', 'gold']);
+    for (const c of chests) if (c.kind !== 'cursed' || hasItem('crystalEye')) list.push([c.x, c.z, c.kind === 'normal' ? 'chest' : c.kind + 'chest', c.kind === 'cursed' ? 'blood' : 'gold']);   // malditos: solo con el Ojo de Cristal
+    if (hasItem('crystalEye')) for (const e of elites) if (!e.dead) list.push([e.g.position.x, e.g.position.z, 'skull', 'blood']);
     for (const h of healShrooms) if (h.t > BAL.heal.grow * 0.6) list.push([h.x, h.z, 'healshroom', 'acid']);
     if (altar) list.push([altar.x, altar.z, 'altar', altar.ready ? 'violet' : 'violet dim']);   // siempre marcado; apagado si aún no hay fusión
     if (boss && !boss.dead) list.push([boss.g.position.x, boss.g.position.z, BOSS_INFO[boss.type].ic, 'fire']);
