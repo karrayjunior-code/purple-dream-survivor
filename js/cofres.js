@@ -39,7 +39,7 @@ function eliteDie(e) {
 function updateElites(dt) {
   const E = BAL.elite;
   // en los minutos del diseño; nunca mientras hay un jefe (esperan a que muera) y separados 8 s
-  if (eliteIdx < E.at.length && time >= E.at[eliteIdx] && !boss && time - eliteLast > 8) { spawnElite(); eliteIdx++; eliteLast = time; }
+  if (eliteIdx < E.at.length && tEq() * 60 >= E.at[eliteIdx] && !boss && time - eliteLast > 8) { spawnElite(); eliteIdx++; eliteLast = time; }
   for (let i = elites.length - 1; i >= 0; i--) {
     const e = elites[i], p = e.g.position, u = e.aura.userData;
     if (e.dead) { scene.remove(e.aura); if (e.warn) scene.remove(e.warn); elites.splice(i, 1); continue; }
@@ -54,7 +54,7 @@ function updateElites(dt) {
       if (e.warn.t <= 0) {
         scene.remove(e.warn); e.warn = null; e.hold = 0.3; SND.play('slam');
         burst(p.x, 0.3, p.z, 30, 0xff5a00, E.slamR * 2.5, 3, 0.6); burst(p.x, 0.3, p.z, 14, 0xb0001e, E.slamR * 2, 2, 0.7); groundRing(p.x, p.z, 0xff2a4a, 0.9, 0.3, E.slamR, 0.35);
-        if (d < E.slamR + 0.3 && P.inv <= 0) damagePlayer(E.slam * DB.curve.dmg(time / 60), 'élite');
+        if (d < E.slamR + 0.3 && P.inv <= 0) damagePlayer(E.slam * DB.curve.dmg(tEq()), 'élite');
       }
     } else if ((e.slamT -= dt) <= 0 && d < 8) {
       e.slamT = E.every; e.hold = E.warn + 0.35;

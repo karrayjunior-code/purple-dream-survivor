@@ -7,10 +7,10 @@
 // DPS, reparto de daño por poder y tiempo de combate con cada jefe.
 const SIM = (() => {
   const m = location.search.match(/[?&]sim(?:=(\d+))?/); if (!m) return null;
-  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/); return { maxMin: mm ? +mm[1] : 20, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
+  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/), md = location.search.match(/[?&]mode=(\d)/); return { mode: md ? +md[1] : 0, maxMin: mm ? +mm[1] : 0, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
 })();
 function simStart() {
-  reset(); state = 'play'; $('start').classList.add('hidden');
+  MODE = DB.modes[SIM.mode]; reset(); state = 'play'; $('start').classList.add('hidden');
   SIM.ang = rand(0, TAU); SIM.dir = Math.random() < 0.5 ? 1 : -1;
   SIM.cur = { lvlAt: [], dmgAt: [], bossSpawn: [], bossKill: [], minute: 0 };
 }
@@ -49,23 +49,23 @@ function simStep(dt) {
   const c = SIM.cur, min = Math.floor(time / 60);
   while (c.minute < min) { c.minute++; c.lvlAt[c.minute] = P.lvl; c.dmgAt[c.minute] = simDmg(); }
   if (SIM.win) { SIM.win = false; simEnd('victoria'); }
-  else if (state === "play" && time >= (SIM.maxMin || 15) * 60) simEnd("sobrevive");
+  else if (state === "play" && time >= (SIM.maxMin || MODE.dur + 5) * 60) simEnd("sobrevive");
 }
 function simReport() {
   const R = SIM.runs, n = R.length, avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN, f1 = v => isNaN(v) ? '—' : v.toFixed(1);
   const deaths = R.filter(r => r.reason === 'muerte').map(r => r.t / 60).sort((a, b) => a - b);
   const pct = p => deaths.length ? deaths[Math.min(deaths.length - 1, Math.floor(p * deaths.length))] : NaN;
-  let out = `SIMULACIÓN: ${n} partidas\n`;
-  out += `Vencen al Gigante: ${R.filter(r => r.reason === 'victoria').length}/${n} (minuto medio ${f1(avg(R.filter(r => r.reason === 'victoria').map(r => r.t / 60)))}) · llegan al min 20 sin vencer: ${R.filter(r => r.reason === 'sobrevive').length}\n`;
+  let out = `SIMULACIÓN: ${n} partidas en ${MODE.name}\n`;
+  out += `Vencen al Gigante: ${R.filter(r => r.reason === 'victoria').length}/${n} (minuto medio ${f1(avg(R.filter(r => r.reason === 'victoria').map(r => r.t / 60)))}) · llegan al final sin vencer: ${R.filter(r => r.reason === 'sobrevive').length}\n`;
   out += `Muerte (min): media ${f1(avg(deaths))} · p10 ${f1(pct(0.1))} · mediana ${f1(pct(0.5))} · p90 ${f1(pct(0.9))}\n`;
   out += `Nivel al morir/terminar: media ${f1(avg(R.map(r => r.lvl)))} · enemigos ${f1(avg(R.map(r => r.kills)))}\n\nMinuto | partidas vivas | nivel medio | DPS medio\n`;
-  for (let m = 1; m <= 20; m++) {
+  for (let m = 1; m <= 25; m++) {
     const alive = R.filter(r => r.lvlAt[m] !== undefined); if (!alive.length) break;
     const dps = alive.map(r => (r.dmgAt[m] - (r.dmgAt[m - 1] || 0)) / 60);
     out += `${String(m).padStart(6)} | ${String(alive.length).padStart(14)} | ${f1(avg(alive.map(r => r.lvlAt[m]))).padStart(11)} | ${f1(avg(dps)).padStart(9)}\n`;
   }
   out += '\n';
-  BAL.bosses.forEach((b, i) => {
+  BAL.bosses.forEach((b0, i) => { const b = { type: b0.type, at: MODE.at[i] };
     const bk = R.map(r => r.bossKill[i]).filter(v => v !== undefined), died = R.filter(r => r.reason === 'muerte' && r.t > b.at && r.bossKill[i] === undefined).length;
     out += `${BOSS_INFO[b.type].name} (min ${b.at / 60}): muerto en ${bk.length}/${R.filter(r => r.t > b.at).length} partidas que llegan · mueren contra él ${died} · combate medio ${f1(avg(bk))} s · min ${f1(Math.min(...bk))} · max ${f1(Math.max(...bk))}\n`;
   });

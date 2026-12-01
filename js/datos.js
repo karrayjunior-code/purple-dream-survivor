@@ -130,18 +130,18 @@ const DB = {
     hp: t => (1 + 0.12 * Math.min(t, 15) + 0.012 * Math.min(t, 15) ** 2) * Math.pow(1.15, Math.max(0, t - 15)),
     dmg: t => 1 + 0.12 * t,
     speed: t => 1 + Math.min(0.3, 0.02 * t),
-    cap: t => t < 5 ? 30 + 24 * t : t < 10 ? 150 + 30 * (t - 5) : Math.min(400, 300 + 20 * (t - 10)),
+    cap: t => t < 5 ? 45 + 21 * t : t < 10 ? 150 + 30 * (t - 5) : Math.min(400, 300 + 20 * (t - 10)),
   },
   slots: { powers: 6, relics: 6 },
   // Números de equilibrio ajustados con el simulador (?sim). En simulación se pueden variar con ?bal={"playerHp":150,...}
   // hoodGap: separación mínima entre disparos de encapuchados de toda la horda (0 = sin límite)
   balance: { playerHp: 120, invuln: 0.85, xpMul: 0.7, xp: [3, 19.2, 0.56],
-    // Jefes del escenario 1 (Fase 4): minuto (s), vida, daño por contacto y daño de sus ataques con aviso. Vida = tiempo
+    // Jefes del escenario 1 (Fase 4): vida (en Normal; ×bossHp de la dificultad), daño por contacto y daño de sus ataques con aviso. Vida = tiempo
     // objetivo (jefe 1: 45-60 s, jefe 2: 60-90 s, final: 90-120 s) × DPS medido con el simulador en ese minuto
     bosses: [
-      { type: 'helioth',   at: 300, hp: 2000,  dmg: 8,  bolt: 4 },
-      { type: 'gnomeking', at: 600, hp: 10000, dmg: 10, slam: 14, fan: 6 },
-      { type: 'giant',     at: 900, hp: 50000, dmg: 12, slam: 20, bolt: 12, beam: 16 } ],
+      { type: 'helioth',   hp: 2000,  dmg: 8,  bolt: 4 },
+      { type: 'gnomeking', hp: 10000, dmg: 10, slam: 14, fan: 6 },
+      { type: 'giant',     hp: 50000, dmg: 12, slam: 20, bolt: 12, beam: 16 } ],
     hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
     // Setas curativas: cada 30-45 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
     heal: { every: [30, 45], max: 3, pct: 0.2, grow: 2 },
@@ -158,6 +158,16 @@ const DB = {
 };
 try { const m = location.search.match(/[?&]bal=([^&]+)/); if (m) Object.assign(DB.balance, JSON.parse(decodeURIComponent(m[1]))); } catch (e) { console.warn('bal', e); }
 const BAL = DB.balance;
+// Dificultades: duración (min), minuto de cada jefe (s), multiplicadores de enemigos (vida, daño, cantidad), vida de los jefes
+// y Polvo de Sueño (para la tienda de fases siguientes). Las curvas de DB.curve están hechas para 15 min: con tEq() se
+// estiran o encogen a la duración de la dificultad (élites y oleadas también). Normal se desbloquea al ganar Fácil y
+// Pesadilla al ganar Normal (localStorage 'pds_unlock').
+DB.modes = [
+  { name: 'Fácil',     dur: 10, at: [180, 360, 600],  hp: 1,    dmg: 1,    cap: 1,    dust: 1,   bossHp: [0.45, 0.7, 1] },
+  { name: 'Normal',    dur: 15, at: [300, 600, 900],  hp: 1.25, dmg: 1.25, cap: 1.25, dust: 1.5, bossHp: [1.4, 4, 1.2] },
+  { name: 'Pesadilla', dur: 20, at: [360, 780, 1200], hp: 1.6,  dmg: 1.6,  cap: 1.6,  dust: 2.5, bossHp: [1.6, 5, 1.5] } ];
+let MODE = DB.modes[0];
+const tEq = () => time / 60 * 15 / MODE.dur;   // minuto equivalente de la partida de 15 min (curvas, élites, oleadas)
 // Exp para pasar del nivel l al l+1: 3 + 19,2·l + 0,56·l², con los 4 primeros niveles más baratos (52%, 64%, 76%, 88%)
 const xpNeed = l => Math.floor((BAL.xp[0] + l * BAL.xp[1] + l * l * BAL.xp[2]) * Math.min(1, 0.4 + 0.12 * l) * BAL.xpMul);
 for (const k in DB.powers) { const d = DB.powers[k]; d.max = Object.values(d.st)[0].length; d.relic = DB.evolutions[k].relic; }

@@ -15,7 +15,7 @@ function resetBosses() {
   for (const w of warns) scene.remove(w.mesh); warns.length = 0;
   $('bossintro').classList.add('hidden'); $('timer').classList.remove('night');
 }
-const bossDef = () => BAL.bosses[bossIdx];
+const bossDef = () => BAL.bosses[bossIdx] && Object.assign({}, BAL.bosses[bossIdx], { at: MODE.at[bossIdx], hp: BAL.bosses[bossIdx].hp * MODE.bossHp[bossIdx] });   // minuto y vida según la dificultad
 
 // ---------- Calendario y presentación ----------
 function updateBossSchedule(dt) {
@@ -64,14 +64,16 @@ function showVictory() {
   if (SIM) { SIM.win = true; return; }
   state = 'win'; hideJoy(); SND.play('victory'); $('banner').style.opacity = 0; bannerT = 0;
   const best = Math.max(getBest(), time); setBest(best);
+  const mi = DB.modes.indexOf(MODE), unl = mi + 1 < DB.modes.length && getUnlock() <= mi;   // gana una dificultad: se abre la siguiente
+  if (unl) setUnlock(mi + 1);
   const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`;
-  $('winStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + dmgRowsHtml();
+  $('winStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + dmgRowsHtml() + (unl ? `<span class="rec">¡Desbloqueado: ${DB.modes[mi + 1].name}!</span>` : '');
   $('best').innerHTML = icon('star') + 'Mejor sueño: ' + fmt(best);
   $('win').classList.remove('hidden');
 }
 $('nightBtn').onclick = () => {
   $('win').classList.add('hidden'); nightmare = true; state = 'play'; $('timer').classList.add('night');
-  banner('Modo Pesadilla: cada minuto, más fuertes', 3.5, 'skull'); SND.music('boss');
+  banner('Sueño sin fin: cada minuto, más fuertes', 3.5, 'skull'); SND.music('boss');
 };
 $('winAgainBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('win').classList.add('hidden'); state = 'play'; };
 

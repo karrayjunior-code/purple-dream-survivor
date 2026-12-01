@@ -9,13 +9,13 @@ const hasGift = k => !!P.gifts[k];
 const relicSlots = () => DB.slots.relics + (hasItem('bottomlessBag') ? 1 : 0);   // Bolsa sin Fondo: 7 huecos de reliquia
 const healK = () => P && P.gifts.gluttony ? 0.5 : 1;                              // Gula de Cristal: setas a la mitad
 const enemyHpK = () => (time < curseUntil ? BAL.curse.hp : 1) * (P.gifts.ambition ? 1.15 : 1);   // maldición y Ambición
-let curseNext = 0, curseUntil = -1, catcherT = 60, clockT = 30, twin = null;
+let curseNext = 0, curseUntil = -1, catcherT = 60, clockT = 30, freezeT = 0, twin = null;
 const allies = [];
 
 function resetGifts() {
   for (const a of allies) scene.remove(a.m); allies.length = 0;
   if (twin) { scene.remove(twin); twin = null; }
-  curseNext = BAL.curse.from + rand(0, 40); curseUntil = -1; catcherT = 60; clockT = 30;
+  curseNext = BAL.curse.from + rand(0, 40); curseUntil = -1; catcherT = 60; clockT = 30; freezeT = 0;
   $('timer').classList.remove('cursed'); $('freeze').style.opacity = 0;
 }
 // Vuelve a calcular la vida máxima tras cambiar objetos o Dones (si sube, cura la diferencia)
@@ -46,6 +46,7 @@ function itemOffer(type, idx, n) {
 function takeItem(k, drop) {
   if (drop) loseItem(drop);
   P.items.push(k); P.itemsGot.push(k);
+  if (k === 'dreamcatcher') catcherT = 3;   // se nota enseguida al cogerlo
   if (k === 'mageMirror') { const ks = Object.keys(P.powers); P.mirrorK = pick(ks); }
   applyStats();
   if (!SIM) banner(ITEMS[k].name + (k === 'mageMirror' ? ': copia ' + powerName(P.mirrorK) : ''), 2.5, ITEMS[k].ic);
@@ -141,19 +142,23 @@ function updateGifts(dt) {
   updateCurse();
   // Atrapasueños: cada 60 s atrae todas las bolitas
   if (hasItem('dreamcatcher') && (catcherT -= dt) <= 0) {
-    catcherT = 60; for (const gm of gems) gm.pull = true;
+    catcherT = 60; for (const gm of gems) { gm.pull = true; gm.catch = true; }   // todas, también las lejanas: vuelan rápido (main.js)
     groundRing(P.pos.x, P.pos.z, 0x3ef0ff, 0.9, 1, 30, 0.8); burst(P.pos.x, 1.5, P.pos.z, 24, 0x3ef0ff, 4, 3, 0.6);
+    if (!SIM) { banner('Atrapasueños', 1.5, 'catcher'); SND.play('chest'); }
   }
   // Raíz Madre: 1% de vida por segundo sobre hierba (el Pacto de Lava impide regenerar)
   if (hasItem('motherRoot') && !hasGift('lavaPact') && zoneAt(P.pos.x, P.pos.z, 1) > 0.5) {
     P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.01 * dt);
     if (Math.random() < 0.15) emit(P.pos.x + rand(-0.5, 0.5), 0.2, P.pos.z + rand(-0.5, 0.5), 0, rand(1, 2), 0, pick([0x8cff1a, 0x2f9a0c]), 0.5);
   }
-  // Reloj Parado: cada 30 s todos los enemigos (no élites ni jefes) se congelan 2 s
+  // Reloj Parado: cada 30 s todos los enemigos (no élites ni jefes), también los que aparecen, se quedan quietos 2 s
   if (hasGift('stoppedClock') && (clockT -= dt) <= 0) {
-    clockT = 30; for (const e of enemies) if (!e.dead) stunE(e, 2);
-    groundRing(P.pos.x, P.pos.z, 0x3ef0ff, 0.9, 1, 26, 0.7); SND.play('bell');
-    if (!SIM) { const f = $('freeze'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity 2s'; f.style.opacity = 0; }); }
+    clockT = 30; freezeT = 2;
+    groundRing(P.pos.x, P.pos.z, 0x3ef0ff, 0.9, 1, 26, 0.7); SND.play('clock'); SND.play('bell');
+  }
+  if (freezeT > 0) {
+    freezeT -= dt; for (const e of enemies) if (!e.dead) stunE(e, Math.max(0.05, freezeT));
+    if (!SIM) $('freeze').style.opacity = Math.max(0, Math.min(1, freezeT / 0.4));   // pantalla azul mientras dura
   }
   updateAllies(dt);
   if (twin) {   // Gemelo Onírico: un clon de sombra violeta que te sigue
@@ -172,7 +177,7 @@ function onLevel() {
 }
 function onOrb() {
   P.orbN++; if (!hasGift('stormEye') || P.orbN % 50) return;
-  const dmg = 30 * dmgMul() * DB.curve.hp(time / 60), hit = new Set(); let t = nearest(P.pos, 14); SND.play('storm');
+  const dmg = 30 * dmgMul() * DB.curve.hp(tEq()), hit = new Set(); let t = nearest(P.pos, 14); SND.play('storm');
   for (let i = 0; i < 8 && t; i++) {
     hit.add(t); const p = t.g.position; lightning(p.x, p.z); hurt(t, dmg, null);
     let nb = null, nd = 49; for (const e of enemies) { if (e.dead || hit.has(e)) continue; const d = (e.g.position.x - p.x) ** 2 + (e.g.position.z - p.z) ** 2; if (d < nd) { nd = d; nb = e; } }
@@ -228,7 +233,7 @@ function updateAllies(dt) {
     const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
     if (!near && d > 0.3) { const s = Math.min(d, 7.5 * dt); p.x += dx / d * s; p.z += dz / d * s; a.m.rotation.y = Math.atan2(dx, dz); }
     p.y = Math.abs(Math.sin(time * 10 + i)) * 0.15;
-    if (near && a.cd <= 0) { a.cd = 0.5; hurt(t, 12 * dmgMul() * DB.curve.hp(time / 60), null); burst(t.g.position.x, 0.8, t.g.position.z, 5, 0x8cff1a, 2, 2, 0.35); }
+    if (near && a.cd <= 0) { a.cd = 0.5; hurt(t, 12 * dmgMul() * DB.curve.hp(tEq()), null); burst(t.g.position.x, 0.8, t.g.position.z, 5, 0x8cff1a, 2, 2, 0.35); }
   }
 }
 function twinMesh() {

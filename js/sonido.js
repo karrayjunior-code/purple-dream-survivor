@@ -94,11 +94,11 @@ const SND = (() => {
     bell: [1, 0.3], stars: [2, 0.2], meteor: [3, 0.08], mirror: [2, 0.1], ivy: [1, 0.25], moth: [3, 0.06], skull: [2, 0.2], lava: [2, 0.15], sizzle: [2, 0.08], lantern: [1, 0.3], whip: [2, 0.1], clock: [1, 0.4],
     chest: [1, 0.5], evolve: [1, 0.5], elite: [1, 1], slam: [2, 0.1], eat: [1, 0.2], sprout: [1, 0.5], checkmate: [3, 0.05], nova: [1, 0.5], jump: [1, 0.3], summon: [1, 0.5], beam: [1, 0.3], charge: [2, 0.2], victory: [1, 2] };
   let gemN = 0, gemT = 0; const lastStart = {};
-  function play(key) {
+  function play(key, k = 1) {
     if (!ctx || muted || ctx.state !== 'running') return;
     const now = ctx.currentTime, [max, gap] = LIMIT[key] || [4, 0], list = (voices[key] = (voices[key] || []).filter(t => t > now));
     if (list.length >= max || now - (lastStart[key] !== undefined ? lastStart[key] : -9) < gap) return;
-    const v = 1 / (1 + list.length * 0.6);   // los repetidos suenan más bajo
+    const v = k / (1 + list.length * 0.6);   // los repetidos suenan más bajo
     if (key === 'gem') { gemN = now - gemT < 0.4 ? gemN + 1 : 0; gemT = now; FX.gem(v, gemN); } else FX[key](v);
     list.push(now + 0.25); lastStart[key] = now;
   }

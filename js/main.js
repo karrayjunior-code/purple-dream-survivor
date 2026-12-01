@@ -19,7 +19,7 @@
 function update(dt) {
   dt *= introStep(dt);   // presentación de un jefe: 2 s a cámara lenta
   time += dt;
-  while (waveIdx < WAVES.length && time >= WAVES[waveIdx].t) { banner(WAVES[waveIdx].msg, 2.5, WAVES[waveIdx].ic); waveIdx++; }
+  while (waveIdx < WAVES.length && tEq() * 60 >= WAVES[waveIdx].t) { banner(WAVES[waveIdx].msg, 2.5, WAVES[waveIdx].ic); waveIdx++; }
 
   // Movimiento
   let mx = 0, mz = 0;
@@ -42,11 +42,17 @@ function update(dt) {
   spawnT -= dt;
   if (spawnT <= 0) {
     // Grupos que crecen con el tiempo; el tope de enemigos vivos sigue la curva del diseño (30 → 150 → 300 → 400)
-    const cap = Math.min(MAX_ENEMIES, DB.curve.cap(time / 60)), n = 2 + Math.floor(time / 30);
+    const t = tEq(), cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * MODE.cap), n = Math.round((3 + Math.floor(t * 2)) * MODE.cap);
     const [cx, cz] = spawnPoint(), spr = 1.5 + n * 0.3;
     for (let i = 0; i < n && enemies.length < cap; i++) spawnEnemy(chooseType(), cx + rand(-spr, spr), cz + rand(-spr, spr));
-    spawnT = Math.max(0.45, 1.6 - time * 0.005);
+    spawnT = Math.max(0.45, 1.2 - t * 0.25);
   }
+  // sin tramos muertos: si hay pocos enemigos cerca, llega una oleada alrededor (fuera de la vista)
+  if ((P.quietT -= dt) <= 0 && introT <= 0) {
+    P.quietT = 1; const t = tEq(), near = enemiesNear(P.pos.x, P.pos.z, 20).length;
+    if (near < (5 + t) * MODE.cap) { const cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * MODE.cap); for (let i = 0; i < (6 + t) * MODE.cap && enemies.length < cap; i++) spawnEnemy(chooseType()); P.quietT = 5; }
+  }
+  if ((P.streakT -= dt) <= 0) P.streak = 0;
   updateBossSchedule(dt); updateWarns(dt);   // jefes de los minutos 5, 10 y 15 y avisos de sus ataques (jefes-ataques.js)
   updateExtras(dt);   // élites, cofres, altar y setas curativas (cofres.js)
 
@@ -56,6 +62,7 @@ function update(dt) {
     const g = e.g, dx = P.pos.x - g.position.x, dz = P.pos.z - g.position.z, d = Math.hypot(dx, dz) || 0.001;
     if (d > DESPAWN && !e.def.boss) { const [x, z] = spawnPoint(); g.position.set(x, 0, z); pushOut(g.position, e.r * 0.8); continue; }
     e.slow -= dt; e.moonCd -= dt; e.stun -= dt; e.tslow -= dt;
+    if (e.stun > 0 && !e.big) e.ph -= dt * (0.55 + e.speed * 0.32) * TAU;   // aturdido: la animación de andar se para
     // aturdido (Campana) = quieto, salvo jefes; Reloj roto frena más que el ajedrez
     e.fear -= dt; e.hold -= dt; e.rootCd -= dt;
     const s = (e.stun > 0 && !e.big) || e.hold > 0 ? 0 : e.speed * (e.speedK || 1) * (e.tslow > 0 ? e.tslowK : e.slow > 0 ? 0.55 : 1) * (e.fear > 0 && !e.big ? -0.8 : 1);   // miedo (Coro de Réquiem): huyen
@@ -75,7 +82,7 @@ function update(dt) {
     if (e.def.boss) updateBoss(e, dt); else e.hitA -= dt;
     if (e.hitT > 0) { e.hitT -= dt; g.scale.setScalar(e.sc * (1 + e.hitT * (e.def.boss ? 0.5 : 2))); } else g.scale.setScalar(e.sc);
     if (d < e.r + 0.5 && !e.air && introT <= 0) { if (P.inv <= 0) damagePlayer(e.dmg, e.type); thorns(e, dt); }   // Corona de Espinas (dones.js)
-    if (e.def.shoots) { e.shootT -= dt; if (e.shootT <= 0 && d < BAL.hoodRange && time - hoodLast >= BAL.hoodGap) { hoodLast = time; enemyBolt(g.position.x, g.position.z, dx / d, dz / d, BAL.hoodSpeed, BAL.hoodBolt * DB.curve.dmg(time / 60)); e.shootT = rand(BAL.hoodEvery[0], BAL.hoodEvery[1]); } }
+    if (e.def.shoots && !(e.stun > 0)) { e.shootT -= dt; if (e.shootT <= 0 && d < BAL.hoodRange && time - hoodLast >= BAL.hoodGap) { hoodLast = time; enemyBolt(g.position.x, g.position.z, dx / d, dz / d, BAL.hoodSpeed, BAL.hoodBolt * DB.curve.dmg(tEq())); e.shootT = rand(BAL.hoodEvery[0], BAL.hoodEvery[1]); } }
   }
   // Separación para que no se amontonen (rejilla espacial: evita comparar todos con todos)
   sepGrid.clear();
@@ -130,7 +137,7 @@ function update(dt) {
     if (d < mr) gm.pull = true;
     if (!gm.pull && d < mr * 3) { const s = Math.min(d, 2.5 * dt); m.position.x += dx / (d || 1) * s; m.position.z += dz / (d || 1) * s; }   // radio grande (×3 el imán): se acercan despacio
     if (gm.pull) {
-      gm.v = Math.min(20, (gm.v || 2.5) + 45 * dt);   // dentro del imán aceleran
+      gm.v = Math.min(gm.catch ? 45 + d : 20, (gm.v || 2.5) + (gm.catch ? 90 : 45) * dt);   // dentro del imán aceleran (Atrapasueños: más rápido cuanto más lejos)
       const s = Math.min(d, gm.v * dt); m.position.x += dx / (d || 1) * s; m.position.z += dz / (d || 1) * s;
       if (Math.random() < 0.5) emit(m.position.x, m.position.y, m.position.z, rand(-0.3, 0.3), rand(0, 0.4), rand(-0.3, 0.3), DB.orbs[gm.tier].color, 0.3);   // estela
     }
@@ -172,9 +179,14 @@ function updateHud() {
   $('hpfill').style.width = Math.max(0, P.hp / P.maxHp * 100) + '%';
   $('xpfill').style.width = (P.xp / P.next * 100) + '%';
   $('lvl').textContent = P.lvl; $('kills').textContent = P.kills; $('timer').textContent = fmt(time);
+  if (P.streak !== streakShown) {   // racha: crece y brilla más cuanto más larga
+    streakShown = P.streak; const s = $('streak');
+    s.style.opacity = P.streak >= 10 ? 1 : 0; s.textContent = 'Racha ' + P.streak;
+    s.style.transform = `scale(${Math.min(1.8, 1 + P.streak / 400)})`; s.classList.toggle('hot', P.streak >= 50); s.classList.toggle('fire', P.streak >= 100);
+  }
 }
 
-const camOff = new THREE.Vector3(), sepGrid = new Map();
+const camOff = new THREE.Vector3(), sepGrid = new Map(); let streakShown = -1;
 let last = performance.now();
 reset();
 function loop(now) {

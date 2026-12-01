@@ -10,7 +10,9 @@ function addXP(v) {
 }
 let curOpts = [];
 function openLevelUp() {
-  SND.play('levelup');
+  SND.play('levelup', 2.2);   // más fuerte y con destello dorado
+  if (!SIM) { const f = $('lvflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; }); }
+  burst(P.pos.x, 1.2, P.pos.z, 40, 0xffb300, 6, 6, 0.7); groundRing(P.pos.x, P.pos.z, 0xffb300, 0.9, 0.5, 5, 0.5);
   state = 'levelup'; hideJoy();
   const pool = [];
   // Inventario 6 + 6: con los huecos llenos solo salen mejoras de lo que ya tienes
@@ -151,7 +153,22 @@ $('creditsBtn').onclick = () => {
     .catch(() => { $('creditsText').textContent = 'No se pudieron cargar los créditos.'; });
 };
 $('creditsBack').onclick = () => $('credits').classList.add('hidden');
-$('playBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner('Sobrevive al sueño morado…'); };
+// Jugar: elegir dificultad (Normal se abre al ganar Fácil y Pesadilla al ganar Normal)
+function getUnlock() { try { return +localStorage.getItem('pds_unlock') || 0; } catch (e) { return 0; } }
+function setUnlock(v) { try { localStorage.setItem('pds_unlock', v); } catch (e) {} }
+$('playBtn').onclick = () => {
+  const box = $('modes'), u = getUnlock(); box.innerHTML = '';
+  DB.modes.forEach((m, i) => {
+    const b = document.createElement('button'); b.className = 'btn'; b.disabled = i > u;
+    b.innerHTML = m.name + `<small>${i > u ? 'Gana ' + DB.modes[i - 1].name + ' para abrirlo' : m.dur + ' min · jefes en los min ' + m.at.map(s => s / 60).join(', ')}</small>`;
+    b.onclick = () => startGame(m); box.appendChild(b);
+  });
+  $('playBtn').classList.add('hidden'); box.classList.remove('hidden');
+};
+function startGame(m) {
+  MODE = m; SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner('Sobrevive al sueño morado…');
+  $('playBtn').classList.remove('hidden'); $('modes').classList.add('hidden');
+}
 $('againBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('over').classList.add('hidden'); state = 'play'; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
 

@@ -19,7 +19,9 @@ Purple Dream Survivor necesita tres capas para pasar de demo a juego completo: d
 
 ## Bucle de partida
 
-Una partida dura 15 minutos y tiene tres picos marcados por jefes; quien llega al final puede seguir en modo Pesadilla para ganar más Polvo de Sueño.
+Una partida dura 15 minutos y tiene tres picos marcados por jefes; quien llega al final puede seguir en el modo sin fin para ganar más Polvo de Sueño.
+
+**Dificultades** (`DB.modes`): Fácil 10 min (jefes 3/6/10, enemigos ×1), Normal 15 min (jefes 5/10/15, vida y daño ×1,25, más cantidad, Polvo ×1,5) y Pesadilla 20 min (jefes 6/13/20, ×1,6, muchos más, Polvo ×2,5). Normal se abre al ganar Fácil y Pesadilla al ganar Normal. Las curvas, élites y oleadas de esta tabla están en minutos de la partida de 15 min y se estiran o encogen a la duración (`tEq()`); la vida de los jefes se ajusta por dificultad (`bossHp`).
 
 | Minuto | Qué pasa | Recompensa |
 | --- | --- | --- |
@@ -28,7 +30,7 @@ Una partida dura 15 minutos y tiene tres picos marcados por jefes; quien llega a
 | 5 | Jefe 1 del escenario | Lluvia de bolitas de exp + cofre de jefe (elige 1 de 3 objetos especiales) |
 | 10 | Jefe 2 | Igual, con objetos de mayor rareza |
 | 15 | Jefe final del escenario | Cofre final + desbloquea el siguiente escenario |
-| 15+ | Modo Pesadilla: enemigos cada vez más fuertes, sin límite | Polvo de Sueño ×2 |
+| 15+ | Modo sin fin: enemigos cada vez más fuertes, sin límite | Polvo de Sueño ×2 |
 
 **Reglas de la partida**
 
@@ -384,3 +386,9 @@ En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.m
   - Topes: objetos y Dones con bonus (`mods`) se suman en `bonus()` con las reliquias y se recortan con `DB.caps`.
   - Equilibrio (3 rondas de 20 partidas). Ronda 1: demasiado fácil (vencen al Gigante 16/20, Gigante en 69 s, nivel 38 en el minuto 10). Se rebajó el Sueño Lúcido, daño enemigo 1 + 0,1·t y Gigante 46000. Ronda 2: Gigante 95 s, vencen 11/20, muerte mediana 6,5 min. Ronda 3 (vida del jugador 120, daño enemigo 1 + 0,12·t): Helioth 45 s, Rey Gnomo 61 s, Gigante 89 s, muerte mediana 8,0 min (de los 7 bots que mueren; vencen 13/20), nivel 17 / 39 / 60 en los minutos 5 / 10 / 15, 2,8 objetos y 9 Dones por partida. Después se subió el Gigante a 50000 (≈97 s esperados) sin volver a simular. Pendiente: el bot que sobrevive a Helioth suele llegar al final; con el árbol de mejoras (Fase 5) habrá que endurecer la segunda mitad.
 - **Colisiones y reliquias (después de la Fase 2):** torres, árboles grandes y caras de piedra bloquean al mago y a los enemigos (círculos; los enemigos rodean el obstáculo por un lado fijo). Setas, matas, cristales y rocas pequeñas no chocan. Ni enemigos ni bolitas aparecen dentro de un obstáculo. Reliquias rebajadas a los valores de la tabla de Equilibrio y topes globales en `DB.caps`. Simulación de 20 partidas sin errores: sobreviven 8/20, Helioth muere en 9 de 20 (79 s de media).
+- **Dificultades y ritmo (antes de la Fase 5):**
+  - Fallos: el Reloj Parado ahora congela 2 s a todos los enemigos normales, también a los que aparecen, con la animación parada, sin disparar y la pantalla teñida de azul. El Atrapasueños salta a los 3 s de cogerlo y luego cada 60 s, y trae todas las bolitas del mapa a gran velocidad (más rápido cuanto más lejos).
+  - Dificultades Fácil / Normal / Pesadilla (ver Bucle de partida) con desbloqueo en `localStorage`. El "Seguir en Pesadilla" de la victoria pasa a llamarse "Seguir sin fin".
+  - Ritmo: mago +10% (6,6); 45 enemigos a la vez desde el inicio y grupos más grandes; oleada de relleno si hay pocos enemigos a menos de 20 m; nivel ≈5 en el minuto 1; racha de muertes en el HUD (premio de 12 bolitas cada 100); explosión de partículas con 8 muertes en 0,4 s; destello dorado y sonido más fuerte al subir de nivel.
+  - Equilibrio (3 rondas de 20 partidas por dificultad). Ronda 1 (todos los jefes ×1): Fácil 15/20, Normal 15/20, Pesadilla 7/20; nivel 86 en el minuto 10 de Normal por la exp extra. Ronda 2 (exp más cara y menos relleno): Fácil 6/20, Normal 8/20, Pesadilla 7/20; Helioth mata a casi todos los que mueren. Ronda 3 (exp de la ronda 1, relleno suave, `bossHp` Fácil 0,45/0,7/1, Normal 1,4/4/1,2, Pesadilla 1,6/5/1,5): Fácil 9/20, Normal 14/20, Pesadilla 10/20. **No se cumplen los objetivos** (Fácil casi siempre, Normal 50%, Pesadilla <20%): al encoger las curvas a 10 min, Fácil sube de dificultad más deprisa al principio y es más difícil que Normal en los minutos 2-5; y quien pasa el primer jefe se dispara (nivel 100+) y casi siempre gana. Pendiente: no encoger el principio de Fácil y subir más la vida y el daño de Pesadilla.
+

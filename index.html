@@ -220,7 +220,16 @@
   #biSub{font-size:clamp(20px,4vw,28px);color:#e2c4ff;text-shadow:0 2px 0 var(--ink);text-align:left}
   @keyframes biIn{0%{opacity:0;transform:scale(1.4)}15%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
   #timer.cursed{color:#ff8aa0;text-shadow:0 0 12px var(--blood),0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink)}
-  #freeze{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 160px rgba(62,240,255,.85);background:rgba(62,240,255,.08);opacity:0}
+  #freeze{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 180px rgba(62,240,255,.9);background:rgba(30,91,255,.3);mix-blend-mode:screen;opacity:0}
+  #lvflash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(255,240,180,.55),rgba(255,179,0,.25) 50%,rgba(176,74,255,.35));box-shadow:inset 0 0 160px rgba(255,179,0,.9);opacity:0}
+  #streak{font-family:'Pira';font-size:22px;color:var(--goldl);text-shadow:0 0 8px var(--violet),0 2px 0 var(--ink);opacity:0;transition:opacity .3s;transform-origin:top center;margin-top:2px}
+  #streak.hot{color:#fff;text-shadow:0 0 12px var(--gold),0 0 22px var(--violet),0 2px 0 var(--ink)}
+  #streak.fire{color:#ffe08a;text-shadow:0 0 14px #ff5a00,0 0 28px var(--gold),0 2px 0 var(--ink);animation:strk .5s ease-in-out infinite alternate}
+  @keyframes strk{to{filter:brightness(1.5)}}
+  #modes{display:flex;flex-direction:column;align-items:center;gap:10px}
+  #modes .btn{min-width:260px;font-size:26px;padding:8px 30px 10px}
+  #modes .btn small{display:block;font-family:'Pix',monospace;font-size:17px;color:#e2c4ff;letter-spacing:0}
+  #modes .btn:disabled{filter:grayscale(1) brightness(.6);cursor:default}
   /* Objetos especiales y Dones: rareza por color (raro morado, épico oro, legendario rojo) */
   .r-raro{--rc:var(--violet)}.r-epico{--rc:var(--gold)}.r-legendario{--rc:var(--red)}
   .pw.item,.slot.item,.slot.gift{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--rc),0 0 10px var(--rc)!important}
@@ -266,6 +275,7 @@
     </div>
     <div class="mid">
       <div id="timer">00:00</div>
+      <div id="streak"></div>
       <div id="bosswrap"><div id="bossname">Helioth</div><div id="bossbar" class="bar"><div id="bossfill"></div></div></div>
     </div>
     <div class="right">
@@ -280,6 +290,7 @@
 <div id="banner"></div>
 <div id="dmgflash"></div>
 <div id="freeze"></div>
+<div id="lvflash"></div>
 
 <div id="start" class="overlay">
   <button id="muteBtn2" class="frame iconbtn" aria-label="Silenciar"></button>
@@ -290,6 +301,7 @@
   </div>
   <div class="startfoot">
     <button class="btn" id="playBtn">Jugar</button>
+    <div id="modes" class="hidden"></div>
     <button class="linkbtn" id="creditsBtn">Créditos</button>
     <div id="best"></div>
     <div class="hint">Muévete con WASD, flechas o arrastrando el dedo</div>
@@ -343,7 +355,7 @@
   <h2>¡Has vencido al sueño!</h2>
   <div class="hint">El Gigante de Piedra ha caído. ¿Te atreves a seguir soñando?</div>
   <div class="stats frame" id="winStats"></div>
-  <button class="btn" id="nightBtn">Seguir en Pesadilla</button>
+  <button class="btn" id="nightBtn">Seguir sin fin</button>
   <button class="linkbtn" id="winAgainBtn">Volver a empezar</button>
 </div>
 
