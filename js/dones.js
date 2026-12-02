@@ -7,12 +7,12 @@ const RARITY = { raro: 'Raro', epico: 'Épico', legendario: 'Legendario' };
 const hasItem = k => P.items.includes(k);
 const hasGift = k => !!P.gifts[k];
 const relicSlots = () => DB.slots.relics + (hasItem('bottomlessBag') ? 1 : 0);   // Bolsa sin Fondo: 7 huecos de reliquia
-const healK = () => !P ? 1 : curseOn('drought') ? 0 : P.gifts.gluttony ? 0.5 : 1;   // Sequía: nada cura; Gula de Cristal: setas a la mitad
+const healK = chest => !P ? 1 : curseOn('drought') || (CHAR.noHeal && !chest) ? 0 : P.gifts.gluttony ? 0.5 : 1;   // Sequía: nada cura; Hijo del Sol: solo cofres (chest) y Dones; Gula de Cristal: setas a la mitad
 const enemyHpK = () => P.gifts.ambition ? 1.15 : 1;   // Ambición
 let curseNext = 0, curseEnd = {}, catcherT = 60, clockT = 30, freezeT = 0, twin = null;
 // Dones nuevos: Marea Morada, Luna Nueva (noche restante y cuenta atrás), Segunda Sombra, Espejismo (clon), Lluvia de Oro, Vértigo
 let tideT = 20, newMoonT = 0, moonT = 60, shadowM = null, shadowK = null, shadowT = 2.5, shadowPrev = {}, decoy = null, goldPot = 0;
-const pRad = () => P.gifts.giantHeart ? 1 : 0.5;   // Corazón Gigante: el doble de grande (también el cuerpo que reciben los golpes)
+const pRad = () => (P.gifts.giantHeart ? 1 : 0.5) * (CHAR.small ? 0.75 : 1);   // Corazón Gigante: el doble de grande (también el cuerpo que reciben los golpes)
 const allies = [];
 
 function resetGifts() {
@@ -35,7 +35,8 @@ function applyStats() {
 // (+30% a los poderes de Fuego, sumado al resto de bonus de daño y recortado al tope de DB.caps)
 function itemDmgK(src) {
   if (!src) return 1; let k = src === P.mirrorK ? 1.5 : 1;
-  if (P.items.includes('dragonScale') && DB.powers[src] && DB.powers[src].school === 'fuego') { const b = bonus('dmg'); k *= (1 + Math.min(DB.caps.dmg, b + 0.3)) / (1 + b); }
+  const fire = (P.items.includes('dragonScale') ? 0.3 : 0) + bonus('fire');   // Escama del Dragón y rasgo del Hijo del Sol
+  if (fire && DB.powers[src] && DB.powers[src].school === 'fuego') { const b = bonus('dmg'); k *= (1 + Math.min(DB.caps.dmg, b + fire)) / (1 + b); }
   return k;
 }
 

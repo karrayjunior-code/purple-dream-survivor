@@ -55,8 +55,8 @@ for (const k in CG) {
 const _v = new THREE.Vector3(), _c = new THREE.Color(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 const mtx = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(sx, sy, sz));
 // Mini-rig: pila de transformaciones para montar personajes por piezas
-function Rig() {
-  const parts = [], st = [new THREE.Matrix4()]; let fx = [0, 0];
+function Rig(base) {
+  const parts = [], st = [base || new THREE.Matrix4()]; let fx = [0, 0];
   return {
     parts,
     fx(glow = 0, vein = 0) { fx = [glow, vein]; return this; },

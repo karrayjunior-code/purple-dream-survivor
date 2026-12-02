@@ -48,6 +48,8 @@ function bakeProc(build) {
 }
 // Hornea un modelo glTF con esqueleto (KayKit) a fotogramas fijos.
 // opt.eyes: añade ojos brillantes pegados al hueso de la cabeza; opt.vein(r,g,b): qué vértices llevan venas.
+// opt.recolor(color): cambia el color de cada vértice (THREE.Color); opt.hat(R): piezas por código pegadas a la cabeza
+// (Rig con origen en lo alto de la cabeza y unidad = ancho de la cabeza; personajes del jugador).
 const EYE_MARK = [160 / 255, 1, 32 / 255];   // color marcador de ojos emisivos (lo pone tools/prepare-models.mjs)
 function bakeGltf(gltf, height, opt = {}) {
   const root = gltf.scene, mixer = new THREE.AnimationMixer(root), skinned = [];
@@ -57,14 +59,14 @@ function bakeGltf(gltf, height, opt = {}) {
     const c = m.geometry.attributes.color, n = c.count, col = new Float32Array(n * 3), fx = new Float32Array(n * 2);
     for (let i = 0; i < n; i++) {
       const r = c.getX(i), g = c.getY(i), b = c.getZ(i);
-      col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b;
+      if (opt.recolor) { _c.setRGB(r, g, b); opt.recolor(_c); col[i * 3] = _c.r; col[i * 3 + 1] = _c.g; col[i * 3 + 2] = _c.b; } else { col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b; }
       if (Math.abs(r - EYE_MARK[0]) + Math.abs(g - EYE_MARK[1]) + Math.abs(b - EYE_MARK[2]) < 0.08) fx[i * 2] = 1;
       else if (opt.vein && opt.vein(r, g, b)) fx[i * 2 + 1] = 1;
     }
     return { col, fx, idx: m.geometry.index.array };
   });
-  let head = null, eyeL = null, eyeR = null;
-  if (opt.eyes) root.traverse(o => { if (o.isBone && o.name === 'head') head = o; });
+  let head = null, eyeL = null, eyeR = null, hatL = null;
+  if (opt.eyes || opt.hat) root.traverse(o => { if (o.isBone && o.name === 'head') head = o; });
   const eyeGeo = CG.sph, eyeN = eyeGeo.attributes.position.count;
   const raw = {};
   for (const anim in PLAN) {
@@ -80,14 +82,17 @@ function bakeGltf(gltf, height, opt = {}) {
         return Object.assign({ pos }, base[k]);
       });
       if (head) {
-        if (!eyeL) {   // primera vez: sitúa los ojos en la cara de la malla de cabeza y los fija al hueso
+        if (!hatL) {   // primera vez: sitúa los ojos en la cara de la malla de cabeza y los fija al hueso
           const hm = skinned.findIndex(m => /head/i.test(m.name)), p = parts[hm].pos, bb = new THREE.Box3();
           for (let i = 0; i < p.length; i += 3) bb.expandByPoint(_v.set(p[i], p[i + 1], p[i + 2]));
           const sz = bb.getSize(new THREE.Vector3()), inv = head.matrixWorld.clone().invert(), e = opt.eyes;
-          const at = sx => new THREE.Vector3(bb.min.x + sz.x * (0.5 + sx * e.x), bb.min.y + sz.y * e.y, bb.max.z - sz.z * e.z).applyMatrix4(inv);
-          eyeL = at(-1); eyeR = at(1); opt.eyeR = sz.x * e.r;
+          hatL = inv.clone().multiply(mtx((bb.min.x + bb.max.x) / 2, bb.max.y, (bb.min.z + bb.max.z) / 2, 0, 0, 0, sz.x));
+          if (e) { const at = sx => new THREE.Vector3(bb.min.x + sz.x * (0.5 + sx * e.x), bb.min.y + sz.y * e.y, bb.max.z - sz.z * e.z).applyMatrix4(inv);
+            eyeL = at(-1); eyeR = at(1); opt.eyeR = sz.x * e.r; }
         }
-        for (const ep of [eyeL, eyeR]) {
+        if (opt.hat) { const R = Rig(head.matrixWorld.clone().multiply(hatL)); opt.hat(R); const g = mergeParts(R.parts);
+          parts.push({ pos: g.attributes.position.array, col: g.attributes.color.array, fx: g.attributes.fx.array, idx: g.index.array }); }
+        if (opt.eyes) for (const ep of [eyeL, eyeR]) {
           const c = _v.copy(ep).applyMatrix4(head.matrixWorld), pos = new Float32Array(eyeN * 3), col = new Float32Array(eyeN * 3), fx = new Float32Array(eyeN * 2);
           const ea = eyeGeo.attributes.position; _c.set(opt.eyes.color);
           for (let i = 0; i < eyeN; i++) {

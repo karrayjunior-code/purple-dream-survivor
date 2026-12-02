@@ -10,6 +10,10 @@
     setupMage(mg);
     registerType('skeleton', bakeGltf(sk, 1.9, { vein: (r, g, b) => b > 0.6 && b > r * 1.1 }));   // huesos de piedra con venas eléctricas
     registerType('hooded', bakeGltf(ho, 2.2, { eyes: { x: 0.17, y: 0.42, z: 0.22, r: 0.11, color: PAL.acid } }));
+    // personajes (Fase 5): KayKit recoloreado y los cinco hechos por código (jugador.js)
+    addHero('knight', bakeGltf(sk, 1, HERO_GLTF.knight), 2.5, 1.5); addHero('hooded', bakeGltf(ho, 1, HERO_GLTF.hooded), 2.5, 1.7);
+    for (const [k, h, cyc] of [['witch', 2.6], ['gnome', 1.75, 2.4], ['astro', 2.7], ['sun', 2.6], ['moth', 2.5]]) addHero(k, bakeProc(HERO_PROC[k]), h, cyc);
+    setHero(CHAR.k);
     btn.disabled = false; btn.textContent = txt;
     if (SIM) simStart();
   }).catch(err => { console.error(err); btn.textContent = 'Error al cargar'; });
@@ -146,7 +150,7 @@ function update(dt) {
     }
     if (d < 0.7) {
       scene.remove(m); gems.splice(i, 1);
-      SND.play('gem'); addXP(gm.val);
+      SND.play('gem'); P.qOrbs++; addXP(gm.val);
       if (state !== 'play') break;
     }
   }
@@ -198,20 +202,24 @@ function loop(now) {
     if (!SIM.done) requestAnimationFrame(loop); return;
   }
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
-  if (state === 'play' || state === 'start') perfTick(raw);
+  if (state === 'play' || state === 'start' || state === 'select') perfTick(raw);
   if (state === 'play') { update(dt); updateHud(); }
-  if (state === 'play' || state === 'start') updateFx(dt);
+  if (state === 'play' || state === 'start' || state === 'select') updateFx(dt);
+  if (state === 'select') player.rotation.y += dt * 0.9;   // selección de personaje: el modelo gira
   if (state === 'play' || state === 'chest' || state === 'pause' || markPool.length) updateMarks();
   if (state === 'start') {   // menú: el mago recorre el sueño en un gran círculo
     const a = now * 0.00007; P.pos.set(Math.cos(a) * 38, 0, Math.sin(a) * 38);
     player.position.copy(P.pos); player.rotation.y = Math.atan2(-Math.sin(a), Math.cos(a));
   }
-  if (state === 'play' || state === 'start' || state === 'over') mageAnim(dt, state === 'start' || (state === 'play' && P.moving));
+  if (state === 'play' || state === 'start' || state === 'over' || state === 'select') mageAnim(dt, state === 'start' || (state === 'play' && P.moving));
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').style.opacity = 0; }
   if (state === 'start') {   // cámara de cine lenta alrededor del mago
     const b = now * 0.00012, r = portrait ? 10 : 8.5;
     camera.position.set(P.pos.x + Math.sin(b) * r, portrait ? 5 : 4.2, P.pos.z + Math.cos(b) * r);
     camera.lookAt(P.pos.x, 1.5, P.pos.z);
+  } else if (state === 'select') {   // de frente, cerca, con el personaje en el tercio de arriba (los datos van abajo)
+    const th = Math.tan(camera.fov / 2 * Math.PI / 180), visH = 2.8 / (portrait ? 0.3 : 0.4), d = visH / (2 * th);
+    camera.position.set(P.pos.x, 1.7, P.pos.z + d); camera.lookAt(P.pos.x, 1.35 - visH * (portrait ? 0.24 : 0.17), P.pos.z);
   } else {   // tercera persona: cámara a ~42-45º detrás del mago, mago algo por debajo del centro
     const el = (portrait ? 45 : 42) * Math.PI / 180, D = portrait ? 20 : 14.5;
     const pitch = el - Math.atan(Math.tan(camera.fov / 2 * Math.PI / 180) * 0.2);   // mago al ~60% de la altura de pantalla

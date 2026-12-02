@@ -7,10 +7,10 @@
 // DPS, reparto de daño por poder y tiempo de combate con cada jefe.
 const SIM = (() => {
   const m = location.search.match(/[?&]sim(?:=(\d+))?/); if (!m) return null;
-  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/), md = location.search.match(/[?&]mode=(\d)/); return { mode: md ? +md[1] : 0, maxMin: mm ? +mm[1] : 0, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
+  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/), md = location.search.match(/[?&]mode=(\d)/); const ch = location.search.match(/[?&]char=(\w+)/); return { char: ch && DB.chars[ch[1]] ? ch[1] : 'mage', mode: md ? +md[1] : 0, maxMin: mm ? +mm[1] : 0, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
 })();
 function simStart() {
-  MODE = DB.modes[SIM.mode]; reset(); state = 'play'; $('start').classList.add('hidden');
+  MODE = DB.modes[SIM.mode]; CHAR = DB.chars[SIM.char]; reset(); state = 'play'; $('start').classList.add('hidden');
   SIM.ang = rand(0, TAU); SIM.dir = Math.random() < 0.5 ? 1 : -1;
   SIM.cur = { lvlAt: [], dmgAt: [], bossSpawn: [], bossKill: [], bossHurt: [], minute: 0 };
 }
@@ -55,7 +55,7 @@ function simReport() {
   const R = SIM.runs, n = R.length, avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN, f1 = v => isNaN(v) ? '—' : v.toFixed(1);
   const deaths = R.filter(r => r.reason === 'muerte').map(r => r.t / 60).sort((a, b) => a - b);
   const pct = p => deaths.length ? deaths[Math.min(deaths.length - 1, Math.floor(p * deaths.length))] : NaN;
-  let out = `SIMULACIÓN: ${n} partidas en ${MODE.name}\n`;
+  let out = `SIMULACIÓN: ${n} partidas en ${MODE.name} con ${CHAR.name}\n`;
   out += `Vencen al Gigante: ${R.filter(r => r.reason === 'victoria').length}/${n} (minuto medio ${f1(avg(R.filter(r => r.reason === 'victoria').map(r => r.t / 60)))}) · llegan al final sin vencer: ${R.filter(r => r.reason === 'sobrevive').length}\n`;
   out += `Muerte (min): media ${f1(avg(deaths))} · p10 ${f1(pct(0.1))} · mediana ${f1(pct(0.5))} · p90 ${f1(pct(0.9))}\n`;
   out += `Nivel al morir/terminar: media ${f1(avg(R.map(r => r.lvl)))} · enemigos ${f1(avg(R.map(r => r.kills)))}\n\nMinuto | partidas vivas | nivel medio | DPS medio\n`;

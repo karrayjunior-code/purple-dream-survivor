@@ -230,6 +230,15 @@ Rareza por color: raro morado, épico oro, legendario rojo. Máximo 3 objetos es
 
 Cada personaje tiene su modelo y color dentro de la paleta. Con maestría 5 (partidas terminadas) desbloquea un aspecto alternativo.
 
+**Cómo funciona en el juego (Fase 5):**
+- Datos en `DB.chars` (`js/datos.js`). La ventaja, la desventaja y el rasgo se suman en `bonus()` con las reliquias, los objetos y los Dones, y se recortan con los topes globales (por ejemplo, la armadura del Caballero Hueco nunca pasa de 10).
+- El rasgo empieza a contar desde el nivel 2 (+1% por cada nivel subido); el del Caballero Hueco da +1 de armadura en los niveles 5, 10, 15…
+- **Robo de vida** (Encapuchado Rojo): cada golpe tiene un 3% de probabilidad de curar 1 de vida, como en Megabonk. Si curase el 3% del daño hecho, con miles de daño por segundo al final de la partida sería inmortal. **Crítico:** el golpe hace el doble de daño.
+- **Hijo del Sol:** las setas curativas, el Látigo de sombra, el Champiñón evolucionado, la carta de curación y la regeneración (Cáliz de sangre) no le curan. Sí le curan los cofres (seta de sueño de un cofre) y los Dones.
+- **Gnomo Errante:** el modelo mide 1,75 m (el resto, unos 2,5-2,7 m) y su radio de golpe es un 25% más pequeño.
+- **Pantalla de selección:** sale al pulsar Jugar, antes de la dificultad. El modelo gira en el mundo del menú y debajo salen el nombre, el poder inicial, la ventaja, la desventaja y el rasgo. Los bloqueados salen en silueta oscura, con su misión y el progreso. Se recuerda el último personaje elegido.
+- **Misiones:** de momento basta con cumplirlas para desbloquear al personaje (el coste en Polvo de Sueño llega en la Fase 6). Los contadores se guardan en `localStorage` (`pds_quest`) y los de gnomos y bolitas se acumulan entre partidas. "Sobrevivir 5 / 10 min" también cuenta el mejor tiempo guardado de antes.
+
 ## Progresión entre partidas
 
 Moneda: **Polvo de Sueño**. Una partida de 10 minutos da 300–500; completar el árbol cuesta unas 40.000 (80–100 partidas).

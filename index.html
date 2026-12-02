@@ -232,6 +232,21 @@
   #streak.hot{color:#fff;text-shadow:0 0 12px var(--gold),0 0 22px var(--violet),0 2px 0 var(--ink)}
   #streak.fire{color:#ffe08a;text-shadow:0 0 14px #ff5a00,0 0 28px var(--gold),0 2px 0 var(--ink);animation:strk .5s ease-in-out infinite alternate}
   @keyframes strk{to{filter:brightness(1.5)}}
+  /* Selección de personaje: el modelo gira en el mundo (arriba); nombre, datos y lista abajo */
+  #charsel{justify-content:space-between;padding:clamp(18px,5vh,48px) 16px clamp(16px,4vh,40px);background:linear-gradient(180deg,rgba(18,4,31,.7),transparent 22%,transparent 48%,rgba(18,4,31,.88) 70%)}
+  .csfoot{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;max-width:440px}
+  .csinfo{width:100%;box-sizing:border-box;padding:10px 14px;display:flex;flex-direction:column;gap:5px;text-align:left;font-size:19px;color:var(--lilac);min-height:150px;justify-content:center}
+  .cspow{display:flex;align-items:center;gap:10px}.cspow .ico{width:40px;height:40px;flex:none}
+  .cspow small,.cslock small{display:block;font-size:15px;color:#a58ad8;letter-spacing:1px;text-transform:uppercase}
+  .cspow b,.cslock b{font-family:'Pira';font-weight:400;font-size:24px;color:var(--goldl);text-shadow:0 2px 0 var(--ink)}
+  .csrow{display:flex;gap:8px;align-items:baseline}.csrow span{flex:none;width:96px;color:#a58ad8}.csrow b{font-weight:400}
+  .csrow.pro b{color:var(--acid)}.csrow.con b{color:#ff6a8a}.csrow.trait b{color:var(--cyan)}
+  .cslock{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}.cslock .bar2{width:80%;height:10px;background:var(--ink);box-shadow:0 0 0 1px #5a22b4}.cslock .bar2>div{height:100%;background:linear-gradient(90deg,var(--violet),var(--gold))}.cslock span{color:#cbb2f5}
+  #csList{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+  .cschip{width:36px;height:36px;border:0;padding:0;display:grid;place-items:center;cursor:pointer;pointer-events:auto}.cschip .ico{width:28px;height:28px}
+  .cschip.locked .ico{filter:brightness(0) drop-shadow(0 0 2px #7a1cff)}
+  .cschip.on{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--gold),0 0 12px rgba(255,179,0,.6)}
+  #csGo:disabled{filter:grayscale(1) brightness(.6);cursor:default}
   #modes{display:flex;flex-direction:column;align-items:center;gap:10px}
   #modes .btn{min-width:260px;font-size:26px;padding:8px 30px 10px}
   #modes .btn small{display:block;font-family:'Pix',monospace;font-size:17px;color:#e2c4ff;letter-spacing:0}
@@ -316,6 +331,15 @@
   </div>
 </div>
 
+<div id="charsel" class="overlay hidden">
+  <h2 id="csName"></h2>
+  <div class="csfoot">
+    <div class="csinfo frame" id="csInfo"></div>
+    <div id="csList"></div>
+    <div class="pbtns"><button class="btn btn2" id="csBack">Volver</button><button class="btn" id="csGo">Elegir</button></div>
+  </div>
+</div>
+
 <div id="levelup" class="overlay hidden">
   <h2>¡Subes de nivel!</h2>
   <div class="hint">Elige una mejora</div>
@@ -392,6 +416,7 @@
 <script src="js/dones.js"></script>
 <script src="js/jefes-ataques.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/seleccion.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/main.js"></script>
 </body>

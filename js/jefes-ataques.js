@@ -52,7 +52,7 @@ function bossDie(e) {
   dropChest(p.x + 2.5, p.z, 'boss', { type: e.type, bi: e.idx }); addHealShroom(p.x - 2, p.z, 0); if (!altar) spawnAltar();
   if (SIM) SIM.cur.bossKill[e.idx] = time - (e.firstHit !== undefined ? e.firstHit : e.spawnT);   // tiempo de combate: desde el primer golpe
   for (const w of warns) scene.remove(w.mesh); warns.length = 0;
-  boss = null; bossIdx++; P.bosses++; bossLight.intensity = 0; $('bosswrap').style.display = 'none';
+  boss = null; bossIdx++; P.bosses++; if (e.type === 'helioth') questMax('helioth', 1); questMax('bosses', P.bosses); bossLight.intensity = 0; $('bosswrap').style.display = 'none';
   SND.play('bossDie'); SND.music('calm');
   if (last) { banner('¡Has derrotado al ' + info.name + '!', 3, info.ic); winT = 2.5; }
   else banner('¡Has derrotado ' + (e.type === 'helioth' ? 'a Helioth' : 'al ' + info.name) + '! Sigue sobreviviendo…', 3, 'star');
@@ -62,7 +62,7 @@ function bossDie(e) {
 function showVictory() {
   winT = -1;
   if (SIM) { SIM.win = true; return; }
-  state = 'win'; hideJoy(); SND.play('victory'); $('banner').style.opacity = 0; bannerT = 0;
+  state = 'win'; hideJoy(); SND.play('victory'); saveQuest(); $('banner').style.opacity = 0; bannerT = 0;
   const best = Math.max(getBest(), time); setBest(best);
   const mi = DB.modes.indexOf(MODE), unl = mi + 1 < DB.modes.length && getUnlock() <= mi;   // gana una dificultad: se abre la siguiente
   if (unl) setUnlock(mi + 1);

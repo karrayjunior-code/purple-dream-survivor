@@ -104,7 +104,7 @@ function updateChests(dt) {
 // ---------- Evoluciones ----------
 const canEvolve = k => { const ev = DB.evolutions[k]; return ev && ev.active && !P.evo[k] && P.powers[k] >= POWERS[k].max && P.passives[ev.relic]; };
 function evolve(k) {
-  P.evo[k] = true; P.evoAt.push(time); discover('evo:' + k);
+  P.evo[k] = true; P.evoAt.push(time); discover('evo:' + k); questMax('evo', 1);
   if (k === 'eye') W.eyeT = 0;
   syncPowerMeshes();
 }
@@ -120,7 +120,7 @@ function chestRewards() {
     if (up.length) { const k = pick(up); P.powers[k]++; rows.push({ ic: POWERS[k].ic, nm: POWERS[k].name, tx: 'Nivel ' + P.powers[k] + ': ' + upText(k, P.powers[k]) }); continue; }
     const ur = Object.keys(P.passives).filter(k => P.passives[k] < PASSIVES[k].max);
     if (ur.length) { const k = pick(ur); P.passives[k]++; if (k === 'vit') { P.maxHp = maxHpOf(); P.hp = P.maxHp; } rows.push({ ic: PASSIVES[k].ic, nm: PASSIVES[k].name, tx: 'Nivel ' + P.passives[k] + ': ' + PASSIVES[k].desc }); continue; }
-    P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3 * healK()); rows.push({ ic: 'healshroom', nm: 'Seta de sueño', tx: 'Recuperas el 30% de la vida.' }); break;
+    P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3 * healK(true)); rows.push({ ic: 'healshroom', nm: 'Seta de sueño', tx: 'Recuperas el 30% de la vida.' }); break;
   }
   return rows;
 }

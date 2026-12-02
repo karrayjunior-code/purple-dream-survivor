@@ -4,7 +4,7 @@
 // ---------- Subida de nivel ----------
 // Cada bolita recogida: Gula de Cristal da +50% de exp; en los niveles 10, 20, 30… se gana un Don del Sueño (dones.js)
 function addXP(v) {
-  P.xp += v * (P.gifts.gluttony ? 1.5 : 1); onOrb();
+  P.xp += v * (P.gifts.gluttony ? 1.5 : 1) * (1 + bonus('xp')); onOrb();
   while (P.xp >= P.next) { P.xp -= P.next; P.lvl++; P.next = xpNeed(P.lvl); pendingLv++; if (P.lvl % 10 === 0) P.giftQ.push(P.lvl); onLevel(); }
   if ((pendingLv > 0 || P.giftQ.length) && state === 'play') nextOverlay();
 }
@@ -124,7 +124,7 @@ function renderBuild() {
     + `<div class="row"><div class="ttl">Reliquias</div><div class="slots${relicSlots() > 6 ? ' s7' : ''}">${slots(Object.keys(P.passives), PASSIVES, relicSlots())}</div></div>`
     + `<div class="row"><div class="ttl">Objetos especiales</div><div class="slots">${[0, 1, 2].map(i => { const k = P.items[i]; return k ? `<div class="slot item r-${ITEMS[k].rarity}" title="${itemTitle(k)}: ${ITEMS[k].desc}">${icon(ITEMS[k].ic)}</div>` : '<div class="slot empty"></div>'; }).join('')}</div></div>`
     + (Object.keys(P.gifts).length ? `<div class="row"><div class="ttl">Dones del Sueño</div><div class="slots">${Object.keys(P.gifts).map(k => `<div class="slot gift r-${DB.gifts[k].rarity}" title="${DB.gifts[k].name}: ${DB.gifts[k].desc}">${icon(DB.gifts[k].ic)}</div>`).join('')}</div></div>` : '')
-    + `<div class="info">Tiempo <b>${fmt(time)}</b> · Nivel <b>${P.lvl}</b> · Enemigos <b>${P.kills}</b> · Vida <b>${Math.ceil(P.hp)}/${P.maxHp}</b></div>`;
+    + `<div class="info">${CHAR.name} · Tiempo <b>${fmt(time)}</b> · Nivel <b>${P.lvl}</b> · Enemigos <b>${P.kills}</b> · Vida <b>${Math.ceil(P.hp)}/${P.maxHp}</b></div>`;
 }
 // Reparto del daño por poder (pantalla de muerte)
 function dmgRowsHtml() {
@@ -172,7 +172,7 @@ $('creditsBack').onclick = () => $('credits').classList.add('hidden');
 // Jugar: elegir dificultad (Normal se abre al ganar Fácil y Pesadilla al ganar Normal)
 function getUnlock() { try { return +localStorage.getItem('pds_unlock') || 0; } catch (e) { return 0; } }
 function setUnlock(v) { try { localStorage.setItem('pds_unlock', v); } catch (e) {} }
-$('playBtn').onclick = () => {
+function showModes() {
   const box = $('modes'), u = getUnlock(); box.innerHTML = '';
   DB.modes.forEach((m, i) => {
     const b = document.createElement('button'); b.className = 'btn'; b.disabled = i > u;
@@ -180,7 +180,7 @@ $('playBtn').onclick = () => {
     b.onclick = () => startGame(m); box.appendChild(b);
   });
   $('playBtn').classList.add('hidden'); box.classList.remove('hidden');
-};
+}
 function startGame(m) {
   MODE = m; SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner('Sobrevive al sueño morado…');
   $('playBtn').classList.remove('hidden'); $('modes').classList.add('hidden');
@@ -195,7 +195,7 @@ function setBest(v) { try { localStorage.setItem('pds_best', v); } catch (e) {} 
 
 function gameOver() {
   if (SIM) return simEnd('muerte');
-  state = 'over'; hideJoy(); player.visible = true; mageDie(); SND.music(null); SND.play('over');
+  state = 'over'; hideJoy(); player.visible = true; mageDie(); saveQuest(); SND.music(null); SND.play('over');
   const best = Math.max(getBest(), time); setBest(best);
   const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`;
   $('overStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + row('star', 'Mejor sueño', fmt(best))

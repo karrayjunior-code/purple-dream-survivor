@@ -196,6 +196,21 @@ DB.modes = [
   { name: 'Normal',    dur: 15, at: [300, 600, 900],  hp: 1.5,  dmg: 1.5,  cap: 1.4,  dust: 1.5, bossHp: [1.3, 4, 1.2] },
   { name: 'Pesadilla', dur: 20, at: [360, 780, 1200], hp: 2.3,  dmg: 2.1,  cap: 1.8,  dust: 2.5, bossHp: [1.6, 7, 2.5] } ];
 let MODE = DB.modes[0];
+// Personajes (Fase 5): poder inicial, bonus fijos (mods, se suman en bonus() con los topes de DB.caps), rasgo por nivel
+// lv = [tipo, valor por nivel, cada cuántos niveles (opcional)] y misión para desbloquear (q: contador de 'pds_quest', n: meta).
+// Bonus propios: xp (exp), crit (golpe ×2), steal (probabilidad de curar 1 por golpe), fire (daño de los poderes de Fuego).
+DB.chars = {
+  mage:   { name: 'Mago Estelar',      power: 'eye',    mods: {},                          lv: ['dmg', 0.01],   pro: 'Equilibrado',              con: 'Ninguna',                    trait: '+1% daño por nivel' },
+  witch:  { name: 'Bruja del Pantano', power: 'shroom', mods: { area: 0.3, hp: -0.2 },     lv: ['dur', 0.01],   pro: '+30% área',                con: '−20% vida',                  trait: '+1% duración por nivel',        q: 'time',   n: 300,   quest: 'Sobrevive 5 min' },
+  gnome:  { name: 'Gnomo Errante',     power: 'chess',  mods: { speed: 0.25, hp: -0.3 },   lv: ['luck', 0.01],  pro: '+25% velocidad y más pequeño', con: '−30% vida',              trait: '+1% suerte por nivel',          q: 'gnomes', n: 500,   quest: 'Mata 500 gnomos', small: true },
+  knight: { name: 'Caballero Hueco',   power: 'whip',   mods: { armor: 5, speed: -0.15 },  lv: ['armor', 1, 5], pro: '+5 armadura',              con: '−15% velocidad',             trait: '+1 armadura cada 5 niveles',    q: 'helioth', n: 1,    quest: 'Derrota a Helioth' },
+  astro:  { name: 'Astrónoma',         power: 'stars',  mods: { proj: 1, dmg: -0.25 },     lv: ['cd', 0.01],    pro: '+1 proyectil',             con: '−25% daño',                  trait: '+1% cadencia por nivel',        q: 'evo',    n: 1,     quest: 'Haz tu primera evolución' },
+  sun:    { name: 'Hijo del Sol',      power: 'lava',   mods: { dmg: 0.4 },                lv: ['fire', 0.01],  pro: '+40% daño',                con: 'Solo le curan cofres y Dones', trait: '+1% daño de fuego por nivel', q: 'time',   n: 600,   quest: 'Sobrevive 10 min', noHeal: true },
+  moth:   { name: 'Polilla Nocturna',  power: 'moths',  mods: { magnet: 0.3, xp: 0.3, dmg: -0.2 }, lv: ['xp', 0.01], pro: '+30% imán y exp',       con: '−20% daño',                  trait: '+1% exp por nivel',             q: 'orbs',   n: 10000, quest: 'Recoge 10.000 bolitas' },
+  hooded: { name: 'Encapuchado Rojo',  power: 'skull',  mods: { steal: 0.03, hp: -0.4 },   lv: ['crit', 0.01],  pro: '3% robo de vida',          con: '−40% vida máxima',           trait: '+1% crítico por nivel',         q: 'bosses', n: 3,     quest: 'Derrota 3 jefes en una partida' },
+};
+for (const k in DB.chars) DB.chars[k].k = k;
+let CHAR = DB.chars.mage;
 const tEq = () => time / 60 * 15 / MODE.dur;   // minuto equivalente de la partida de 15 min (curvas, élites, oleadas)
 // Exp para pasar del nivel l al l+1: 3 + 19,2·l + 0,56·l², con los 4 primeros niveles más baratos (52%, 64%, 76%, 88%)
 const xpNeed = l => Math.floor((BAL.xp[0] + l * BAL.xp[1] + l * l * BAL.xp[2]) * Math.min(1, 0.4 + 0.12 * l) * BAL.xpMul);
