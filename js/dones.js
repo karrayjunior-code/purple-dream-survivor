@@ -10,11 +10,16 @@ const relicSlots = () => DB.slots.relics + (hasItem('bottomlessBag') ? 1 : 0);  
 const healK = () => P && P.gifts.gluttony ? 0.5 : 1;                              // Gula de Cristal: setas a la mitad
 const enemyHpK = () => (time < curseUntil ? BAL.curse.hp : 1) * (P.gifts.ambition ? 1.15 : 1);   // maldición y Ambición
 let curseNext = 0, curseUntil = -1, catcherT = 60, clockT = 30, freezeT = 0, twin = null;
+// Dones nuevos: Marea Morada, Luna Nueva (noche restante y cuenta atrás), Segunda Sombra, Espejismo (clon), Lluvia de Oro, Vértigo
+let tideT = 20, newMoonT = 0, moonT = 60, shadowM = null, shadowK = null, shadowT = 2.5, shadowPrev = {}, decoy = null, goldPot = 0, camYaw = 0;
+const pRad = () => P.gifts.giantHeart ? 1 : 0.5;   // Corazón Gigante: el doble de grande (también el cuerpo que reciben los golpes)
 const allies = [];
 
 function resetGifts() {
   for (const a of allies) scene.remove(a.m); allies.length = 0;
   if (twin) { scene.remove(twin); twin = null; }
+  if (shadowM) { scene.remove(shadowM); shadowM = null; } if (decoy) { scene.remove(decoy.m); decoy = null; }
+  tideT = 20; newMoonT = 0; moonT = 60; shadowK = null; shadowT = 2.5; shadowPrev = {}; goldPot = 0; camYaw = 0; player.scale.setScalar(1); $('moonnight').style.opacity = 0;
   curseNext = BAL.curse.from + rand(0, 40); curseUntil = -1; catcherT = 60; clockT = 30; freezeT = 0;
   $('timer').classList.remove('cursed'); $('freeze').style.opacity = 0;
 }
@@ -22,6 +27,8 @@ function resetGifts() {
 function applyStats() {
   const m = maxHpOf(); if (m > P.maxHp) P.hp += m - P.maxHp; P.maxHp = m; P.hp = Math.min(P.hp, P.maxHp);
   if (hasGift('dreamTwin') && !twin) twin = twinMesh();
+  if (hasGift('shadow') && !shadowM) shadowM = twinMesh(0x3a14b0, 0x1e5bff);
+  player.scale.setScalar(hasGift('giantHeart') ? 2 : 1);
   renderPowers();
 }
 // Multiplicador extra de daño por objetos: Espejo del Mago (el poder copiado hace +50%) y Escama del Dragón
@@ -104,15 +111,19 @@ function updateCurse() {
   $('timer').classList.toggle('cursed', time < curseUntil);
 }
 
-// ---------- Dones del Sueño: en los niveles 5, 10, 15… (legendarios solo en el 25 y el 50) ----------
+// ---------- Dones del Sueño: en los niveles 10, 20, 30… (legendarios solo en el 30 y el 50) ----------
+// Los que han salido en partidas recientes (últimas 30 cartas, localStorage 'pds_giftSeen') pesan menos: 1 / (1 + veces vistas)
 let giftOpts = [];
+function giftSeen() { try { return JSON.parse(localStorage.getItem('pds_giftSeen')) || []; } catch (e) { return []; } }
 function openGift() {
-  const lv = P.giftQ.shift(), leg = lv === 25 || lv === 50;
-  const free = Object.keys(DB.gifts).filter(k => !P.gifts[k]);
+  const lv = P.giftQ.shift(), leg = lv === 30 || lv === 50, seen = SIM ? [] : giftSeen();
+  const free = Object.keys(DB.gifts).filter(k => !P.gifts[k]), w = k => BAL.rarityW[DB.gifts[k].rarity] / (1 + seen.filter(x => x === k).length);
   const legs = free.filter(k => DB.gifts[k].rarity === 'legendario'), rest = free.filter(k => DB.gifts[k].rarity !== 'legendario');
-  giftOpts = leg ? legs.slice(0, 3) : [];
-  while (giftOpts.length < 3 && rest.length) giftOpts.push(wpick(rest, k => BAL.rarityW[DB.gifts[k].rarity]));
+  giftOpts = [];
+  while (leg && giftOpts.length < 3 && legs.length) giftOpts.push(wpick(legs, k => w(k) + 1));   // rarityW no tiene número para legendario
+  while (giftOpts.length < 3 && rest.length) giftOpts.push(wpick(rest, w));
   if (!giftOpts.length) return nextOverlay();
+  if (!SIM) try { localStorage.setItem('pds_giftSeen', JSON.stringify(seen.concat(giftOpts).slice(-30))); } catch (e) {}
   state = 'gift'; hideJoy(); SND.play('evolve'); $('banner').style.opacity = 0; bannerT = 0;
   const box = $('giftCards'); box.innerHTML = '';
   $('giftHint').textContent = leg ? 'Nivel ' + lv + ': ¡Dones legendarios!' : 'Nivel ' + lv + ': elige un don, cambia tu forma de jugar';
@@ -160,6 +171,7 @@ function updateGifts(dt) {
     freezeT -= dt; for (const e of enemies) if (!e.dead) stunE(e, Math.max(0.05, freezeT));
     if (!SIM) $('freeze').style.opacity = Math.max(0, Math.min(1, freezeT / 0.4));   // pantalla azul mientras dura
   }
+  updateNewGifts(dt);
   updateAllies(dt);
   if (twin) {   // Gemelo Onírico: un clon de sombra violeta que te sigue
     const tx = P.pos.x - 1.4, tz = P.pos.z + 0.9; twin.position.x += (tx - twin.position.x) * Math.min(1, dt * 4); twin.position.z += (tz - twin.position.z) * Math.min(1, dt * 4);
@@ -167,6 +179,47 @@ function updateGifts(dt) {
     if (Math.random() < 0.3) emit(twin.position.x + rand(-0.3, 0.3), 1 + rand(0, 1), twin.position.z + rand(-0.3, 0.3), 0, rand(0.5, 1.5), 0, pick([0xb04aff, 0xe2c4ff]), 0.5);
   }
 }
+// Dones nuevos (por fotograma)
+const SHADOW_K = ['eye', 'chess', 'bell', 'portal', 'storm', 'stars', 'mirror', 'shroom', 'skull', 'lava', 'lantern', 'whip', 'clock'];
+function updateNewGifts(dt) {
+  // Marea Morada: cada 20 s una ola sale del mago y empuja a todos los enemigos de la pantalla (no a élites ni jefes)
+  if (hasGift('tide') && (tideT -= dt) <= 0) {
+    tideT = 20; groundRing(P.pos.x, P.pos.z, 0xb04aff, 0.9, 1, 30, 1); groundRing(P.pos.x, P.pos.z, 0x3ef0ff, 0.6, 0.5, 26, 1.1); SND.play('bell');
+    for (const e of enemiesNear(P.pos.x, P.pos.z, 30)) if (!e.big) { const p = e.g.position, dx = p.x - P.pos.x, dz = p.z - P.pos.z, l = Math.hypot(dx, dz) || 1; p.x += dx / l * 6; p.z += dz / l * 6; stunE(e, 0.4); }
+  }
+  // Luna Nueva: cada 60 s, 15 s de noche con el doble de daño (mods en DB.gifts.newMoon, con el tope de daño)
+  if (hasGift('newMoon')) {
+    if (newMoonT > 0) newMoonT -= dt;
+    else if ((moonT -= dt) <= 0) { moonT = 60; newMoonT = 15; if (!SIM) { banner('Luna Nueva: daño ×2', 2, 'newmoon'); SND.play('bell'); } }
+    if (!SIM) $('moonnight').style.opacity = Math.max(0, Math.min(1, newMoonT / 0.6));
+  }
+  // Sueño Febril: si llevas 3 s sin matar (la racha se corta), pierdes 1 de vida por segundo (nunca baja de 1)
+  if (hasGift('fever') && P.streak === 0 && P.hp > 1) P.hp = Math.max(1, P.hp - dt);
+  // Segunda Sombra: detecta el último poder lanzado (su temporizador se reinicia) y cada 2,5 s la sombra lo lanza otra vez
+  if (shadowM) {
+    for (const k of SHADOW_K) { const v = W[k + 'T']; if (P.powers[k] && !(k === 'eye' && P.evo.eye) && v > (shadowPrev[k] ?? v) + 0.05) shadowK = k; shadowPrev[k] = v; }
+    if ((shadowT -= dt) <= 0 && shadowK) { shadowT = 2.5; W[shadowK + 'T'] = 0; burst(shadowM.position.x, 1.2, shadowM.position.z, 10, 0x1e5bff, 2, 3, 0.4); }
+    const tx = P.pos.x + 1.4, tz = P.pos.z + 0.9; shadowM.position.x += (tx - shadowM.position.x) * Math.min(1, dt * 4); shadowM.position.z += (tz - shadowM.position.z) * Math.min(1, dt * 4);
+    shadowM.rotation.y = player.rotation.y;
+  }
+  // Espejismo: el clon dura 3 s y los enemigos normales van a por él
+  if (decoy && (decoy.t -= dt) <= 0) { puff(decoy.x, decoy.z, 0xb04aff, 1.2); scene.remove(decoy.m); decoy = null; }
+  if (hasGift('vertigo')) camYaw += dt * 0.06;   // Vértigo: el mapa da una vuelta cada ~105 s
+}
+// Espejismo: al recibir daño deja un clon (uno a la vez)
+function onHurt() {
+  if (!hasGift('mirage') || decoy) return;
+  const m = twinMesh(0xe2c4ff, 0xb04aff); m.position.set(P.pos.x, 0, P.pos.z); m.rotation.y = player.rotation.y;
+  decoy = { x: P.pos.x, z: P.pos.z, t: 3, m }; burst(P.pos.x, 1.2, P.pos.z, 16, 0xe2c4ff, 3, 3, 0.5);
+}
+// Ojos Prestados: un ojo enemigo que te toca se vuelve aliado (cuenta como muerte y suelta su bolita)
+function borrowEye(e) { const p = e.g.position; kill(e, null); spawnAlly(p.x, p.z, 'eye'); }
+// Lluvia de Oro: las bolitas de 1 no aparecen; su valor ×1,5 se guarda y sale en bolitas de 25
+function goldRainDrop(x, z, v) {
+  if (!hasGift('goldRain') || v !== 1) return dropGem(x, z, v);
+  if ((goldPot += 1.5) >= 25) { goldPot -= 25; dropGem(x, z, 25); }
+}
+
 // Al subir de nivel (Sueño Lúcido) y al recoger bolitas (Ojo de la Tormenta)
 function onLevel() {
   if (!hasGift('lucidDream')) return;
@@ -189,6 +242,7 @@ function onKill(e) {
   const p = e.g.position;
   if (e.type === 'gnome' || e.type === 'minignome') { P.gnomeK++; if (hasItem('gnomeCrown') && P.gnomeK % 10 === 0) spawnAlly(p.x, p.z); }
   if ((e.elite || e.def.boss) && hasItem('queenPiece')) queenBoard(p.x, p.z);
+  if (e.elite && hasGift('graveyard')) spawnAlly(p.x, p.z, 'ghost');   // Cementerio Andante
 }
 // Corona de Espinas: quien te toca recibe su daño de contacto (con tu bonus de daño), cada 0,5 s
 function thorns(e, dt) { if (hasGift('thornCrown') && (e.thornT = (e.thornT || 0) - dt) <= 0) { e.thornT = 0.5; hurt(e, e.dmg * dmgMul(), null); } }
@@ -214,15 +268,25 @@ function queenBoard(x, z) {
 
 // ---------- Gnomos aliados (Corona del Rey Gnomo) y Gemelo Onírico ----------
 const ALLY_M = { skin: mat(0xc9a0ff, 0x3a1a6a), hat: mat(0xb0001e, 0x40000a), beard: mat(0xfff6e8, 0x2a1450), eye: new THREE.MeshBasicMaterial({ color: 0x8cff1a }) };
-function spawnAlly(x, z) {
-  if (allies.length >= 4) allies.shift().life = 0;
-  const g = new THREE.Group();
-  part(G.sph, ALLY_M.skin, 0.32, 0.36, 0.3, 0, 0.42, 0, g); part(G.cone, ALLY_M.beard, 0.24, 0.3, 0.2, 0, 0.32, 0.18, g).rotation.x = Math.PI;
-  part(G.cone, ALLY_M.hat, 0.3, 0.6, 0.3, 0, 0.98, 0, g); part(G.oct, CHEST_M.gold, 0.07, 0.07, 0.07, 0, 1.3, 0, g);
-  for (const s of [-1, 1]) part(G.sph, ALLY_M.eye, 0.05, 0.05, 0.05, s * 0.1, 0.56, 0.27, g);
-  const gl = glowSprite(0x8cff1a, 1.6); gl.position.y = 0.6; gl.material.opacity = 0.4; g.add(gl);
-  g.scale.setScalar(1.3); g.position.set(x, 0, z); scene.add(g);
-  allies.push({ m: g, life: 25, cd: 0 }); burst(x, 0.8, z, 20, 0x8cff1a, 3, 4, 0.6); if (!SIM) SND.play('summon');
+// Aliados: gnomo (Corona del Rey Gnomo, 25 s), fantasma de élite (Cementerio Andante, 20 s, golpea ×3) y ojo (Ojos Prestados, 20 s, vuela)
+const ALLY_EYE = new THREE.MeshBasicMaterial({ color: 0xfff6e8 });
+function spawnAlly(x, z, kind = 'gnome') {
+  if (allies.length >= 8) { const o = allies.shift(); scene.remove(o.m); }
+  let g, col = 0x8cff1a;
+  if (kind === 'ghost') { g = twinMesh(0x8cff1a, 0x2f9a0c); g.scale.setScalar(1.5); }
+  else if (kind === 'eye') {
+    g = new THREE.Group(); col = 0x3ef0ff; part(G.sph, ALLY_EYE, 0.45, 0.45, 0.45, 0, 0, 0, g); part(G.sph, ALLY_M.eye, 0.22, 0.22, 0.12, 0, 0, 0.38, g);
+    const gl = glowSprite(col, 2); gl.material.opacity = 0.5; g.add(gl); scene.add(g);
+  } else {
+    g = new THREE.Group();
+    part(G.sph, ALLY_M.skin, 0.32, 0.36, 0.3, 0, 0.42, 0, g); part(G.cone, ALLY_M.beard, 0.24, 0.3, 0.2, 0, 0.32, 0.18, g).rotation.x = Math.PI;
+    part(G.cone, ALLY_M.hat, 0.3, 0.6, 0.3, 0, 0.98, 0, g); part(G.oct, CHEST_M.gold, 0.07, 0.07, 0.07, 0, 1.3, 0, g);
+    for (const s of [-1, 1]) part(G.sph, ALLY_M.eye, 0.05, 0.05, 0.05, s * 0.1, 0.56, 0.27, g);
+    const gl = glowSprite(0x8cff1a, 1.6); gl.position.y = 0.6; gl.material.opacity = 0.4; g.add(gl);
+    g.scale.setScalar(1.3); scene.add(g);
+  }
+  g.position.set(x, 0, z);
+  allies.push({ m: g, life: kind === 'gnome' ? 25 : 20, cd: 0, k: kind === 'ghost' ? 3 : 1, fly: kind === 'eye' }); burst(x, 0.8, z, 20, col, 3, 4, 0.6); if (!SIM) SND.play('summon');
 }
 function updateAllies(dt) {
   for (let i = allies.length - 1; i >= 0; i--) {
@@ -232,13 +296,13 @@ function updateAllies(dt) {
     if (t) { tx = t.g.position.x; tz = t.g.position.z; near = Math.hypot(tx - p.x, tz - p.z) < t.r + 0.7; }
     const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
     if (!near && d > 0.3) { const s = Math.min(d, 7.5 * dt); p.x += dx / d * s; p.z += dz / d * s; a.m.rotation.y = Math.atan2(dx, dz); }
-    p.y = Math.abs(Math.sin(time * 10 + i)) * 0.15;
-    if (near && a.cd <= 0) { a.cd = 0.5; hurt(t, 12 * dmgMul() * DB.curve.hp(tEq()), null); burst(t.g.position.x, 0.8, t.g.position.z, 5, 0x8cff1a, 2, 2, 0.35); }
+    p.y = a.fly ? 1.3 + Math.sin(time * 3 + i) * 0.2 : Math.abs(Math.sin(time * 10 + i)) * 0.15;
+    if (near && a.cd <= 0) { a.cd = 0.5; hurt(t, 12 * a.k * dmgMul() * DB.curve.hp(tEq()), null); burst(t.g.position.x, 0.8, t.g.position.z, 5, 0x8cff1a, 2, 2, 0.35); }
   }
 }
-function twinMesh() {
-  const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color: 0x9b4cff, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+function twinMesh(color = 0x9b4cff, glow = 0xb04aff) {
+  const g = new THREE.Group(), m = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
   part(G.cone, m, 0.5, 1.4, 0.5, 0, 0.7, 0, g); part(G.sph, m, 0.3, 0.3, 0.3, 0, 1.55, 0, g); part(G.cone, m, 0.42, 0.9, 0.42, 0, 2.1, 0, g);
-  const gl = glowSprite(0xb04aff, 3); gl.position.y = 1.2; gl.material.opacity = 0.5; g.add(gl);
+  const gl = glowSprite(glow, 3); gl.position.y = 1.2; gl.material.opacity = 0.5; g.add(gl);
   g.position.set(P.pos.x, 0, P.pos.z); scene.add(g); return g;
 }

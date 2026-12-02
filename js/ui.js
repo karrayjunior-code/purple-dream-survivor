@@ -2,10 +2,10 @@
 // Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
 
 // ---------- Subida de nivel ----------
-// Cada bolita recogida: Gula de Cristal da +50% de exp; en los niveles 5, 10, 15… se gana un Don del Sueño (dones.js)
+// Cada bolita recogida: Gula de Cristal da +50% de exp; en los niveles 10, 20, 30… se gana un Don del Sueño (dones.js)
 function addXP(v) {
   P.xp += v * (P.gifts.gluttony ? 1.5 : 1); onOrb();
-  while (P.xp >= P.next) { P.xp -= P.next; P.lvl++; P.next = xpNeed(P.lvl); pendingLv++; if (P.lvl % 5 === 0) P.giftQ.push(P.lvl); onLevel(); }
+  while (P.xp >= P.next) { P.xp -= P.next; P.lvl++; P.next = xpNeed(P.lvl); pendingLv++; if (P.lvl % 10 === 0) P.giftQ.push(P.lvl); onLevel(); }
   if ((pendingLv > 0 || P.giftQ.length) && state === 'play') nextOverlay();
 }
 let curOpts = [];
@@ -13,6 +13,11 @@ function openLevelUp() {
   SND.play('levelup', 2.2);   // más fuerte y con destello dorado
   if (!SIM) { const f = $('lvflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; }); }
   burst(P.pos.x, 1.2, P.pos.z, 40, 0xffb300, 6, 6, 0.7); groundRing(P.pos.x, P.pos.z, 0xffb300, 0.9, 0.5, 5, 0.5);
+  // Ruleta del Soñador: una reliquia al azar (nueva o que ya tienes) en vez de elegir; si no queda ninguna, se elige normal
+  if (hasGift('roulette')) {
+    const full = Object.keys(P.passives).length >= relicSlots(), rl = Object.keys(PASSIVES).filter(k => (P.passives[k] || 0) < PASSIVES[k].max && (P.passives[k] || !full));
+    if (rl.length) { const k = pick(rl); curOpts = [{ kind: 'passive', key: k, lvl: (P.passives[k] || 0) + 1 }]; if (!SIM) banner('Ruleta: ' + PASSIVES[k].name, 1.5, PASSIVES[k].ic); return choose(0); }
+  }
   state = 'levelup'; hideJoy();
   const pool = [];
   // Inventario 6 + 6: con los huecos llenos solo salen mejoras de lo que ya tienes

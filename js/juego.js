@@ -15,7 +15,7 @@ function bonus(k) {
   for (const r in P.passives) { const b = DB.relics[r].bonus; if (b[0] === k) v += b[1] * P.passives[r]; }
   for (const m of P.mods) if (m[k]) v += m[k];
   for (const i of P.items) { const m = DB.items[i].mods; if (m && m[k]) v += m[k]; }   // objetos especiales
-  for (const g in P.gifts) { const m = DB.gifts[g].mods; if (m && m[k]) v += m[k]; }   // Dones del Sueño
+  for (const g in P.gifts) { let m = DB.gifts[g].mods; if (typeof m === 'function') m = m(); if (m && m[k]) v += m[k]; }   // Dones del Sueño
   return DB.caps[k] !== undefined ? Math.min(v, DB.caps[k]) : v;
 }
 const dmgMul = () => 1 + bonus('dmg');
@@ -64,8 +64,9 @@ function spawnEnemy(type, x, z) {
   enemies.push(e); return e;
 }
 function chooseType() {
-  const pool = WAVES.filter(w => tEq() * 60 >= w.t); let tot = pool.reduce((s, w) => s + w.w, 0), r = Math.random() * tot;
-  for (const w of pool) { r -= w.w; if (r <= 0) return w.type; } return 'goblin';
+  const ww = w => w.w * (w.type === 'gnome' && P.gifts.gnomePact ? 3 : 1);   // Pacto con el Gnomo: el triple de gnomos
+  const pool = WAVES.filter(w => tEq() * 60 >= w.t); let tot = pool.reduce((s, w) => s + ww(w), 0), r = Math.random() * tot;
+  for (const w of pool) { r -= ww(w); if (r <= 0) return w.type; } return 'goblin';
 }
 // Golpe a un enemigo. Los dos poderes de una fusión hacen +50% de daño.
 function hurt(e, dmg, src) {
@@ -94,7 +95,8 @@ function kill(e, src) {
   burst(p.x, 0.8, p.z, e.def.boss ? 60 : 5, e.def.boss ? 0xffb300 : 0xb04aff, e.def.boss ? 9 : 2.5, 3, 0.5);
   if (e.def.boss) { bossDie(e); return; }
   if (e.elite) eliteDie(e);
-  dropGem(p.x, p.z, e.def.xp * (Math.random() < luck() / 2 ? 2 : 1));   // suerte: bolitas dobles (la mitad de la suerte)
+  // suerte: bolitas dobles (la mitad de la suerte); Pacto con el Gnomo: gnomos ×2; Lluvia de Oro (dones.js)
+  goldRainDrop(p.x, p.z, e.def.xp * (Math.random() < luck() / 2 ? 2 : 1) * (P.gifts.gnomePact && (e.type === 'gnome' || e.type === 'minignome') ? 2 : 1));
   if (src === 'moths' && P.evo.moths) mothSpawn(p.x, p.z);   // Plaga Lunar
   if (e.def.split) for (let i = 0; i < 2; i++) spawnEnemy('minignome', p.x + rand(-0.8, 0.8), p.z + rand(-0.8, 0.8));
 }
@@ -113,7 +115,8 @@ function damagePlayer(d, src) {
   if (src && src.startsWith('helioth') && P.items.includes('dragonScale')) return;   // Escama del Dragón Antiguo: inmune al fuego
   if (Math.random() < bonus('dodge')) { burst(P.pos.x, 1.2, P.pos.z, 6, 0xe2c4ff, 2, 1, 0.3); return; }   // esquiva (aún sin fuentes)
   d = Math.max(1, d * MODE.dmg - armor());   // daño de la dificultad   // armadura: resta por golpe, mínimo 1 de daño
-  if (src) P.hurtBy[src] = (P.hurtBy[src] || 0) + d; P.hp -= d; P.inv = BAL.invuln; mageUpper('hit'); SND.play('hurt');
+  if (src) P.hurtBy[src] = (P.hurtBy[src] || 0) + d; if (SIM && boss) SIM.cur.bossHurt[boss.idx] = (SIM.cur.bossHurt[boss.idx] || 0) + d / P.maxHp;   // vida perdida contra cada jefe
+  P.hp -= d; P.inv = BAL.invuln; mageUpper('hit'); SND.play('hurt'); onHurt();   // Espejismo (dones.js)
   const f = $('dmgflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; });
 }
 
@@ -121,7 +124,8 @@ function damagePlayer(d, src) {
 // Proyectil del jugador: o = { mesh, x, y, z, vx, vz, dmg, pierce, life, src, hr (radio), knock (empuje), trail (colores), spin }
 function shoot(o) {
   o.mesh.position.set(o.x, o.y === undefined ? 1.2 : o.y, o.z); scene.add(o.mesh);
-  const b = Object.assign({ life: 1.3, pierce: 0, src: 'eye', hr: 0.25, hit: new Set(), enemy: false }, o); bolts.push(b); return b;
+  const b = Object.assign({ life: 1.3, pierce: 0, src: 'eye', hr: 0.25, hit: new Set(), enemy: false }, o); if (P.gifts.vertigo) b.pierce += 2;   // Vértigo
+  bolts.push(b); return b;
 }
 function fireBolt(from, tx, tz, dmg, pierce) {
   SND.play('eye');

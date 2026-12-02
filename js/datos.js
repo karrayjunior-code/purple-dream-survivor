@@ -107,8 +107,8 @@ const DB = {
     dreamcatcher:  { active: true, ic: 'catcher',     name: 'Atrapasueños',              desc: 'Cada 60 s atrae todas las bolitas del mapa.', from: 'común', pool: ['comun'], rarity: 'raro' },
     phoenixFeather:{ active: true, ic: 'phoenix',     name: 'Pluma de Fénix',            desc: 'Al morir, renaces una vez con toda la vida (la pluma se consume).', from: 'común', pool: ['comun'], rarity: 'legendario' },
   },
-  // Dones del Sueño (Fase 4): en los niveles 5, 10, 15… eliges 1 de 3 cartas doradas; no ocupan hueco ni se repiten.
-  // Los legendarios solo salen en los niveles 25 y 50. mods: igual que en los objetos. Efectos en js/dones.js (hasGift).
+  // Dones del Sueño (Fase 4): en los niveles 10, 20, 30… eliges 1 de 3 cartas doradas; no ocupan hueco ni se repiten.
+  // Los legendarios solo salen en los niveles 30 y 50; los que han salido en partidas recientes pesan menos (giftSeen). mods: igual que en los objetos. Efectos en js/dones.js (hasGift).
   gifts: {
     thirdEye:     { ic: 'thirdeye',    name: 'Tercer Ojo',         desc: '+1 opción en cada subida de nivel.', rarity: 'epico' },
     dreamTwin:    { ic: 'twin',        name: 'Gemelo Onírico',     desc: 'Un clon tuyo lanza tus poderes al 40% de daño.', rarity: 'legendario', mods: { dmg: 0.4 } },
@@ -122,6 +122,22 @@ const DB = {
     ambition:     { ic: 'ambition',    name: 'Ambición',           desc: 'Los cofres dan 1 objeto más, pero los enemigos tienen +15% de vida.', rarity: 'raro' },
     stormEye:     { ic: 'stormeye',    name: 'Ojo de la Tormenta', desc: 'Cada 50 bolitas recogidas, cae un rayo en cadena.', rarity: 'raro' },
     lavaPact:     { ic: 'lavapact',    name: 'Pacto de Lava',      desc: '+40% de daño, pero no regeneras vida.', rarity: 'epico', mods: { dmg: 0.4 } },
+    // mods puede ser una función (bonus que cambian durante la partida); se sigue sumando con los topes de DB.caps
+    tide:         { ic: 'tide',        name: 'Marea Morada',       desc: 'Cada 20 s una ola recorre la pantalla y empuja a todos los enemigos.', rarity: 'raro' },
+    shadow:       { ic: 'shadow',      name: 'Segunda Sombra',     desc: 'Tu sombra repite el último poder que lanzaste.', rarity: 'legendario' },
+    starHunger:   { ic: 'hunger',      name: 'Hambre Estelar',     desc: '+0,1% de daño por enemigo muerto en la partida (máximo +30%).', rarity: 'epico', mods: () => ({ dmg: Math.min(0.3, P.kills * 0.001) }) },
+    glassFeet:    { ic: 'glassfeet',   name: 'Pies de Cristal',    desc: '+25% velocidad, −20% vida.', rarity: 'raro', mods: { speed: 0.25, hp: -0.2 } },
+    graveyard:    { ic: 'grave',       name: 'Cementerio Andante', desc: 'Los élites que matas reviven como aliados 20 s.', rarity: 'epico' },
+    borrowedEyes: { ic: 'eyeally',     name: 'Ojos Prestados',     desc: 'Los ojos flotantes enemigos se vuelven aliados al tocarlos.', rarity: 'raro' },
+    fever:        { ic: 'fever',       name: 'Sueño Febril',       desc: '+30% cadencia, pero pierdes 1 de vida por segundo mientras no matas.', rarity: 'epico', mods: { cd: 0.3 } },
+    roulette:     { ic: 'roulette',    name: 'Ruleta del Soñador', desc: 'Cada nivel te da una reliquia al azar en vez de elegir.', rarity: 'epico' },
+    newMoon:      { ic: 'newmoon',     name: 'Luna Nueva',         desc: 'Cada 60 s llega una noche de 15 s en la que tus poderes hacen ×2 de daño.', rarity: 'legendario', mods: () => (newMoonT > 0 ? { dmg: 1 } : {}) },
+    gnomePact:    { ic: 'gnomepact',   name: 'Pacto con el Gnomo', desc: 'Los gnomos dan el doble de exp, pero salen el triple.', rarity: 'raro' },
+    mirage:       { ic: 'mirage',      name: 'Espejismo',          desc: 'Al recibir daño dejas un clon que distrae a los enemigos 3 s.', rarity: 'epico' },
+    giantHeart:   { ic: 'giantheart',  name: 'Corazón Gigante',    desc: '+100% vida, pero eres el doble de grande.', rarity: 'epico', mods: { hp: 1 } },
+    goldRain:     { ic: 'goldrain',    name: 'Lluvia de Oro',      desc: '+50% de bolitas de 25, pero las de 1 desaparecen.', rarity: 'raro' },
+    vertigo:      { ic: 'vertigo',     name: 'Vértigo',            desc: 'El mapa gira despacio, pero tus proyectiles atraviesan +2 enemigos.', rarity: 'epico' },
+    lastBreath:   { ic: 'lastbreath',  name: 'Último Aliento',     desc: 'Por debajo del 20% de vida, +80% de daño y velocidad.', rarity: 'legendario', mods: () => (P.hp < P.maxHp * 0.2 ? { dmg: 0.8, speed: 0.8 } : {}) },
   },
   // Bolitas de experiencia (valor, color, tamaño)
   orbs: [ { v: 1, color: 0x5ff6ff, s: 0.22 }, { v: 5, color: 0xd070ff, s: 0.3 }, { v: 25, color: 0xffc020, s: 0.4, aura: true }, { v: 100, color: 0xff3050, s: 0.56, aura: true } ],
@@ -139,9 +155,13 @@ const DB = {
     // Jefes del escenario 1 (Fase 4): vida (en Normal; ×bossHp de la dificultad), daño por contacto y daño de sus ataques con aviso. Vida = tiempo
     // objetivo (jefe 1: 45-60 s, jefe 2: 60-90 s, final: 90-120 s) × DPS medido con el simulador en ese minuto
     bosses: [
-      { type: 'helioth',   hp: 2000,  dmg: 8,  bolt: 4 },
-      { type: 'gnomeking', hp: 10000, dmg: 10, slam: 14, fan: 6 },
-      { type: 'giant',     hp: 50000, dmg: 12, slam: 20, bolt: 12, beam: 16 } ],
+      { type: 'helioth',   hp: 2000,  dmg: 8,  bolt: 4, rain: 10 },
+      { type: 'gnomeking', hp: 10000, dmg: 12, slam: 20, fan: 9 },
+      { type: 'giant',     hp: 50000, dmg: 14, slam: 24, bolt: 14, beam: 20 } ],
+    // Segunda fase de los jefes (al 50% de vida): avisos ×warn (más cortos) y velocidad ×speed
+    bossP2: { warn: 0.7, speed: 1.3 },
+    // Invocaciones durante el combate: cada every[0] s (every[1] en la segunda fase) n enemigos (+p2) salen de portales a 7-10 m de ti
+    bossSummon: { type: ['eye', 'gnome', 'skeleton'], n: [4, 5, 6], p2: 3, every: [14, 9] },
     hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
     // Setas curativas: cada 30-45 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
     heal: { every: [30, 45], max: 3, pct: 0.2, grow: 2 },
@@ -163,9 +183,9 @@ const BAL = DB.balance;
 // estiran o encogen a la duración de la dificultad (élites y oleadas también). Normal se desbloquea al ganar Fácil y
 // Pesadilla al ganar Normal (localStorage 'pds_unlock').
 DB.modes = [
-  { name: 'Fácil',     dur: 10, at: [180, 360, 600],  hp: 1,    dmg: 1,    cap: 1,    dust: 1,   bossHp: [0.45, 0.7, 1] },
-  { name: 'Normal',    dur: 15, at: [300, 600, 900],  hp: 1.25, dmg: 1.25, cap: 1.25, dust: 1.5, bossHp: [1.4, 4, 1.2] },
-  { name: 'Pesadilla', dur: 20, at: [360, 780, 1200], hp: 1.6,  dmg: 1.6,  cap: 1.6,  dust: 2.5, bossHp: [1.6, 5, 1.5] } ];
+  { name: 'Fácil',     dur: 10, at: [180, 360, 600],  hp: 1.15, dmg: 1.15, cap: 1.1,  dust: 1,   bossHp: [0.45, 0.7, 1.1] },
+  { name: 'Normal',    dur: 15, at: [300, 600, 900],  hp: 1.5,  dmg: 1.5,  cap: 1.4,  dust: 1.5, bossHp: [1.3, 4, 1.2] },
+  { name: 'Pesadilla', dur: 20, at: [360, 780, 1200], hp: 2.3,  dmg: 2.1,  cap: 1.8,  dust: 2.5, bossHp: [1.6, 7, 2.5] } ];
 let MODE = DB.modes[0];
 const tEq = () => time / 60 * 15 / MODE.dur;   // minuto equivalente de la partida de 15 min (curvas, élites, oleadas)
 // Exp para pasar del nivel l al l+1: 3 + 19,2·l + 0,56·l², con los 4 primeros niveles más baratos (52%, 64%, 76%, 88%)

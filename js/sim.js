@@ -12,12 +12,12 @@ const SIM = (() => {
 function simStart() {
   MODE = DB.modes[SIM.mode]; reset(); state = 'play'; $('start').classList.add('hidden');
   SIM.ang = rand(0, TAU); SIM.dir = Math.random() < 0.5 ? 1 : -1;
-  SIM.cur = { lvlAt: [], dmgAt: [], bossSpawn: [], bossKill: [], minute: 0 };
+  SIM.cur = { lvlAt: [], dmgAt: [], bossSpawn: [], bossKill: [], bossHurt: [], minute: 0 };
 }
 function simDmg() { return Object.values(P.dmgBy).reduce((a, b) => a + b, 0); }
 function simEnd(reason) {
   const c = SIM.cur;
-  SIM.runs.push({ reason, hurtBy: { ...P.hurtBy }, t: time, lvl: P.lvl, kills: P.kills, lvlAt: c.lvlAt, dmgAt: c.dmgAt, bossKill: c.bossKill, dmgBy: { ...P.dmgBy }, powers: { ...P.powers }, passives: { ...P.passives }, elites: P.elites, chests: P.chests, evoAt: P.evoAt.slice(), evo: Object.keys(P.evo), fuseAt: P.fuseAt.slice(), fused: Object.keys(P.fused), healed: P.healed || 0, items: P.itemsGot.slice(), gifts: Object.keys(P.gifts), curses: P.curses, revives: P.revives });
+  SIM.runs.push({ reason, hurtBy: { ...P.hurtBy }, t: time, lvl: P.lvl, kills: P.kills, lvlAt: c.lvlAt, dmgAt: c.dmgAt, bossKill: c.bossKill, bossHurt: c.bossHurt, dmgBy: { ...P.dmgBy }, powers: { ...P.powers }, passives: { ...P.passives }, elites: P.elites, chests: P.chests, evoAt: P.evoAt.slice(), evo: Object.keys(P.evo), fuseAt: P.fuseAt.slice(), fused: Object.keys(P.fused), healed: P.healed || 0, items: P.itemsGot.slice(), gifts: Object.keys(P.gifts), curses: P.curses, revives: P.revives });
   if (SIM.runs.length >= SIM.n) { SIM.done = true; state = 'sim-done'; simReport(); } else simStart();
 }
 function simStep(dt) {
@@ -67,7 +67,7 @@ function simReport() {
   out += '\n';
   BAL.bosses.forEach((b0, i) => { const b = { type: b0.type, at: MODE.at[i] };
     const bk = R.map(r => r.bossKill[i]).filter(v => v !== undefined), died = R.filter(r => r.reason === 'muerte' && r.t > b.at && r.bossKill[i] === undefined).length;
-    out += `${BOSS_INFO[b.type].name} (min ${b.at / 60}): muerto en ${bk.length}/${R.filter(r => r.t > b.at).length} partidas que llegan · mueren contra él ${died} · combate medio ${f1(avg(bk))} s · min ${f1(Math.min(...bk))} · max ${f1(Math.max(...bk))}\n`;
+    out += `${BOSS_INFO[b.type].name} (min ${b.at / 60}): muerto en ${bk.length}/${R.filter(r => r.t > b.at).length} partidas que llegan · mueren contra él ${died} · combate medio ${f1(avg(bk))} s · min ${f1(Math.min(...bk))} · max ${f1(Math.max(...bk))} · vida perdida media ${(avg(R.filter(r => r.bossHurt[i] !== undefined).map(r => r.bossHurt[i])) * 100).toFixed(0)}%\n`;
   });
   const ev = R.flatMap(r => r.evoAt), first = R.map(r => r.evoAt[0]).filter(v => v !== undefined), fu = R.flatMap(r => r.fuseAt), evN = {};
   for (const r of R) for (const k of r.evo) evN[k] = (evN[k] || 0) + 1;

@@ -21,7 +21,7 @@ Purple Dream Survivor necesita tres capas para pasar de demo a juego completo: d
 
 Una partida dura 15 minutos y tiene tres picos marcados por jefes; quien llega al final puede seguir en el modo sin fin para ganar más Polvo de Sueño.
 
-**Dificultades** (`DB.modes`): Fácil 10 min (jefes 3/6/10, enemigos ×1), Normal 15 min (jefes 5/10/15, vida y daño ×1,25, más cantidad, Polvo ×1,5) y Pesadilla 20 min (jefes 6/13/20, ×1,6, muchos más, Polvo ×2,5). Normal se abre al ganar Fácil y Pesadilla al ganar Normal. Las curvas, élites y oleadas de esta tabla están en minutos de la partida de 15 min y se estiran o encogen a la duración (`tEq()`); la vida de los jefes se ajusta por dificultad (`bossHp`).
+**Dificultades** (`DB.modes`): Fácil 10 min (jefes 3/6/10, vida y daño de enemigos ×1,15), Normal 15 min (jefes 5/10/15, ×1,5, cantidad ×1,4, Polvo ×1,5) y Pesadilla 20 min (jefes 6/13/20, vida ×2,3, daño ×2,1, cantidad ×1,8, Polvo ×2,5). Objetivo con el bot del simulador (juega peor que una persona): gana Fácil el 60%, Normal el 25% y Pesadilla el 5% como mucho. Normal se abre al ganar Fácil y Pesadilla al ganar Normal. Las curvas, élites y oleadas de esta tabla están en minutos de la partida de 15 min y se estiran o encogen a la duración (`tEq()`); la vida de los jefes se ajusta por dificultad (`bossHp`).
 
 | Minuto | Qué pasa | Recompensa |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ Una partida dura 15 minutos y tiene tres picos marcados por jefes; quien llega a
 
 - Inventario: 6 poderes y 6 reliquias (pasivas). Cuando está lleno, solo salen mejoras de lo que ya tienes.
 - Cada nivel: elige 1 de 3 opciones (4 con el árbol de Fortuna). Desbloqueables: volver a tirar, descartar y saltar.
-- Cada 5 niveles: un Don del Sueño.
+- Cada 10 niveles: un Don del Sueño.
 - La dificultad sube por tiempo (vida, velocidad y cantidad de enemigos) y no por nivel del jugador.
 - Al morir o terminar: pantalla de resumen con tiempo, nivel, enemigos, jefes, daño por poder y Polvo ganado.
 
@@ -150,9 +150,9 @@ Efecto combinado: Lunas Eléctricas (cada luna lanza un rayo al enemigo cercano 
 
 En la pausa hay un Grimorio con las recetas descubiertas (se guardan entre partidas); las nuevas aparecen como "???" (solo se ve el poder de partida) hasta conseguirlas.
 
-## Dones del Sueño (cada 5 niveles)
+## Dones del Sueño (cada 10 niveles)
 
-En los niveles 5, 10, 15, 20… sale una elección de 3 cartas doradas: un Don. Cambia la forma de jugar, no ocupa hueco del inventario y no se repite. Los niveles 25 y 50 ofrecen Dones legendarios (borde rojo).
+En los niveles 10, 20, 30… sale una elección de 3 cartas doradas: un Don. Cambia la forma de jugar, no ocupa hueco del inventario y no se repite. Los niveles 30 y 50 ofrecen Dones legendarios (borde rojo). Para que no salgan siempre los mismos, los Dones que han salido en las últimas 30 cartas (de esta y de partidas anteriores, `localStorage` `pds_giftSeen`) pesan menos: peso de su rareza ÷ (1 + veces que han salido).
 
 | Don | Efecto | Rareza |
 | --- | --- | --- |
@@ -168,6 +168,21 @@ En los niveles 5, 10, 15, 20… sale una elección de 3 cartas doradas: un Don. 
 | Ambición | Los cofres dan 1 objeto más, pero los enemigos tienen +15% de vida | Raro |
 | Ojo de la Tormenta | Cada 50 bolitas recogidas, cae un rayo en cadena | Raro |
 | Pacto de Lava | +40% de daño, pero no regeneras vida | Épico |
+| Marea Morada | Cada 20 s una ola recorre la pantalla y empuja a todos los enemigos (no a élites ni jefes) | Raro |
+| Segunda Sombra | Tu sombra repite el último poder que lanzaste (cada 2,5 s) | Legendario |
+| Hambre Estelar | +0,1% de daño por enemigo muerto en la partida (máximo +30%) | Épico |
+| Pies de Cristal | +25% velocidad, −20% vida | Raro |
+| Cementerio Andante | Los élites que matas reviven como aliados 20 s (golpean ×3 que un gnomo aliado) | Épico |
+| Ojos Prestados | Los ojos flotantes enemigos se vuelven aliados (20 s) al tocarlos | Raro |
+| Sueño Febril | +30% cadencia, pero pierdes 1 de vida por segundo mientras no matas (3 s sin matar; nunca baja de 1) | Épico |
+| Ruleta del Soñador | Cada nivel te da una reliquia al azar en vez de elegir (si no queda ninguna, eliges normal) | Épico |
+| Luna Nueva | Cada 60 s llega una noche de 15 s en la que tus poderes hacen ×2 de daño (+100%, dentro del tope de daño) | Legendario |
+| Pacto con el Gnomo | Los gnomos dan el doble de exp, pero salen el triple | Raro |
+| Espejismo | Al recibir daño dejas un clon que distrae a los enemigos 3 s | Épico |
+| Corazón Gigante | +100% vida, pero eres el doble de grande (y los golpes te alcanzan antes) | Épico |
+| Lluvia de Oro | +50% de bolitas de 25, pero las de 1 desaparecen (su valor ×1,5 sale en bolitas de 25) | Raro |
+| Vértigo | El mapa gira despacio (una vuelta cada ~105 s), pero tus proyectiles atraviesan +2 enemigos | Épico |
+| Último Aliento | Por debajo del 20% de vida, +80% de daño y velocidad (dentro de los topes) | Legendario |
 
 ## Jefes, cofres y objetos especiales
 
@@ -293,7 +308,9 @@ Fórmulas: vida = 1 + 0,12·t + 0,012·t²; daño = 1 + 0,06·t; velocidad +2% p
 **Élites y jefes**
 - Élite: 40 veces la vida de un enemigo normal de ese minuto; ataque con aviso.
 - Jefes ajustados por tiempo para matarlos con la build esperada: jefe 1 en 45–60 s, jefe 2 en 60–90 s, jefe final en 90–120 s. Vida = ese tiempo × DPS esperado en ese minuto (medido con simulaciones).
-- 2–3 ataques con aviso por jefe; un buen jugador no debería recibir más del 30% de su vida en el combate.
+- 2–3 ataques con aviso por jefe; objetivo: un buen jugador pierde entre el 40% y el 60% de su vida en cada jefe (el bot, que juega peor, pierde más).
+- **Segunda fase al 50% de vida:** se enfurece (aviso en pantalla), se mueve un 30% más rápido, los avisos duran un 30% menos y gana ataques nuevos o combinados: Helioth = doble anillo de fuego, espiral de fuego y anillo + lluvia de fuego a la vez; Rey Gnomo = anillo de 10 bolas de ácido al caer de cada salto y abanico + salto a la vez; Gigante de Piedra = el puñetazo suelta un anillo de 12 chispas y tormenta de rayos + rayo recto a la vez.
+- **Invocaciones:** durante el combate, cada 14 s (9 s en la segunda fase) se abren portales violetas a 7-10 m del jugador de los que salen enemigos: Helioth 4 ojos, Rey Gnomo 5 gnomos, Gigante 6 esqueletos (+3 en la segunda fase). Helioth tiene además lluvia de fuego (círculos naranjas sobre ti y alrededor).
 
 **Fuentes de poder**
 
@@ -302,7 +319,7 @@ Fórmulas: vida = 1 + 0,12·t + 0,012·t²; daño = 1 + 0,06·t; velocidad +2% p
 | Niveles y poderes | Base del cálculo | Incluidos en la tabla de arriba |
 | Evoluciones | ×2–×3 el poder evolucionado | La primera hacia el minuto 6–8; el jefe 2 la da por hecha |
 | Fusiones | ×1,5 sobre los dos poderes | Valen sobre todo por liberar hueco |
-| Dones | ×1,1–×1,3 cada uno | Legendarios solo en niveles 25 y 50 |
+| Dones | ×1,1–×1,3 cada uno | Legendarios solo en niveles 30 y 50 |
 | Objetos de jefe | ×1,1–×1,25 cada uno | Máximo 3 |
 | Árbol completo | ×1,6 en total | Se ajusta con árbol a medias |
 | Personajes | Ventaja ≈ desventaja | Todos llegan al min 15 con una partida media |
@@ -391,4 +408,7 @@ En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.m
   - Dificultades Fácil / Normal / Pesadilla (ver Bucle de partida) con desbloqueo en `localStorage`. El "Seguir en Pesadilla" de la victoria pasa a llamarse "Seguir sin fin".
   - Ritmo: mago +10% (6,6); 45 enemigos a la vez desde el inicio y grupos más grandes; oleada de relleno si hay pocos enemigos a menos de 20 m; nivel ≈5 en el minuto 1; racha de muertes en el HUD (premio de 12 bolitas cada 100); explosión de partículas con 8 muertes en 0,4 s; destello dorado y sonido más fuerte al subir de nivel.
   - Equilibrio (3 rondas de 20 partidas por dificultad). Ronda 1 (todos los jefes ×1): Fácil 15/20, Normal 15/20, Pesadilla 7/20; nivel 86 en el minuto 10 de Normal por la exp extra. Ronda 2 (exp más cara y menos relleno): Fácil 6/20, Normal 8/20, Pesadilla 7/20; Helioth mata a casi todos los que mueren. Ronda 3 (exp de la ronda 1, relleno suave, `bossHp` Fácil 0,45/0,7/1, Normal 1,4/4/1,2, Pesadilla 1,6/5/1,5): Fácil 9/20, Normal 14/20, Pesadilla 10/20. **No se cumplen los objetivos** (Fácil casi siempre, Normal 50%, Pesadilla <20%): al encoger las curvas a 10 min, Fácil sube de dificultad más deprisa al principio y es más difícil que Normal en los minutos 2-5; y quien pasa el primer jefe se dispara (nivel 100+) y casi siempre gana. Pendiente: no encoger el principio de Fácil y subir más la vida y el daño de Pesadilla.
-
+- **Más difícil, jefes con segunda fase y 15 Dones nuevos (antes de la Fase 5):**
+  - Jefes: segunda fase al 50% (más rápidos, avisos ×0,7, ataques nuevos y combinados), invocaciones cada 14 s / 9 s y lluvia de fuego de Helioth (ver Jefes). Rey Gnomo: contacto 12, salto 20, ácido 9; Gigante: contacto 14, puñetazo 24, rayos 14, rayo recto 20; Helioth: lluvia 10 (`DB.balance.bosses`, `bossP2`, `bossSummon`).
+  - Dones cada 10 niveles (legendarios en el 30 y el 50), 15 Dones nuevos (27 en total) y menos peso para los que han salido hace poco. `mods` de un Don puede ser una función (Hambre Estelar, Luna Nueva, Último Aliento): se suma en `bonus()` con los topes.
+  - Equilibrio (3 rondas de 20 partidas por dificultad; el simulador muestra ahora la vida perdida contra cada jefe). Ronda 1 (enemigos Fácil ×1,15, Normal ×1,5, Pesadilla ×2): vencen Fácil 13/20, Normal 6/20, Pesadilla 5/20; quien pasa a Helioth casi siempre gana. Ronda 2 (más vida y daño de enemigos y más vida del Rey Gnomo y el Gigante): Fácil 4/20, Normal 2/20, Pesadilla 0/20. Ronda 3 (Fácil ×1,15 y jefes 0,45/0,8/1,2; Normal ×1,5 y 1,4/4,5/1,4; Pesadilla vida ×2,3, daño ×2,1, cantidad ×1,8 y 1,6/7/2,5): Fácil 9/20, Normal 1/20, Pesadilla 0/20. El bot pierde de media un 89-113% de su vida contra Helioth (muere muchas veces contra él), 74-86% contra el Rey Gnomo y 57-64% contra el Gigante; un buen jugador, que esquiva mejor, debería quedarse en el 40-60%. Con 20 partidas el ruido es de ±10 puntos (Normal dio 6/20 y 1/20 con casi los mismos enemigos). Después se bajó la vida de los jefes de Fácil (0,45/0,7/1,1) y Normal (1,3/4/1,2) sin volver a simular, buscando 60% y 25%. Pendiente: medir con 50 partidas por dificultad.

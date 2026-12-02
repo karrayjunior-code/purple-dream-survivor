@@ -26,6 +26,7 @@ function update(dt) {
   if (keys.w || keys.arrowup) mz -= 1; if (keys.s || keys.arrowdown) mz += 1;
   if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
   mx += joy.x; mz += joy.y;
+  if (camYaw && !SIM) { const c = Math.cos(camYaw), s = Math.sin(camYaw); [mx, mz] = [mx * c + mz * s, -mx * s + mz * c]; }   // Vértigo: controles según la cámara girada
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
   const sp = pSpeed();
   P.pos.x = Math.max(-180, Math.min(180, P.pos.x + mx * sp * dt));
@@ -59,8 +60,10 @@ function update(dt) {
   // Enemigos
   for (const e of enemies) {
     if (e.dead) continue;
-    const g = e.g, dx = P.pos.x - g.position.x, dz = P.pos.z - g.position.z, d = Math.hypot(dx, dz) || 0.001;
-    if (d > DESPAWN && !e.def.boss) { const [x, z] = spawnPoint(); g.position.set(x, 0, z); pushOut(g.position, e.r * 0.8); continue; }
+    // Espejismo: los enemigos normales persiguen al clon mientras dura (los disparos también van a por él)
+    const g = e.g, tg = decoy && !e.big ? decoy : P.pos, dx = tg.x - g.position.x, dz = tg.z - g.position.z, d = Math.hypot(dx, dz) || 0.001;
+    const dp = tg === P.pos ? d : Math.hypot(P.pos.x - g.position.x, P.pos.z - g.position.z);
+    if (dp > DESPAWN && !e.def.boss) { const [x, z] = spawnPoint(); g.position.set(x, 0, z); pushOut(g.position, e.r * 0.8); continue; }
     e.slow -= dt; e.moonCd -= dt; e.stun -= dt; e.tslow -= dt;
     if (e.stun > 0 && !e.big) e.ph -= dt * (0.55 + e.speed * 0.32) * TAU;   // aturdido: la animación de andar se para
     // aturdido (Campana) = quieto, salvo jefes; Reloj roto frena más que el ajedrez
@@ -81,7 +84,7 @@ function update(dt) {
     if (!e.def.boss && e.hold <= 0) g.rotation.y = Math.atan2(dx, dz) + (e.fear > 0 && !e.big ? Math.PI : 0);
     if (e.def.boss) updateBoss(e, dt); else e.hitA -= dt;
     if (e.hitT > 0) { e.hitT -= dt; g.scale.setScalar(e.sc * (1 + e.hitT * (e.def.boss ? 0.5 : 2))); } else g.scale.setScalar(e.sc);
-    if (d < e.r + 0.5 && !e.air && introT <= 0) { if (P.inv <= 0) damagePlayer(e.dmg, e.type); thorns(e, dt); }   // Corona de Espinas (dones.js)
+    if (dp < e.r + pRad() && !e.air && introT <= 0) { if (e.type === 'eye' && !e.elite && hasGift('borrowedEyes')) { borrowEye(e); continue; } if (P.inv <= 0) damagePlayer(e.dmg, e.type); thorns(e, dt); }   // Ojos Prestados y Corona de Espinas (dones.js)
     if (e.def.shoots && !(e.stun > 0)) { e.shootT -= dt; if (e.shootT <= 0 && d < BAL.hoodRange && time - hoodLast >= BAL.hoodGap) { hoodLast = time; enemyBolt(g.position.x, g.position.z, dx / d, dz / d, BAL.hoodSpeed, BAL.hoodBolt * DB.curve.dmg(tEq())); e.shootT = rand(BAL.hoodEvery[0], BAL.hoodEvery[1]); } }
   }
   // Separación para que no se amontonen (rejilla espacial: evita comparar todos con todos)
@@ -114,7 +117,7 @@ function update(dt) {
     let dead = b.life <= 0;
     if (b.enemy) {
       const dx = P.pos.x - b.mesh.position.x, dz = P.pos.z - b.mesh.position.z;
-      if (dx * dx + dz * dz < 0.45 && P.inv <= 0) { damagePlayer(b.dmg, b.src || 'disparo'); dead = true; }
+      if (dx * dx + dz * dz < 0.45 * (pRad() / 0.5) ** 2 && P.inv <= 0) { damagePlayer(b.dmg, b.src || 'disparo'); dead = true; }
     } else {
       for (const e of enemies) {
         if (e.dead || b.hit.has(e)) continue;
@@ -186,6 +189,7 @@ function updateHud() {
   }
 }
 
+camera.rotation.order = 'YXZ';   // giro (Vértigo) antes que la inclinación
 const camOff = new THREE.Vector3(), sepGrid = new Map(); let streakShown = -1;
 let last = performance.now();
 reset();
@@ -212,8 +216,8 @@ function loop(now) {
   } else {   // tercera persona: cámara a ~42-45º detrás del mago, mago algo por debajo del centro
     const el = (portrait ? 45 : 42) * Math.PI / 180, D = portrait ? 20 : 14.5;
     const pitch = el - Math.atan(Math.tan(camera.fov / 2 * Math.PI / 180) * 0.2);   // mago al ~60% de la altura de pantalla
-    camOff.set(P.pos.x, Math.sin(el) * D + 0.8, P.pos.z + Math.cos(el) * D);
-    camera.position.lerp(camOff, Math.min(1, dt * 8)); camera.rotation.set(-pitch, 0, 0);
+    camOff.set(P.pos.x + Math.sin(camYaw) * Math.cos(el) * D, Math.sin(el) * D + 0.8, P.pos.z + Math.cos(camYaw) * Math.cos(el) * D);   // Vértigo: camYaw gira despacio
+    camera.position.lerp(camOff, Math.min(1, dt * 8)); camera.rotation.set(-pitch, camYaw, 0);
   }
   updateSky();
   renderEnemies();
