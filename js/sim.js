@@ -80,7 +80,8 @@ function simReport() {
   const tot = {}; let all = 0; for (const r of R) for (const k in r.dmgBy) { tot[k] = (tot[k] || 0) + r.dmgBy[k]; all += r.dmgBy[k]; }
   out += '\nReparto de daño total: ' + Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${POWERS[k].name} ${(v / all * 100).toFixed(0)}%`).join(' · ') + '\n';
   const maxShare = R.map(r => { const t = Object.values(r.dmgBy).reduce((a, b) => a + b, 0) || 1; return Math.max(...Object.values(r.dmgBy)) / t; });
-  out += `Partidas donde un poder hace >40% del daño: ${maxShare.filter(v => v > 0.4).length}/${n}\n`;
+  const domN = {}; R.forEach((r, i) => { if (maxShare[i] > 0.4) { const k = Object.entries(r.dmgBy).sort((a, b) => b[1] - a[1])[0][0]; domN[k] = (domN[k] || 0) + 1; } });
+  out += `Partidas donde un poder hace >40% del daño: ${maxShare.filter(v => v > 0.4).length}/${n} (${Object.entries(domN).map(([k, v]) => POWERS[k].name + ' ' + v).join(', ')})\n`;
   const hb = {}; let ht = 0; for (const r of R) for (const k in r.hurtBy) { hb[k] = (hb[k] || 0) + r.hurtBy[k]; ht += r.hurtBy[k]; }
   out += 'Daño recibido por fuente: ' + Object.entries(hb).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${(v / ht * 100).toFixed(0)}%`).join(' · ') + '\n';
   window.__sim = { runs: R, text: out };

@@ -27,12 +27,19 @@ function openLevelUp() {
   // Sorteo ponderado sin repetir: lo que ya tienes sale el doble de a menudo (ayuda a completar builds) y la reliquia
   // que falta para evolucionar un poder que ya tienes a nivel 4 o más, el triple
   curOpts = [];
+  // Poderes nuevos ofrecidos en las últimas partidas (últimas 40 cartas, localStorage 'pds_powSeen') pesan menos: 2 / (1 + veces)
+  let seen = []; if (!SIM) try { seen = JSON.parse(localStorage.getItem('pds_powSeen')) || []; } catch (e) {}
+  const newW = k => 2 / (1 + seen.filter(x => x === k).length);
   const wantRelic = k => Object.keys(P.powers).some(p => !P.evo[p] && P.powers[p] >= 4 && DB.evolutions[p].relic === k);
   while (curOpts.length < (hasGift('thirdEye') ? 4 : 3) && pool.length) {   // Tercer Ojo: 4 opciones
-    const w = pool.map(o => o.kind === 'passive' && o.lvl === 1 && wantRelic(o.key) ? 3 : o.lvl > 1 ? 2 : 1); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
+    const w = pool.map(o => o.kind === 'passive' && o.lvl === 1 && wantRelic(o.key) ? 3 : o.lvl > 1 ? 2 : o.kind === 'power' ? newW(o.key) : 1); let r = Math.random() * w.reduce((a, b) => a + b, 0), i = 0;
     while (i < pool.length - 1 && (r -= w[i]) > 0) i++;
     curOpts.push(pool.splice(i, 1)[0]);
   }
+  // Mientras queden huecos de poder, siempre sale al menos un poder nuevo (si no, cada poder faltaba en ~30% de las partidas)
+  const isNewP = o => o.kind === 'power' && o.lvl === 1, newP = pool.filter(isNewP);
+  if (!fullP && newP.length && curOpts.length && !curOpts.some(isNewP)) curOpts[curOpts.length - 1] = wpick(newP, o => newW(o.key));
+  if (!SIM) try { localStorage.setItem('pds_powSeen', JSON.stringify(seen.concat(curOpts.filter(isNewP).map(o => o.key)).slice(-40))); } catch (e) {}
   if (!curOpts.length) curOpts = [{ kind: 'heal' }];
   const box = $('cards'); box.innerHTML = '';
   curOpts.forEach((o, i) => {

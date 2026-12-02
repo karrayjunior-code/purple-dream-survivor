@@ -112,7 +112,7 @@ function update(dt) {
 
   // Proyectiles
   for (let i = bolts.length - 1; i >= 0; i--) {
-    const b = bolts[i]; b.life -= dt; b.mesh.position.x += b.vx * dt; b.mesh.position.z += b.vz * dt; if (b.spin) b.mesh.rotation.z += b.spin * dt;
+    const b = bolts[i], bk = b.enemy ? chronoSlow(b.mesh.position) : 1; b.life -= dt * bk; b.mesh.position.x += b.vx * dt * bk; b.mesh.position.z += b.vz * dt * bk;   // Reloj roto: balas lentas if (b.spin) b.mesh.rotation.z += b.spin * dt;
     { const bp = b.mesh.position; emit(bp.x + rand(-0.08, 0.08), bp.y + rand(-0.08, 0.08), bp.z + rand(-0.08, 0.08), -b.vx * 0.06 + rand(-0.4, 0.4), rand(-0.2, 0.4), -b.vz * 0.06 + rand(-0.4, 0.4), b.enemy ? 0xff5a00 : pick(b.trail || [0x9ffbff, 0xe2c4ff, 0x3ef0ff]), b.enemy ? 0.35 : 0.3); }   // estela
     let dead = b.life <= 0;
     if (b.enemy) {

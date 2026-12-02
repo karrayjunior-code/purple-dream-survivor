@@ -52,7 +52,7 @@ Una partida dura 15 minutos y tiene tres picos marcados por jefes; quien llega a
 | Campana del sueño | Sueño | Onda circular que aturde 1 s |
 | Portal galáctico | Vacío | Espiral que absorbe enemigos (ya existe) |
 | Tormenta morada | Vacío | Rayos sobre enemigos cercanos (ya existe) |
-| Lluvia de estrellas | Vacío | Meteoritos que caen en zonas al azar |
+| Lluvia de estrellas | Vacío | Meteoritos sobre el grupo más denso, con cráter que quema (para multitudes; la Tormenta es para enemigos sueltos) |
 | Espejo roto | Vacío | Abanico de fragmentos hacia donde caminas |
 | Champiñón de ácido | Pantano | Setas que explotan en ácido (ya existe) |
 | Hiedra de espinas | Pantano | Deja un rastro de espinas al andar |
@@ -60,8 +60,8 @@ Una partida dura 15 minutos y tiene tres picos marcados por jefes; quien llega a
 | Calavera aullante | Pantano | Calavera que atraviesa filas y empuja |
 | Bola de lava | Fuego | Bola que rebota entre enemigos y quema |
 | Linterna de almas | Fuego | Cono de fuego delante del mago |
-| Látigo de sombra | Fuego | Barrido rápido a ambos lados |
-| Reloj roto | Fuego | Zona que ralentiza el tiempo a los enemigos |
+| Látigo de sombra | Fuego | Barrido circular de defensa: empuja y cura al golpear |
+| Reloj roto | Fuego | Burbuja que para el tiempo: acumula el daño y lo suelta ×1,5; frena las balas |
 
 **Reliquias (12):** Botas de niebla (velocidad), Corazón astral (vida), Imán de cristales (recogida), Orbe arcano (daño), Reloj de arena (cadencia), Lupa de cristal (área), Espejo gemelo (+1 proyectil), Vela negra (duración), Trébol podrido (suerte), Escama de dragón (armadura), Cáliz de sangre (regeneración), Pluma de cuervo (velocidad de proyectil).
 
@@ -84,7 +84,7 @@ Una partida dura 15 minutos y tiene tres picos marcados por jefes; quien llega a
 | Mariposas nocturnas | Trébol podrido | Plaga Lunar: cada enemigo que matan suelta una mariposa nueva (hasta 20) |
 | Calavera aullante | Vela negra | Coro de Réquiem: calaveras que giran a tu alrededor aullando y hacen huir a los enemigos |
 | Linterna de almas | Orbe arcano | Faro de Almas: el cono de fuego gira 360º sin parar |
-| Látigo de sombra | Reloj de arena | Danza de Sombras: cuatro latigazos en cruz que dejan cortes que sangran sombra |
+| Látigo de sombra | Reloj de arena | Danza de Sombras: doble barrido que hace sangrar sombra y cura hasta 8 |
 | Reloj roto | Lupa de cristal | Reloj sin Horas: zona enorme que congela a los enemigos 1 s cada 3 s |
 
 Hay 12 reliquias para 16 evoluciones, así que 4 reliquias sirven para dos (Vela negra, Orbe arcano, Reloj de arena y Lupa de cristal). Las 16 están activas desde la Fase 3 (`DB.evolutions`; efectos en `js/poderes.js` con `P.evo[k]`).
@@ -107,7 +107,7 @@ Hay 12 reliquias para 16 evoluciones, así que 4 reliquias sirven para dos (Vela
 | Plaga Lunar | +30% daño; cada enemigo que matan suelta una mariposa nueva que dura 12 s (hasta 20 extra) |
 | Coro de Réquiem | 3 + n calaveras giran a tu alrededor y muerden; cada 2,5 s aúllan y los enemigos de alrededor huyen 1,5 s (las calaveras normales siguen) |
 | Faro de Almas | Dos haces de fuego opuestos giran sin parar alrededor del mago (además del cono normal) |
-| Danza de Sombras | Cuatro latigazos en cruz, +20% daño, −15% recarga; los golpeados sangran sombra 3 s y quedan cortes en el suelo |
+| Danza de Sombras | Dos barridos seguidos (0,3 s), +20% daño; los golpeados sangran sombra 3 s; cura hasta 8 por barrido |
 | Reloj sin Horas | Una esfera enorme (doble de radio) te sigue, frena siempre y cada 3 s congela 1 s y golpea (×4 daño) |
 
 Élites y jefes no se aturden, no huyen ni son absorbidos por los portales.
@@ -119,12 +119,12 @@ Hay 12 reliquias para 16 evoluciones, así que 4 reliquias sirven para dos (Vela
 | Poder | Nivel 1 | Niveles 2 / 3 / 4 / 5 / 6 / 7 |
 | --- | --- | --- |
 | Ojo vigilante | Un ojo flotante dispara rayos al enemigo más cercano. | +38% daño · −6% recarga / −6% recarga · atraviesa 1 / +1 ojo · +27% daño · −6% recarga / +21% daño · −13% recarga / +1 ojo · −15% recarga · atraviesa 2 / +29% daño · −18% recarga · atraviesa 3 |
-| Lunas orbitales | Lunas que giran a tu alrededor y golpean todo lo que tocan. | +40% daño / +1 luna · +14% daño · +10% órbita · giran más rápido / +13% daño / +1 luna · +11% daño · +9% órbita · giran más rápido / +20% daño / +1 luna · +17% daño · +10% órbita · giran más rápido |
+| Lunas orbitales | Lunas que giran a tu alrededor y golpean todo lo que tocan. | +40% daño / +1 luna · +14% daño · +10% órbita · giran más rápido / +13% daño / +2 lunas · +44% daño · +19% órbita · giran más rápido / +1 luna · +23% daño · +12% órbita · giran más rápido / +1 luna · +25% daño · +13% órbita · onda al golpear · giran más rápido |
 | Suelo de ajedrez | Aparece un tablero bajo tus pies que daña y ralentiza. | +23% daño · −6% recarga · +9% área / +19% daño · −7% recarga · +8% área / +14% daño · −7% recarga · +8% área · +8% duración / +14% daño · −10% recarga · +7% área / +14% daño · −8% recarga · +7% área · +7% duración / +19% daño · −15% recarga · +13% área · +7% duración |
 | Campana del sueño | Una campana dorada suena sobre ti: la onda daña y aturde 1 s. | +33% daño · −6% recarga · +10% área / +21% daño · −6% recarga · +9% área · aturde 1,1 s / +21% daño · −7% recarga · +8% área · aturde 1,2 s / +14% daño · −7% recarga · +8% área · aturde 1,3 s / +18% daño · −8% recarga · +7% área · aturde 1,4 s / +23% daño · −14% recarga · +13% área · aturde 1,6 s |
 | Portal galáctico | Una espiral de estrellas absorbe y tritura enemigos. | +15% daño · −6% recarga · +6% área / +16% daño · −6% recarga · +6% área · +6% duración / +11% daño · −7% recarga · +9% área / +13% daño · −9% recarga · +5% área · +6% duración / +11% daño · −8% recarga · +7% área / +18% daño · −13% recarga · +7% área · +11% duración |
 | Tormenta morada | Caen rayos morados sobre enemigos cercanos. | +1 rayo · +18% daño · −7% recarga / +15% daño · −8% recarga · +8% área / +1 rayo · +13% daño · −8% recarga / +15% daño · −9% recarga · +7% área / +1 rayo · +10% daño · −10% recarga / +1 rayo · +15% daño · −15% recarga · +13% área |
-| Lluvia de estrellas | Meteoritos dorados caen cerca de ti y estallan. | +23% daño · −7% recarga · +6% área / +1 meteorito · +13% daño · −7% recarga · +5% área / +11% daño · −8% recarga · +5% área / +1 meteorito · +10% daño · −8% recarga · +5% área / +14% daño · −9% recarga · +5% área / +1 meteorito · +16% daño · −10% recarga · +13% área |
+| Lluvia de estrellas | Un meteorito cae sobre el grupo más denso de enemigos, estalla y deja un cráter que quema 3 s. | +21% daño · −5% recarga · +8% área · quema 8/s / +17% daño · −5% recarga · +7% área · quema 9/s / +1 meteorito · +13% daño · −5% recarga · +7% área · quema 10/s / +13% daño · −6% recarga · +6% área · quema 12/s / +15% daño · −6% recarga · +6% área · quema 14/s / +1 meteorito · +16% daño · −6% recarga · +11% área · quema 17/s |
 | Espejo roto | Lanzas un abanico de fragmentos de espejo hacia donde caminas. | +38% daño · −6% recarga / +1 fragmento · −7% recarga · atraviesa 1 / +23% daño · −7% recarga / +1 fragmento · +11% daño · −8% recarga / +17% daño · −8% recarga · atraviesa 2 / +2 fragmentos · +20% daño · −9% recarga |
 | Champiñón de ácido | Dejas setas que explotan en ácido verde. | +24% daño · −9% recarga · +7% área / +19% daño · −9% recarga · +7% área / +16% daño · −7% recarga · +6% área / +1 seta · +16% daño · −11% recarga · +6% área / +14% daño · −8% recarga · +6% área / +16% daño · −14% recarga · +11% área |
 | Hiedra de espinas | Al andar dejas un rastro de espinas que daña y frena. | +33% daño · más espinas · +11% área · +8% duración / +25% daño · +11% duración / +20% daño · más espinas · +10% área · +7% duración / +17% daño · más espinas · +9% área · +9% duración / +14% daño · más espinas · +8% área · +9% duración / +25% daño · más espinas · +12% área · +11% duración |
@@ -132,8 +132,8 @@ Hay 12 reliquias para 16 evoluciones, así que 4 reliquias sirven para dos (Vela
 | Calavera aullante | Una calavera aúlla, atraviesa filas enteras y las empuja. | +30% daño · −8% recarga / +1 calavera · +8% daño · +10% tamaño / +14% daño · −9% recarga · +9% tamaño / +19% daño · −10% recarga · +8% tamaño / +1 calavera · +11% daño · −6% recarga · +8% tamaño / +14% daño · −12% recarga · +14% tamaño |
 | Bola de lava | Una bola de lava rebota entre enemigos y los deja ardiendo. | +16% daño · −8% recarga · 4 rebotes / +23% daño · −4% recarga · quema 6/s / +11% daño · −9% recarga · 5 rebotes · quema 8/s / +17% daño · −10% recarga · 6 rebotes · quema 9/s / +1 bola · +14% daño · −6% recarga · quema 11/s / +20% daño · −12% recarga · 8 rebotes · quema 14/s |
 | Linterna de almas | Una linterna flotante escupe un cono de fuego hacia el enemigo más cercano. | +31% daño · −5% recarga · +10% alcance / +10% daño · −5% recarga · +9% alcance · cono más ancho / +26% daño · −5% recarga · +8% alcance / +17% daño · −5% recarga · +8% alcance · cono más ancho / +15% daño · −11% recarga · +7% alcance / +21% daño · −13% recarga · +10% alcance · cono más ancho |
-| Látigo de sombra | Un látigo de sombra barre a ambos lados del mago. | +27% daño · −6% recarga · +9% alcance / +21% daño · −6% recarga · +8% alcance / +13% daño · −6% recarga · +7% alcance / +19% daño · −7% recarga · +7% alcance / +16% daño · −7% recarga · +6% alcance / +19% daño · −15% recarga · +12% alcance |
-| Reloj roto | Un reloj roto en el suelo frena el tiempo de los enemigos. | +50% daño · −6% recarga · +10% área · +7% duración · frena más / −6% recarga · +9% área · +6% duración · frena más / +33% daño · −6% recarga · +8% área · +6% duración · frena más / +25% daño · −7% recarga · +8% área · +6% duración · frena más / +20% daño · −7% recarga · +7% área · +5% duración · frena más / +17% daño · −10% recarga · +11% área · +13% duración · frena más |
+| Látigo de sombra | Un barrido de sombra gira a tu alrededor, empuja con fuerza a los enemigos pegados y te cura 1 por enemigo golpeado (hasta 5). | +30% daño · −6% recarga · +7% área / +23% daño · −7% recarga · +6% área · empuja más / +19% daño · −7% recarga · +6% área / +16% daño · −8% recarga · +6% área · empuja más / +18% daño · −8% recarga · +5% área / +23% daño · −9% recarga · +13% área · empuja más |
+| Reloj roto | Una burbuja para el tiempo: los enemigos dentro se congelan, el daño que reciben se acumula y les llega ×1,5 al terminar; las balas enemigas van muy lentas dentro. | +50% daño · −6% recarga · +10% área · +10% duración / −6% recarga · +9% área · +9% duración / +33% daño · −6% recarga · +8% área · +8% duración / +25% daño · −7% recarga · +8% área · +8% duración / +20% daño · −7% recarga · +7% área · +7% duración / +17% daño · −10% recarga · +11% área · +17% duración |
 
 **Fusiones:** dos poderes a nivel 7 en un altar de fusión (aparece tras el jefe 1) se convierten en uno más fuerte y liberan un hueco. En el juego (Fase 3): los dos poderes siguen funcionando, ocupan un solo hueco, hacen +50% de daño y ganan el efecto combinado de la tabla (`DB.fusions`).
 
@@ -412,3 +412,11 @@ En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.m
   - Jefes: segunda fase al 50% (más rápidos, avisos ×0,7, ataques nuevos y combinados), invocaciones cada 14 s / 9 s y lluvia de fuego de Helioth (ver Jefes). Rey Gnomo: contacto 12, salto 20, ácido 9; Gigante: contacto 14, puñetazo 24, rayos 14, rayo recto 20; Helioth: lluvia 10 (`DB.balance.bosses`, `bossP2`, `bossSummon`).
   - Dones cada 10 niveles (legendarios en el 30 y el 50), 15 Dones nuevos (27 en total) y menos peso para los que han salido hace poco. `mods` de un Don puede ser una función (Hambre Estelar, Luna Nueva, Último Aliento): se suma en `bonus()` con los topes.
   - Equilibrio (3 rondas de 20 partidas por dificultad; el simulador muestra ahora la vida perdida contra cada jefe). Ronda 1 (enemigos Fácil ×1,15, Normal ×1,5, Pesadilla ×2): vencen Fácil 13/20, Normal 6/20, Pesadilla 5/20; quien pasa a Helioth casi siempre gana. Ronda 2 (más vida y daño de enemigos y más vida del Rey Gnomo y el Gigante): Fácil 4/20, Normal 2/20, Pesadilla 0/20. Ronda 3 (Fácil ×1,15 y jefes 0,45/0,8/1,2; Normal ×1,5 y 1,4/4,5/1,4; Pesadilla vida ×2,3, daño ×2,1, cantidad ×1,8 y 1,6/7/2,5): Fácil 9/20, Normal 1/20, Pesadilla 0/20. El bot pierde de media un 89-113% de su vida contra Helioth (muere muchas veces contra él), 74-86% contra el Rey Gnomo y 57-64% contra el Gigante; un buen jugador, que esquiva mejor, debería quedarse en el 40-60%. Con 20 partidas el ruido es de ±10 puntos (Normal dio 6/20 y 1/20 con casi los mismos enemigos). Después se bajó la vida de los jefes de Fácil (0,45/0,7/1,1) y Normal (1,3/4/1,2) sin volver a simular, buscando 60% y 25%. Pendiente: medir con 50 partidas por dificultad.
+- **Rework de poderes y aliados (antes de la Fase 5):**
+  - Lunas orbitales: niveles 5-7 con 5/6/7 lunas, órbita 3,4/3,8/4,3 y daño 13/16/20 (siguen sumando Espejo gemelo y Lupa); a nivel 7 cada golpe suelta una onda (50% del daño, radio 1,6 × área).
+  - Lluvia de estrellas: cae sobre el grupo más denso de enemigos a menos de 14 m (cada meteorito busca otro grupo), 1-3 meteoritos, recarga 4,2 → 3 s, daño 34 → 81 en radio 2,6 → 4 y un cráter de lava que quema 3 s (7 → 17/s; reutiliza los charcos del Corazón de Volcán).
+  - Látigo de sombra: barrido circular cada 3,2 → 2 s (radio 3 → 4,5) que daña, empuja 3 → 5 m y aturde 0,3 s a los enemigos normales y cura 1 por enemigo golpeado (hasta 5; no con el Pacto de Lava).
+  - Reloj roto: burbuja de 2 → 3,5 s; los enemigos normales dentro se congelan y el daño que reciben (de cualquier poder) se acumula y les llega ×1,5 al romperse (el 50% extra cuenta como daño del Reloj); los jefes solo van más lentos; las balas enemigas dentro van al 15%.
+  - Suelo de ajedrez: no había fallo (sale igual que los demás, pero los 6 huecos se llenan en 5-6 subidas y cada poder no inicial faltaba en ~30% de las partidas, con rachas de hasta 6 partidas seguidas). Ahora, mientras quedan huecos, siempre sale al menos un poder nuevo, y los poderes nuevos ofrecidos en las últimas 40 cartas pesan menos (`localStorage` `pds_powSeen`): racha máxima de 3-4 partidas.
+  - Gnomos aliados (Corona del Rey Gnomo): ver objetos especiales.
+  - Equilibrio (2 rondas de 20 partidas en Fácil y Normal). Ronda 1: ningún poder pasa del 40% del daño total (máximo Tormenta 25%); Lunas 1%. Ronda 2 (Lunas más fuertes): Lluvia de estrellas 29% del daño total en Normal y domina (>40%) 6 de 20 partidas; se le bajó un 15% el daño sin volver a simular. El Látigo hace ~0% del daño (es de defensa: el bot se aparta de los enemigos) y el Reloj ~1% (el daño congelado cuenta para el poder que lo hizo).

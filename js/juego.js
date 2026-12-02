@@ -6,7 +6,7 @@ const player = buildPlayer(); scene.add(player);
 let hoodLast = -9, P, state = 'start', time = 0, spawnT = 0, boss = null, waveIdx = 1, pendingLv = 0;
 const enemies = [], bolts = [], gems = [], fx = [], zones = [], portals = [], shrooms = [], meteors = [], ivies = [], lavas = [], clocks = [], flames = [], pools = [];
 // Temporizadores de los poderes (al empezar la partida) y mallas que acompañan al mago
-const W0 = { eyeT: 0.5, moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5, bellT: 1.5, bell2T: 0, starsT: 1, novaT: 6, mirrorT: 0.6, ivyT: 0, skullT: 1, howlT: 2, choirA: 0, lavaT: 1, lanternT: 1, faroA: 0, faroT: 0, whipT: 0.8, clockT: 2, bigClockT: 0, zapT: 0, eclipse: 0 };
+const W0 = { eyeT: 0.5, moonA: 0, chessT: 1, portalT: 2, stormT: 1, shroomT: 1.5, bellT: 1.5, bell2T: 0, starsT: 1, novaT: 6, mirrorT: 0.6, ivyT: 0, skullT: 1, howlT: 2, choirA: 0, lavaT: 1, lanternT: 1, faroA: 0, faroT: 0, whipT: 0.8, whip2: 0, clockT: 2, bigClockT: 0, zapT: 0, eclipse: 0 };
 const W = Object.assign({ eyes: [], beams: [], moons: [], moths: [], choir: [], bell: null, lantern: null, faro: null, bigClock: null }, W0);
 // Bonus del jugador por tipo: SUMA de todas las fuentes (reliquias: DB.relics[k].bonus × nivel; P.mods: lista de
 // objetos {tipo: valor} para árbol y personaje en fases siguientes; objetos especiales y Dones con su campo 'mods'), con los topes globales de DB.caps.
@@ -69,8 +69,10 @@ function chooseType() {
   for (const w of pool) { r -= ww(w); if (r <= 0) return w.type; } return 'goblin';
 }
 // Golpe a un enemigo. Los dos poderes de una fusión hacen +50% de daño.
-function hurt(e, dmg, src) {
-  if (e.dead) return; if (src && P.fuseSrc[src]) dmg *= 1.5; if (src) dmg *= itemDmgK(src);   // Espejo del Mago y Escama del Dragón
+// raw: daño ya multiplicado (el que suelta la burbuja del Reloj roto)
+function hurt(e, dmg, src, raw) {
+  if (e.dead) return; if (!raw) { if (src && P.fuseSrc[src]) dmg *= 1.5; if (src) dmg *= itemDmgK(src); }   // Espejo del Mago y Escama del Dragón
+  if (e.chrono) { e.chronoAcc[src || ''] = (e.chronoAcc[src || ''] || 0) + dmg; e.hitT = 0.12; return; }   // Reloj roto: se acumula
   if (e.def.boss && e.firstHit === undefined) e.firstHit = time; if (src) P.dmgBy[src] = (P.dmgBy[src] || 0) + Math.min(dmg, Math.max(0, e.hp)); e.hp -= dmg; e.hitT = 0.12; SND.play('hit');
   if (e.hitA < -0.25) e.hitA = HIT_DUR;
   if (e.hp <= 0) kill(e, src);

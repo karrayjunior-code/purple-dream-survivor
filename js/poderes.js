@@ -50,8 +50,6 @@ function mothSpawn(x, z) {
 }
 const glowSprite = (color, s) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending })); sp.scale.setScalar(s); return sp; };
 const PG = {
-  wedge: new THREE.RingGeometry(0.3, 1, 18, 1, -0.75, 1.5),       // latigazo (cuña oscura)
-  edge: new THREE.RingGeometry(0.9, 1, 18, 1, -0.75, 1.5),         // filo brillante del latigazo
   cone: (() => { const g = new THREE.ConeGeometry(1, 1, 14, 1, true); g.translate(0, -0.5, 0); g.rotateX(-Math.PI / 2); return g; })(),   // punta en el origen, abre hacia +z
 };
 // Alas de polilla: morado con un ojo verde ácido
@@ -193,7 +191,10 @@ function updatePowers(dt) {
       for (const e of enemies) {
         if (e.dead || e.moonCd > 0) continue;
         const dx = e.g.position.x - m.position.x, dz = e.g.position.z - m.position.z, d = Math.hypot(dx, dz);
-        if (d < e.r + 0.45 * grow) { hurt(e, dmg, 'moons'); e.moonCd = 0.45; SND.play('moon'); if (!e.big && d > 0) { e.g.position.x += dx / d * 0.5; e.g.position.z += dz / d * 0.5; } }
+        if (d < e.r + 0.45 * grow) {
+          hurt(e, dmg, 'moons'); e.moonCd = 0.45; SND.play('moon'); if (!e.big && d > 0) { e.g.position.x += dx / d * 0.5; e.g.position.z += dz / d * 0.5; }
+          if (s.wave) { const ep = e.g.position; for (const o of enemiesNear(ep.x, ep.z, 1.6 * am)) if (o !== e) hurt(o, dmg * 0.5, 'moons'); groundRing(ep.x, ep.z, 0xffe08a, 0.7, 0.3, 1.6 * am, 0.25); }   // nivel 7: onda expansiva
+        }
       }
     });
   }
@@ -298,13 +299,15 @@ function updatePowers(dt) {
   if (pl.stars) {
     W.starsT -= dt;
     if (W.starsT <= 0) {
-      const s = ST('stars'), n = s.n + xp, c = enemiesNear(P.pos.x, P.pos.z, 12), r = s.r * am; W.starsT = s.cd * cdm; castAnim(); SND.play('stars');
+      // cae sobre el grupo más denso de enemigos cercanos (los siguientes meteoritos, sobre otros grupos)
+      const s = ST('stars'), n = s.n + xp, r = s.r * am, c = enemiesNear(P.pos.x, P.pos.z, 14); W.starsT = s.cd * cdm; castAnim(); SND.play('stars');
+      const cand = c.length > 30 ? Array.from({ length: 30 }, () => pick(c)) : c, cnt = cand.map(e => [e.g.position, enemiesNear(e.g.position.x, e.g.position.z, r).length]).sort((u, v) => v[1] - u[1]), taken = [];
       for (let i = 0; i < n; i++) {
-        const t = c.length && Math.random() < 0.7 ? pick(c).g.position : null;
-        const x = t ? t.x + rand(-1, 1) : P.pos.x + rand(-9, 9), z = t ? t.z + rand(-1, 1) : P.pos.z + rand(-9, 9), delay = 0.55 + i * 0.12;
+        const best = cnt.find(([q]) => taken.every(t => Math.hypot(t.x - q.x, t.z - q.z) > r)), t = best ? best[0] : { x: P.pos.x + rand(-6, 6), z: P.pos.z + rand(-6, 6) };
+        taken.push({ x: t.x, z: t.z }); const x = t.x, z = t.z, delay = 0.6 + i * 0.15;
         const warn = new THREE.Mesh(G.ring, basicMat(0xff5a00, 0, true)); warn.rotation.x = -Math.PI / 2; warn.position.set(x, 0.1, z); warn.scale.setScalar(r); scene.add(warn);
-        const m = new THREE.Mesh(G.oct, PM.star); m.scale.setScalar(0.45); m.add(glowSprite(0xffc030, 5)); scene.add(m);
-        meteors.push({ mesh: m, warn, x, z, r, t: delay, max: delay, dmg: s.dmg * dm });
+        const m = new THREE.Mesh(G.oct, PM.star); m.scale.setScalar(0.7); m.add(glowSprite(0xffc030, 7)); scene.add(m);
+        meteors.push({ mesh: m, warn, x, z, r, t: delay, max: delay, dmg: s.dmg * dm, burn: s.burn * dm });
       }
     }
     if (EVO('stars') && (W.novaT -= dt) <= 0) {   // Supernova: un meteorito gigante cada 10 s
@@ -322,7 +325,8 @@ function updatePowers(dt) {
     if (mt.t <= 0) {
       hurtArea(mt.x, mt.z, mt.r, mt.dmg, 'stars'); SND.play('meteor');
       burst(mt.x, 0.3, mt.z, 24, 0xffb300, mt.r * 2.5, 4, 0.6); burst(mt.x, 0.3, mt.z, 10, 0xfff6e8, mt.r * 1.5, 6, 0.4); burst(mt.x, 0.3, mt.z, 8, 0xb04aff, mt.r * 2, 2, 0.7);
-      groundRing(mt.x, mt.z, 0xffd040, 0.9, mt.r * 0.4, mt.r, 0.35); puff(mt.x, mt.z, 0xff8a20, mt.big ? 3 : 1.1);
+      groundRing(mt.x, mt.z, 0xffd040, 0.9, mt.r * 0.4, mt.r, 0.35); groundRing(mt.x, mt.z, 0xff5a00, 0.8, mt.r * 0.6, mt.r * 1.4, 0.5); puff(mt.x, mt.z, 0xff8a20, mt.big ? 3 : 2);
+      if (mt.burn) addPool(mt.x, mt.z, mt.r * 0.8, mt.burn, 3);   // cráter que quema 3 s
       if (mt.big) { SND.play('nova'); burst(mt.x, 0.5, mt.z, 60, pick([0xffb300, 0xff5a00]), mt.r * 2, 6, 0.9); groundRing(mt.x, mt.z, 0xff2a4a, 0.8, mt.r * 0.2, mt.r * 1.2, 0.6); }
       if (FUSED('brokenSky')) { const ms = ST('mirror'); for (let q = 0; q < 6; q++) shard(mt.x, mt.z, q * TAU / 6 + rand(0, 0.5), ms.dmg * dm * 0.7, 1, 0.5, true); }   // Cielo Quebrado
       scene.remove(m); scene.remove(mt.warn); mt.warn.material.dispose(); meteors.splice(i, 1);
@@ -460,8 +464,9 @@ function updatePowers(dt) {
   for (let i = pools.length - 1; i >= 0; i--) {
     const q = pools[i]; q.tick -= dt; q.mesh.material.opacity = 0.6 + Math.sin(time * 3 + i) * 0.15;
     if (Math.random() < 0.35) emit(q.x + rand(-q.r, q.r) * 0.7, 0.15, q.z + rand(-q.r, q.r) * 0.7, 0, rand(0.6, 1.6), 0, pick([0xff5a00, 0xffb300, 0xb0001e]), 0.6);
-    if (q.tick <= 0) { q.tick = 0.5; const s = ST('lava'); for (const e of enemiesNear(q.x, q.z, q.r)) { hurt(e, s.burn * dm, 'lava'); ignite(e, s.burn * dm, 'lava'); } }
-    if (Math.hypot(q.x - P.pos.x, q.z - P.pos.z) > 45 || !pl.lava) { scene.remove(q.mesh); pools.splice(i, 1); }
+    if (q.tick <= 0) { q.tick = 0.5; if (q.life) for (const e of enemiesNear(q.x, q.z, q.r)) ignite(e, q.burn, 'stars'); else { const s = ST('lava'); for (const e of enemiesNear(q.x, q.z, q.r)) { hurt(e, s.burn * dm, 'lava'); ignite(e, s.burn * dm, 'lava'); } } }
+    if (q.life && (q.life -= dt) < 0.5) q.mesh.scale.setScalar(q.r * Math.max(0.01, q.life * 2));   // el cráter se apaga
+    if (q.life ? q.life <= 0 : Math.hypot(q.x - P.pos.x, q.z - P.pos.z) > 45 || !pl.lava) { scene.remove(q.mesh); pools.splice(i, 1); }
   }
   // Linterna de almas: flota junto al mago y escupe un cono de fuego hacia donde mira
   if (pl.lantern) {
@@ -506,28 +511,12 @@ function updatePowers(dt) {
       }
     }
   }
-  // Látigo de sombra: barrido en cuña a los dos lados (Danza de Sombras: cuatro en cruz y los cortes sangran sombra)
+  // Látigo de sombra: barrido circular de defensa que empuja con fuerza y cura 1 por enemigo golpeado (hasta 5)
+  // (Danza de Sombras: dos barridos seguidos, sangrado de sombra y hasta 8 de curación)
   if (pl.whip) {
     W.whipT -= dt;
-    if (W.whipT <= 0) {
-      const ev = EVO('whip'), s = ST('whip'), len = s.r * am, [fx, fz] = faceDir(), dmg = s.dmg * dm * (ev ? 1.2 : 1); W.whipT = s.cd * cdm * (ev ? 0.85 : 1); castAnim(); SND.play('whip');
-      const dirs = ev ? [[fz, -fx], [-fz, fx], [fx, fz], [-fx, -fz]] : [[fz, -fx], [-fz, fx]];
-      for (const [sx, sz] of dirs) {
-        for (const e of enemiesNear(P.pos.x, P.pos.z, len + 1.5)) {
-          const dx = e.g.position.x - P.pos.x, dz = e.g.position.z - P.pos.z, d = Math.hypot(dx, dz) || 0.001;
-          if (d < len + e.r && (dx * sx + dz * sz) / d > Math.cos(0.8)) { hurt(e, dmg, 'whip'); if (ev) { e.bleedT = 3; e.bleedD = Math.max(e.bleedD, dmg * 0.5); } }
-        }
-        if (ev) for (let q = 0; q < 2; q++) {   // cortes en el suelo que sangran sombra
-          const d = rand(1, len), cut = new THREE.Mesh(G.plane, basicMat(0x7a1cff, 0.8, true)); cut.rotation.set(-Math.PI / 2, 0, rand(0, TAU)); cut.scale.set(0.12, 1.4, 1);
-          cut.position.set(P.pos.x + sx * d, 0.12, P.pos.z + sz * d); addFx(cut, 1.4, 0, 0.8);
-        }
-        const grp = new THREE.Group(), m1 = basicMat(0x2a0a52, 0.85, false), m2 = basicMat(0xb04aff, 0.95, true);
-        grp.position.set(P.pos.x, 1.0, P.pos.z); grp.rotation.y = Math.atan2(-sz, sx);
-        for (const [geo, mm] of [[PG.wedge, m1], [PG.edge, m2]]) { const a1 = new THREE.Mesh(geo, mm); a1.rotation.x = -Math.PI / 2; a1.scale.setScalar(len); grp.add(a1); }
-        grp.userData.mats = [m1, m2]; addFx(grp, 0.25, 0, 0.9);
-        for (let q = 0; q < 8; q++) { const d = rand(0.5, len), b = rand(-0.7, 0.7), cx = sx * Math.cos(b) - sz * Math.sin(b), cz = sz * Math.cos(b) + sx * Math.sin(b); emit(P.pos.x + cx * d, 1, P.pos.z + cz * d, cx * 3, rand(0, 1), cz * 3, pick([0x7a1cff, 0xb04aff, 0x1e5bff]), 0.35); }
-      }
-    }
+    if (W.whip2 > 0 && (W.whip2 -= dt) <= 0) whipSweep(true);
+    if (W.whipT <= 0) { const ev = EVO('whip'); W.whipT = ST('whip').cd * cdm; castAnim(); whipSweep(ev); if (ev) W.whip2 = 0.3; }
   }
   // Reloj roto: esfera en el suelo que frena el tiempo de los enemigos
   if (pl.clock && EVO('clock')) {   // Reloj sin Horas: esfera enorme que te sigue, frena siempre y congela 1 s cada 3 s
@@ -539,7 +528,7 @@ function updatePowers(dt) {
     }
     const g = W.bigClock; g.position.set(P.pos.x, 0.05, P.pos.z); g.scale.setScalar(r); g.userData.hands[0].rotation.y -= dt * 2; g.userData.hands[1].rotation.y -= dt * 0.25;
     g.userData.face.material.opacity = 0.45 + Math.max(0, W.bigClockT - 2.4) * 0.8;
-    const inside = enemiesNear(P.pos.x, P.pos.z, r); for (const e of inside) { e.tslow = 0.25; e.tslowK = s.k; }
+    const inside = enemiesNear(P.pos.x, P.pos.z, r); for (const e of inside) { e.tslow = 0.25; e.tslowK = 0.3; }
     if ((W.bigClockT -= dt) <= 0) {
       W.bigClockT = 3; SND.play('clock'); groundRing(P.pos.x, P.pos.z, 0x3ef0ff, 0.8, r * 0.3, r, 0.5);
       for (const e of inside) { hurt(e, s.dmg * dm * 4, 'clock'); stunE(e, 1); emit(e.g.position.x, 1.2, e.g.position.z, 0, 1, 0, 0x9ffbff, 0.8); }
@@ -552,19 +541,29 @@ function updatePowers(dt) {
       const g = new THREE.Group(), face = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: clockTex, transparent: true, opacity: 0, depthWrite: false }));
       face.rotation.x = -Math.PI / 2; g.add(face);
       const hands = [[0.7, 0.05], [0.45, 0.09]].map(([l, w]) => { const pv = new THREE.Group(), h = new THREE.Mesh(G.box, PM.hand); h.scale.set(w, 0.02, l); h.position.set(0, 0.03, l / 2); pv.add(h); g.add(pv); return pv; });
+      const dome = new THREE.Mesh(G.sph, basicMat(0x3ef0ff, 0, true)); dome.scale.set(1, 0.6, 1); g.add(dome);   // burbuja
       g.position.set(P.pos.x, 0.07, P.pos.z); g.scale.setScalar(r); scene.add(g);
-      clocks.push({ mesh: g, face, hands, x: P.pos.x, z: P.pos.z, r, life, max: life, tick: 0.2, dmg: s.dmg * dm, k: s.k });
+      clocks.push({ mesh: g, face, dome, hands, x: P.pos.x, z: P.pos.z, r, life, max: life, tick: 0.2, dmg: s.dmg * dm });
     }
   }
   for (let i = clocks.length - 1; i >= 0; i--) {
     const c = clocks[i]; c.life -= dt; c.tick -= dt; const k = c.life / c.max;
-    c.face.material.opacity = Math.min(1, (1 - k) * 6, k * 4) * 0.9;
+    c.face.material.opacity = Math.min(1, (1 - k) * 6, k * 4) * 0.9; c.dome.material.opacity = Math.min(1, (1 - k) * 6, k * 4) * (0.16 + 0.04 * Math.sin(time * 6));
     c.hands[0].rotation.y -= dt * (Math.random() < 0.04 ? 20 : 0.7); c.hands[1].rotation.y += dt * 0.15;   // agujas que tartamudean
     if (Math.random() < 0.5) { const a = rand(0, TAU), rr = c.r * Math.sqrt(Math.random()); emit(c.x + Math.cos(a) * rr, 0.15, c.z + Math.sin(a) * rr, 0, rand(0.2, 0.6), 0, pick([0x3ef0ff, 0xffb300, 0xe2c4ff]), 1); }
+    // tiempo parado: los enemigos dentro se congelan y acumulan el daño (los jefes solo van más lentos)
     const inside = enemiesNear(c.x, c.z, c.r);
-    for (const e of inside) { e.tslow = 0.25; e.tslowK = c.k; }
+    for (const e of inside) {
+      if (e.big) { e.tslow = 0.25; e.tslowK = 0.4; continue; }
+      stunE(e, 0.15); if (!e.chrono) { e.chrono = c; e.chronoAcc = {}; }
+      if (Math.random() < 0.08) emit(e.g.position.x, 1.4, e.g.position.z, 0, 0.3, 0, pick([0x3ef0ff, 0xe2c4ff]), 0.6);
+    }
     if (c.tick <= 0) { c.tick = 0.5; for (const e of inside) hurt(e, c.dmg, 'clock'); }
-    if (c.life <= 0) { scene.remove(c.mesh); c.face.material.dispose(); clocks.splice(i, 1); }
+    if (c.life <= 0) {   // se rompe la burbuja: cada enemigo recibe de golpe el daño acumulado ×1,5
+      for (const e of enemies) if (e.chrono === c) chronoPop(e);
+      SND.play('bell'); groundRing(c.x, c.z, 0xffb300, 0.9, c.r * 0.5, c.r * 1.3, 0.4); burst(c.x, 1, c.z, 30, 0x3ef0ff, c.r * 2, 4, 0.5);
+      scene.remove(c.mesh); c.face.material.dispose(); c.dome.material.dispose(); clocks.splice(i, 1);
+    }
   }
   // Quemaduras (Bola de lava) y estrellitas sobre los aturdidos (Campana)
   for (const e of enemies) {
@@ -592,6 +591,25 @@ function bellWave(r, dmg, stun) {
   burst(P.pos.x, 3.2, P.pos.z, 14, 0xffe08a, 3, 1, 0.5);
 }
 // Seta de ácido (Champiñón; Bosque Podrido usa sombrero morado podrido y cura)
+function chronoPop(e) {
+  const acc = e.chronoAcc; e.chrono = null; if (e.dead) return; let tot = 0;
+  for (const k in acc) { tot += acc[k]; hurt(e, acc[k], k || null, true); }
+  if (tot) { hurt(e, tot * 0.5, 'clock', true); const p = e.g.position; burst(p.x, 1, p.z, 10, pick([0xffb300, 0x3ef0ff]), 4, 4, 0.45); puff(p.x, p.z, 0xffd040, 0.8); }
+}
+// Balas enemigas dentro de una burbuja del Reloj roto: muy lentas
+const chronoSlow = p => clocks.some(c => (p.x - c.x) ** 2 + (p.z - c.z) ** 2 < c.r * c.r) ? 0.15 : 1;
+function whipSweep(ev) {
+  const s = ST('whip'), r = s.r * areaMul(), dmg = s.dmg * dmgMul() * (ev ? 1.2 : 1); let n = 0; SND.play('whip');
+  for (const e of enemiesNear(P.pos.x, P.pos.z, r + 0.5)) {
+    hurt(e, dmg, 'whip'); n++;
+    if (ev) { e.bleedT = 3; e.bleedD = Math.max(e.bleedD, dmg * 0.5); }
+    if (!e.big) { const p = e.g.position, dx = p.x - P.pos.x, dz = p.z - P.pos.z, l = Math.hypot(dx, dz) || 1, k = s.push * (1 - Math.min(1, l / (r + 0.5)) * 0.5); p.x += dx / l * k; p.z += dz / l * k; stunE(e, 0.3); }
+  }
+  if (n && !P.gifts.lavaPact) P.hp = Math.min(P.maxHp, P.hp + Math.min(n, ev ? 8 : 5));   // el Pacto de Lava impide curarse
+  groundRing(P.pos.x, P.pos.z, 0xb04aff, 0.9, 0.5, r, 0.3); groundRing(P.pos.x, P.pos.z, 0x1e5bff, 0.6, 0.3, r * 1.1, 0.4);
+  for (let q = 0; q < 24; q++) { const a = q / 24 * TAU + rand(0, 0.2), d = r * rand(0.6, 1); emit(P.pos.x + Math.cos(a) * d, 1, P.pos.z + Math.sin(a) * d, -Math.sin(a) * 6, rand(0, 1), Math.cos(a) * 6, pick([0x7a1cff, 0xb04aff, 0x1e5bff]), 0.35); }
+  if (n >= 4) burst(P.pos.x, 1.2, P.pos.z, 8, 0x8cff1a, 2, 2, 0.4);   // te rodeaban: chispas verdes de curación
+}
 function addShroom(x, z, r, dmg) {
   const rot = EVO('shroom'), g = new THREE.Group(); part(G.cyl, M.shroomStem, 0.12, 0.4, 0.12, 0, 0.2, 0, g); part(G.half, rot ? PM.rotCap : M.shroomCap, 0.42, 0.35, 0.42, 0, 0.38, 0, g);
   g.position.set(x, 0, z); scene.add(g); shrooms.push({ mesh: g, x, z, fuse: 1.2, r, dmg, rot });
@@ -602,9 +620,10 @@ function shard(x, z, a, dmg, pierce, life, small) {
   return shoot({ mesh: m, x, y: 1.1, z, vx: Math.sin(a) * sp, vz: Math.cos(a) * sp, dmg, pierce, life, src: 'mirror', hr: 0.3, trail: small ? [0xfff08a, 0x3ef0ff, 0xff8ac8] : [0xbff8ff, 0x3ef0ff, 0xfff6e8], spin: 14 });
 }
 // Charco de lava permanente (Corazón de Volcán)
-function addPool(x, z) {
-  if (pools.length >= 8) scene.remove(pools.shift().mesh);
-  const r = 1.5 * areaMul(), m = new THREE.Mesh(G.circle, PM.pool.clone()); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.09, z); m.scale.setScalar(r);
+// Charco de lava (Corazón de Volcán, permanente) o cráter de meteorito (life s, quema 'burn' por segundo)
+function addPool(x, z, r = 1.5 * areaMul(), burn, life) {
+  if (pools.length >= 14) scene.remove(pools.shift().mesh);
+  const m = new THREE.Mesh(G.circle, PM.pool.clone()); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.09, z); m.scale.setScalar(r);
   const core = new THREE.Mesh(G.circle, PM.poolCore); core.scale.setScalar(0.55); core.position.z = 0.01; m.add(core); m.add(glowSprite(0xff6a10, 2));
-  scene.add(m); pools.push({ mesh: m, x, z, r, tick: 0.2 });
+  scene.add(m); pools.push({ mesh: m, x, z, r, tick: 0.2, burn, life });
 }
