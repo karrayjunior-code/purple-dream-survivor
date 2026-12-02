@@ -213,7 +213,7 @@ for (const k in DB.chars) DB.chars[k].k = k;
 // ---------- Fase 6: Polvo de Sueño, Árbol de los Sueños y misiones (lógica en js/progreso.js) ----------
 // Polvo: bolsita en 1 de cada 'bagEvery' enemigos (valor 'bag') y en todos los élites ('eliteBag'), 'perMin' por minuto,
 // 'boss' por jefe y 'bossChest' en su cofre; todo × Polvo de la dificultad × (1 + árbol Polvo + Maldición) × 2 en el sueño sin fin.
-DB.dust = { bagEvery: 150, bag: 5, eliteBag: 20, perMin: 10, boss: 50, bossChest: 50 };
+DB.dust = { bagEvery: 400, bag: 3, eliteBag: 10, perMin: 10, boss: 30, bossChest: 30 };
 // Árbol: 3 ramas que salen del nodo central; cada nodo pide al menos 1 rango del anterior de su rama. per = bonus por rango
 // (se suma en bonus() con los topes de DB.caps). Precio = cost × (1 + 0,1 × rangos ya comprados): cada compra encarece el resto un 10%.
 // Maldición (curse): opcional, precio fijo y no encarece nada; +10% enemigos y +10% Polvo por rango.
