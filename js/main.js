@@ -223,4 +223,5 @@ function loop(now) {
   renderFrame(now / 1000);
   requestAnimationFrame(loop);
 }
+setFx(quality === 'auto' ? 0 : QFIX[quality]);   // aquí ya existen todas las luces
 requestAnimationFrame(loop);

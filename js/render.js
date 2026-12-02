@@ -12,9 +12,9 @@ const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 80);   // más allá todo
 // Post-proceso ligero: se pinta la escena en una textura y un único pase la lleva a la paleta del juego
 const postRT = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
 const postMat = new THREE.ShaderMaterial({
-  uniforms: { tScene: { value: postRT.texture }, uTime: { value: 0 }, uRcp: { value: new THREE.Vector2(1, 1) } },
+  uniforms: { tScene: { value: postRT.texture }, uTime: { value: 0 }, uRcp: { value: new THREE.Vector2(1, 1) }, uFxaa: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-  fragmentShader: `uniform sampler2D tScene; uniform float uTime; uniform vec2 uRcp; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tScene; uniform float uTime; uniform vec2 uRcp; uniform float uFxaa; varying vec2 vUv;
     // FXAA ligero: suaviza los bordes dentados con 9 lecturas por píxel
     vec3 fxaa(vec2 uv) {
       const vec3 L = vec3(0.299, 0.587, 0.114);
@@ -31,7 +31,7 @@ const postMat = new THREE.ShaderMaterial({
       float lb = dot(b, L); return (lb < lMin || lb > lMax) ? a : b;
     }
     void main() {
-      vec3 c = fxaa(vUv);
+      vec3 c = uFxaa > 0.5 ? fxaa(vUv) : texture2D(tScene, vUv).rgb;
       float l = dot(c, vec3(0.299, 0.587, 0.114));
       c = mix(vec3(l), c, 1.45);                                                   // colores muy saturados
       c = (c - 0.45) * 1.15 + 0.45;                                                // más contraste
@@ -49,17 +49,20 @@ const postScene = new THREE.Scene(), postCam = new THREE.Camera();
 const _dbs = new THREE.Vector2();
 function renderFrame(t) {
   postMat.uniforms.uTime.value = t;
+  if (Q.decoD < 999) for (const m of DECO_CHUNKS) { const c = m.geometry.boundingSphere; m.visible = Math.hypot(c.center.x - camera.position.x, c.center.z - camera.position.z) - c.radius < Q.decoD; }
+  if (!Q.post) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
   renderer.setRenderTarget(postRT); renderer.render(scene, camera);
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
 let portrait = false;
-// Resolución: 100% en PC (hasta 2x), ~75-90% en móvil; 'dynScale' la baja solo lo necesario si el dispositivo va lento
+// Resolución: 100% en PC (hasta 2x), ~75-90% en móvil. Si va lento, el ajuste quita antes efectos (FX) y solo después baja la resolución, nunca del 70%
 const IS_MOBILE = matchMedia('(pointer: coarse)').matches;
+const RES_MIN = 0.7;
 let dynScale = 1;
 const basePR = () => IS_MOBILE ? Math.min(devicePixelRatio || 1, 2.5) * 0.9 : Math.min(devicePixelRatio || 1, 2);
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setPixelRatio(Math.max(0.5, basePR() * dynScale));
+  renderer.setPixelRatio(basePR() * Math.max(RES_MIN, dynScale));
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   portrait = w < h;
@@ -67,16 +70,44 @@ function resize() {
   camera.updateProjectionMatrix();
   renderer.getDrawingBufferSize(_dbs); postRT.setSize(_dbs.x, _dbs.y); postMat.uniforms.uRcp.value.set(1 / _dbs.x, 1 / _dbs.y);
 }
-// Medidor de fluidez: cada 1,5 s mira el tiempo medio por fotograma y ajusta la resolución con margen (sin oscilar)
+// Niveles de efectos (de lo que más pesa y menos se nota a lo que más se nota): FXAA y partículas, decoración lejana y luces puntuales, post-proceso entero
+const FX = [
+  { fxaa: 1, post: 1, part: 1, decoD: 999, lights: 1 },
+  { fxaa: 0, post: 1, part: 0.6, decoD: 999, lights: 1 },
+  { fxaa: 0, post: 1, part: 0.45, decoD: 42, lights: 0 },
+  { fxaa: 0, post: 0, part: 0.3, decoD: 32, lights: 0 },
+];
+const QUALITY = { auto: 'Auto', high: 'Alta', mid: 'Media', low: 'Baja' }, QFIX = { high: 0, mid: 2, low: 3 };
+let quality = 'auto', fxLv = -1, Q = FX[0];
+try { quality = QUALITY[localStorage.getItem('pds_quality')] ? localStorage.getItem('pds_quality') : 'auto'; } catch (e) {}
+const DECO_CHUNKS = [];   // trozos de decoración fusionada (los rellena mundo.js)
+function setFx(lv) {
+  if (lv === fxLv) return; fxLv = lv; Q = FX[lv];
+  postMat.uniforms.uFxaa.value = Q.fxaa;
+  if (Q.decoD >= 999) for (const m of DECO_CHUNKS) m.visible = true;
+  scene.traverse(o => { if (o.isPointLight) o.visible = !!Q.lights; });   // cambia el nº de luces: se recompilan los shaders una vez
+}
+function setQuality(k) {
+  quality = k; try { localStorage.setItem('pds_quality', k); } catch (e) {}
+  setFx(k === 'auto' ? 0 : QFIX[k]); dynScale = 1; perf.good = 0; resize();
+}
+// Medidor de fluidez: cada 1,5 s mira el tiempo medio por fotograma. Lento: primero sube el nivel de FX (solo en Auto), luego baja la resolución.
+// Fluido: primero recupera resolución y luego, con más paciencia, los efectos.
 const perf = { acc: 0, n: 0, good: 0 };
 function perfTick(raw) {
   if (raw > 0.25 || document.hidden) return;                                     // pestaña en segundo plano o tirón puntual
   perf.acc += raw; perf.n++;
   if (perf.acc < 1.5) return;
-  const avg = perf.acc / perf.n; perf.acc = perf.n = 0;
-  if (avg > 1 / 45 && dynScale > 0.5) { dynScale = Math.max(0.5, dynScale - (avg > 1 / 30 ? 0.15 : 0.08)); perf.good = 0; resize(); }
-  else if (avg < 1 / 56 && dynScale < 1) { if ((perf.good += 1.5) >= 6) { dynScale = Math.min(1, dynScale + 0.05); perf.good = 0; resize(); } }
-  else perf.good = 0;
+  const avg = perf.acc / perf.n, auto = quality === 'auto'; perf.acc = perf.n = 0;
+  if (avg > 1 / 45) {
+    perf.good = 0;
+    if (auto && fxLv < FX.length - 1) setFx(fxLv + 1);
+    else if (dynScale > RES_MIN) { dynScale = Math.max(RES_MIN, dynScale - (avg > 1 / 30 ? 0.15 : 0.08)); resize(); }
+  } else if (avg < 1 / 56) {
+    perf.good += 1.5;
+    if (dynScale < 1 && perf.good >= 6) { dynScale = Math.min(1, dynScale + 0.05); perf.good = 0; resize(); }
+    else if (dynScale >= 1 && auto && fxLv > 0 && perf.good >= 12) { setFx(fxLv - 1); perf.good = 0; }
+  } else perf.good = 0;
 }
 addEventListener('resize', resize); resize();
 

@@ -159,6 +159,10 @@ function mdToHtml(md) {
   flush(); if (inList) out += '</ul>';
   return out;
 }
+// Calidad gráfica (Auto / Alta / Media / Baja), guardada en localStorage
+function refreshQ() { for (const id of ['qBtn', 'qBtn2']) $(id).textContent = 'Calidad: ' + QUALITY[quality]; }
+for (const id of ['qBtn', 'qBtn2']) $(id).onclick = e => { e.stopPropagation(); const ks = Object.keys(QUALITY); setQuality(ks[(ks.indexOf(quality) + 1) % ks.length]); refreshQ(); };
+refreshQ();
 $('creditsBtn').onclick = () => {
   $('credits').classList.remove('hidden');
   fetch('CREDITS.md').then(r => r.ok ? r.text() : Promise.reject()).then(t => { $('creditsText').innerHTML = mdToHtml(t); })

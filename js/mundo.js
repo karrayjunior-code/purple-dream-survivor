@@ -189,7 +189,7 @@ const DECO = {
   for (const parts of chunks.values()) {
     const g = mergeParts(parts), pa = g.attributes.position.array, ca = g.attributes.color.array, fa = g.attributes.fx.array;
     for (let i = 0; i < pa.length / 3; i++) if (fa[i * 2] < 0.5) { const m = 0.45 + 1.0 * fbm2(pa[i * 3] * 2.3, pa[i * 3 + 2] * 2.3 + pa[i * 3 + 1] * 3.1); ca[i * 3] *= m; ca[i * 3 + 1] *= m; ca[i * 3 + 2] *= m; }
-    g.computeBoundingSphere(); scene.add(new THREE.Mesh(g, decoMat));
+    g.computeBoundingSphere(); const m = new THREE.Mesh(g, decoMat); DECO_CHUNKS.push(m); scene.add(m);
   }
 })();
 

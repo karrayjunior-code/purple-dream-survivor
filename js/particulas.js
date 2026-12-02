@@ -10,6 +10,7 @@ const glowTex = canvasTex(32, (g, s) => { const gr = g.createRadialGradient(s / 
 const particles = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.6, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
 particles.frustumCulled = false; scene.add(particles);
 function emit(x, y, z, vx, vy, vz, hex, life) {
+  if (Q.part < 1 && Math.random() > Q.part) return;                              // calidad: menos partículas
   const i = pNext; pNext = (pNext + 1) % PN; _c.setHex(hex);
   pPos[i * 3] = x; pPos[i * 3 + 1] = y; pPos[i * 3 + 2] = z; pVel[i * 3] = vx; pVel[i * 3 + 1] = vy; pVel[i * 3 + 2] = vz;
   pBase[i * 3] = _c.r; pBase[i * 3 + 1] = _c.g; pBase[i * 3 + 2] = _c.b; pLife[i] = pMax[i] = life;
