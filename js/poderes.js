@@ -605,7 +605,7 @@ function whipSweep(ev) {
     if (ev) { e.bleedT = 3; e.bleedD = Math.max(e.bleedD, dmg * 0.5); }
     if (!e.big) { const p = e.g.position, dx = p.x - P.pos.x, dz = p.z - P.pos.z, l = Math.hypot(dx, dz) || 1, k = s.push * (1 - Math.min(1, l / (r + 0.5)) * 0.5); p.x += dx / l * k; p.z += dz / l * k; stunE(e, 0.3); }
   }
-  if (n && !P.gifts.lavaPact) P.hp = Math.min(P.maxHp, P.hp + Math.min(n, ev ? 8 : 5));   // el Pacto de Lava impide curarse
+  if (n && !P.gifts.lavaPact) P.hp = Math.min(P.maxHp, P.hp + Math.min(n, ev ? 8 : 5) * healK());   // el Pacto de Lava y la Sequía impiden curarse
   groundRing(P.pos.x, P.pos.z, 0xb04aff, 0.9, 0.5, r, 0.3); groundRing(P.pos.x, P.pos.z, 0x1e5bff, 0.6, 0.3, r * 1.1, 0.4);
   for (let q = 0; q < 24; q++) { const a = q / 24 * TAU + rand(0, 0.2), d = r * rand(0.6, 1); emit(P.pos.x + Math.cos(a) * d, 1, P.pos.z + Math.sin(a) * d, -Math.sin(a) * 6, rand(0, 1), Math.cos(a) * 6, pick([0x7a1cff, 0xb04aff, 0x1e5bff]), 0.35); }
   if (n >= 4) burst(P.pos.x, 1.2, P.pos.z, 8, 0x8cff1a, 2, 2, 0.4);   // te rodeaban: chispas verdes de curación

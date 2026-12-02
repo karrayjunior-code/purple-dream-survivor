@@ -220,6 +220,11 @@
   #biSub{font-size:clamp(20px,4vw,28px);color:#e2c4ff;text-shadow:0 2px 0 var(--ink);text-align:left}
   @keyframes biIn{0%{opacity:0;transform:scale(1.4)}15%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
   #timer.cursed{color:#ff8aa0;text-shadow:0 0 12px var(--blood),0 3px 0 var(--ink),2px 0 0 var(--ink),-2px 0 0 var(--ink)}
+  #dark{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
+  #curseTag{position:fixed;left:0;top:0;display:none;align-items:center;gap:6px;pointer-events:none;font:22px 'Pirata One',serif;color:var(--red);text-shadow:0 0 10px #ff2a4a,0 2px 0 var(--ink);white-space:nowrap}
+  #curseTag .ico{width:28px;height:28px;filter:drop-shadow(0 0 6px #ff2a4a)}
+  #curseHud .crow{display:flex;align-items:center;justify-content:center;gap:4px;font:18px VT323,monospace;color:#ff8aa0;text-shadow:0 0 8px var(--red),0 2px 0 var(--ink)}
+  #curseHud .ico{width:16px;height:16px}
   #moonnight{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 220px rgba(26,6,56,.95);background:rgba(26,6,56,.35);opacity:0;transition:opacity .3s}
   #freeze{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 180px rgba(62,240,255,.9);background:rgba(30,91,255,.3);mix-blend-mode:screen;opacity:0}
   #lvflash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(255,240,180,.55),rgba(255,179,0,.25) 50%,rgba(176,74,255,.35));box-shadow:inset 0 0 160px rgba(255,179,0,.9);opacity:0}
@@ -263,6 +268,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="dark"></div>
 
 <div id="hud" class="hidden">
   <div id="xpbar"><div id="xpfill"></div></div>
@@ -275,7 +281,7 @@
       </div>
     </div>
     <div class="mid">
-      <div id="timer">00:00</div>
+      <div id="timer">00:00</div><div id="curseHud"></div>
       <div id="streak"></div>
       <div id="bosswrap"><div id="bossname">Helioth</div><div id="bossbar" class="bar"><div id="bossfill"></div></div></div>
     </div>
@@ -290,7 +296,7 @@
 <div id="joy"><div id="knob"></div></div>
 <div id="banner"></div>
 <div id="dmgflash"></div>
-<div id="freeze"></div><div id="moonnight"></div>
+<div id="freeze"></div><div id="moonnight"></div><div id="curseTag"></div>
 <div id="lvflash"></div>
 
 <div id="start" class="overlay">

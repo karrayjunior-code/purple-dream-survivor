@@ -107,6 +107,15 @@ const DB = {
     dreamcatcher:  { active: true, ic: 'catcher',     name: 'Atrapasueños',              desc: 'Cada 60 s atrae todas las bolitas del mapa.', from: 'común', pool: ['comun'], rarity: 'raro' },
     phoenixFeather:{ active: true, ic: 'phoenix',     name: 'Pluma de Fénix',            desc: 'Al morir, renaces una vez con toda la vida (la pluma se consume).', from: 'común', pool: ['comun'], rarity: 'legendario' },
   },
+  // Maldiciones del cofre maldito: una al azar por cofre, se ve flotando al acercarse. dur = segundos (las demás son al instante)
+  curses: {
+    guard:   { ic: 'skull',      name: 'Guardián',  desc: 'Aparece un élite junto al cofre.' },
+    ambush:  { ic: 'hood',       name: 'Emboscada', desc: 'Una oleada de 40 enemigos te rodea.' },
+    dark:    { ic: 'newmoon',    name: 'Oscuridad', desc: 'Durante 60 s solo ves un radio pequeño alrededor del mago.', dur: 60 },
+    haste:   { ic: 'speed',      name: 'Prisa',     desc: 'Los enemigos van un 30% más rápido durante 90 s.', dur: 90 },
+    bleed:   { ic: 'chalice',    name: 'Sangría',   desc: 'Pierdes el 25% de tu vida al abrirlo.' },
+    drought: { ic: 'healshroom', name: 'Sequía',    desc: 'Sin setas ni curación durante 2 minutos.', dur: 120 },
+  },
   // Dones del Sueño (Fase 4): en los niveles 10, 20, 30… eliges 1 de 3 cartas doradas; no ocupan hueco ni se repiten.
   // Los legendarios solo salen en los niveles 30 y 50; los que han salido en partidas recientes pesan menos (giftSeen). mods: igual que en los objetos. Efectos en js/dones.js (hasGift).
   gifts: {
@@ -136,7 +145,7 @@ const DB = {
     mirage:       { ic: 'mirage',      name: 'Espejismo',          desc: 'Al recibir daño dejas un clon que distrae a los enemigos 3 s.', rarity: 'epico' },
     giantHeart:   { ic: 'giantheart',  name: 'Corazón Gigante',    desc: '+100% vida, pero eres el doble de grande.', rarity: 'epico', mods: { hp: 1 } },
     goldRain:     { ic: 'goldrain',    name: 'Lluvia de Oro',      desc: '+50% de bolitas de 25, pero las de 1 desaparecen.', rarity: 'raro' },
-    vertigo:      { ic: 'vertigo',     name: 'Vértigo',            desc: 'El mapa gira despacio, pero tus proyectiles atraviesan +2 enemigos.', rarity: 'epico' },
+    vertigo:      { ic: 'vertigo',     name: 'Vértigo',            desc: 'Tus proyectiles atraviesan +2 enemigos, pero patinas como sobre hielo.', rarity: 'epico' },
     lastBreath:   { ic: 'lastbreath',  name: 'Último Aliento',     desc: 'Por debajo del 20% de vida, +80% de daño y velocidad.', rarity: 'legendario', mods: () => (P.hp < P.maxHp * 0.2 ? { dmg: 0.8, speed: 0.8 } : {}) },
   },
   // Bolitas de experiencia (valor, color, tamaño)
@@ -171,8 +180,8 @@ const DB = {
     // Cofre normal: sube 1, 3 o 5 cosas (probabilidad de 5 y de 3, que crece con la suerte)
     chest: { p5: 0.06, p3: 0.3 },
     // Cofre maldito: aparece al azar (cada 'every' s desde el minuto 'from', lejos del jugador) si tienes hueco de objeto;
-    // da un objeto especial gratis, pero los enemigos que salgan en 'dur' s tienen +20% de vida. Dura 'life' s en el mapa.
-    curse: { from: 120, every: [100, 160], hp: 1.2, dur: 120, life: 75 },
+    // da un objeto especial, pero cae sobre ti su maldición (DB.curses, una al azar por cofre). Dura 'life' s en el mapa.
+    curse: { from: 120, every: [100, 160], life: 75 },
     // Rareza en los sorteos: peso de raro / épico / legendario (cofres de jefe: los legendarios pesan más en cada jefe)
     rarityW: { raro: 3, epico: 2, legendario: [0.5, 1, 1.6] } },
 };

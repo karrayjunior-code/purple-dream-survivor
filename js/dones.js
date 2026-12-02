@@ -7,11 +7,11 @@ const RARITY = { raro: 'Raro', epico: 'Épico', legendario: 'Legendario' };
 const hasItem = k => P.items.includes(k);
 const hasGift = k => !!P.gifts[k];
 const relicSlots = () => DB.slots.relics + (hasItem('bottomlessBag') ? 1 : 0);   // Bolsa sin Fondo: 7 huecos de reliquia
-const healK = () => P && P.gifts.gluttony ? 0.5 : 1;                              // Gula de Cristal: setas a la mitad
-const enemyHpK = () => (time < curseUntil ? BAL.curse.hp : 1) * (P.gifts.ambition ? 1.15 : 1);   // maldición y Ambición
-let curseNext = 0, curseUntil = -1, catcherT = 60, clockT = 30, freezeT = 0, twin = null;
+const healK = () => !P ? 1 : curseOn('drought') ? 0 : P.gifts.gluttony ? 0.5 : 1;   // Sequía: nada cura; Gula de Cristal: setas a la mitad
+const enemyHpK = () => P.gifts.ambition ? 1.15 : 1;   // Ambición
+let curseNext = 0, curseEnd = {}, catcherT = 60, clockT = 30, freezeT = 0, twin = null;
 // Dones nuevos: Marea Morada, Luna Nueva (noche restante y cuenta atrás), Segunda Sombra, Espejismo (clon), Lluvia de Oro, Vértigo
-let tideT = 20, newMoonT = 0, moonT = 60, shadowM = null, shadowK = null, shadowT = 2.5, shadowPrev = {}, decoy = null, goldPot = 0, camYaw = 0;
+let tideT = 20, newMoonT = 0, moonT = 60, shadowM = null, shadowK = null, shadowT = 2.5, shadowPrev = {}, decoy = null, goldPot = 0;
 const pRad = () => P.gifts.giantHeart ? 1 : 0.5;   // Corazón Gigante: el doble de grande (también el cuerpo que reciben los golpes)
 const allies = [];
 
@@ -19,8 +19,8 @@ function resetGifts() {
   for (const a of allies) removeAlly(a); allies.length = 0;
   if (twin) { scene.remove(twin); twin = null; }
   if (shadowM) { scene.remove(shadowM); shadowM = null; } if (decoy) { scene.remove(decoy.m); decoy = null; }
-  tideT = 20; newMoonT = 0; moonT = 60; shadowK = null; shadowT = 2.5; shadowPrev = {}; goldPot = 0; camYaw = 0; player.scale.setScalar(1); $('moonnight').style.opacity = 0;
-  curseNext = BAL.curse.from + rand(0, 40); curseUntil = -1; catcherT = 60; clockT = 30; freezeT = 0;
+  tideT = 20; newMoonT = 0; moonT = 60; shadowK = null; shadowT = 2.5; shadowPrev = {}; goldPot = 0; player.scale.setScalar(1); $('moonnight').style.opacity = 0;
+  curseNext = BAL.curse.from + rand(0, 40); curseEnd = {}; $('dark').style.opacity = 0; $('curseHud').innerHTML = ''; curseHud = ''; catcherT = 60; clockT = 30; freezeT = 0;
   $('timer').classList.remove('cursed'); $('freeze').style.opacity = 0;
 }
 // Vuelve a calcular la vida máxima tras cambiar objetos o Dones (si sube, cura la diferencia)
@@ -69,13 +69,25 @@ function openBossChest(c) {
   if (SIM) { if (opts.length && P.items.length < MAX_ITEMS) takeItem(pick(opts)); return; }
   showReveal('Cofre de ' + BOSS_INFO[c.type].name, 'bosschest', 'bosschestopen', rows, true, { opts, take: (k, drop) => takeItem(k, drop) });
 }
-// Cofre maldito (rojo): un objeto especial gratis, pero si lo coges los enemigos tienen +20% de vida 2 minutos
-function openCursedChest() {
-  const opts = itemOffer('*', 1, 1);
-  const take = (k, drop) => { P.chests++; P.curses++; takeItem(k, drop); curseUntil = time + BAL.curse.dur; if (!SIM) setTimeout(() => banner('Maldición: enemigos +20% de vida 2 min', 3, 'cursedchest'), 2600); };
+// Cofre maldito (rojo): un objeto especial, pero si lo coges cae sobre ti la maldición del cofre (se ve flotando al acercarse)
+function openCursedChest(c) {
+  const opts = itemOffer('*', 1, 1), cu = DB.curses[c.curse];
+  const take = (k, drop) => { P.chests++; P.curses++; takeItem(k, drop); applyCurse(c); };
   if (SIM) { if (opts.length && P.items.length < MAX_ITEMS) take(opts[0]); return; }
   if (!opts.length) return;
-  showReveal('Cofre maldito', 'cursedchest', 'cursedchestopen', [{ ic: 'skull', nm: 'Maldición', tx: 'Si coges el objeto, los enemigos tienen +20% de vida durante 2 minutos.' }], true, { opts, take });
+  showReveal('Cofre maldito', 'cursedchest', 'cursedchestopen', [{ ic: cu.ic, nm: 'Maldición: ' + cu.name, tx: cu.desc + ' Si coges el objeto, cae sobre ti.' }], true, { opts, take });
+}
+const curseOn = k => time < (curseEnd[k] || 0);
+function applyCurse(c) {
+  const k = c.curse, cu = DB.curses[k];
+  if (cu.dur) curseEnd[k] = time + cu.dur;
+  if (k === 'guard') { const e = spawnElite(c.x + 2.5, c.z); burst(e.g.position.x, 1, e.g.position.z, 40, 0xff2a4a, 5, 5, 0.7); }
+  if (k === 'ambush') {   // anillo de 40 enemigos alrededor del mago
+    groundRing(P.pos.x, P.pos.z, 0xff2a4a, 0.9, 11, 1, 0.8);
+    for (let i = 0; i < 40; i++) { const a = i / 40 * TAU, x = P.pos.x + Math.cos(a) * 11, z = P.pos.z + Math.sin(a) * 11; spawnEnemy(chooseType(), x, z); burst(x, 0.5, z, 4, 0xb0001e, 2, 3, 0.5); }
+  }
+  if (k === 'bleed') { P.hp = Math.max(1, P.hp - P.maxHp * 0.25); burst(P.pos.x, 1.2, P.pos.z, 40, 0xb0001e, 4, 4, 0.7); }
+  if (!SIM) setTimeout(() => { banner('Maldición: ' + cu.name, 3, cu.ic); if (k === 'bleed') { const f = $('dmgflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; }); } }, 2600);
 }
 // Cartas de objetos en la pantalla del cofre; con 3 objetos, eliges cuál soltar para quedarte con el nuevo
 let revealSwap = null;
@@ -106,10 +118,24 @@ function pickItem(i) {
 function updateCurse() {
   if (time >= curseNext && !boss && P.items.length < MAX_ITEMS && !chests.some(c => c.kind === 'cursed')) {
     curseNext = time + rand(BAL.curse.every[0], BAL.curse.every[1]);
-    const q = edgePoint(20, 32); dropChest(q.x, q.z, 'cursed');
+    const q = edgePoint(20, 32); dropChest(q.x, q.z, 'cursed', { curse: pick(Object.keys(DB.curses)) });
   }
-  $('timer').classList.toggle('cursed', time < curseUntil);
+  if (SIM) return;
+  const on = Object.keys(curseEnd).filter(curseOn); $('timer').classList.toggle('cursed', on.length > 0);
+  // temporizadores en pantalla (solo se reescriben cuando cambia un segundo)
+  const h = on.map(k => `<div class="crow">${icon(DB.curses[k].ic)}${DB.curses[k].name} ${Math.ceil(curseEnd[k] - time)}</div>`).join('');
+  if (h !== curseHud) { curseHud = h; $('curseHud').innerHTML = h; }
+  // Oscuridad: todo negro salvo un círculo alrededor del mago
+  const dk = curseOn('dark') ? Math.min(1, (curseEnd.dark - time) / 1, (time - curseEnd.dark + 60) / 1) : 0; $('dark').style.opacity = dk;
+  if (dk > 0) { _cv.set(P.pos.x, 1, P.pos.z).project(camera); const x = (_cv.x * 0.5 + 0.5) * innerWidth, y = (-_cv.y * 0.5 + 0.5) * innerHeight, r = Math.min(innerWidth, innerHeight) * 0.24;
+    $('dark').style.background = `radial-gradient(circle at ${x}px ${y}px, transparent ${r * 0.55}px, rgba(10,2,24,.985) ${r}px)`; }
+  // nombre e icono de la maldición flotando sobre el cofre maldito más cercano (a menos de 12 m)
+  const c = chests.find(c => c.kind === 'cursed' && Math.hypot(c.x - P.pos.x, c.z - P.pos.z) < 12), tag = $('curseTag');
+  tag.style.display = c && state === 'play' ? 'flex' : 'none';
+  if (c) { if (tag.dataset.k !== c.curse) { tag.dataset.k = c.curse; tag.innerHTML = icon(DB.curses[c.curse].ic) + DB.curses[c.curse].name; }
+    _cv.set(c.x, 3.2, c.z).project(camera); tag.style.transform = `translate(-50%,-50%) translate(${(_cv.x * 0.5 + 0.5) * innerWidth}px,${(-_cv.y * 0.5 + 0.5) * innerHeight}px)`; }
 }
+const _cv = new THREE.Vector3(); let curseHud = '';
 
 // ---------- Dones del Sueño: en los niveles 10, 20, 30… (legendarios solo en el 30 y el 50) ----------
 // Los que han salido en partidas recientes (últimas 30 cartas, localStorage 'pds_giftSeen') pesan menos: 1 / (1 + veces vistas)
@@ -204,7 +230,6 @@ function updateNewGifts(dt) {
   }
   // Espejismo: el clon dura 3 s y los enemigos normales van a por él
   if (decoy && (decoy.t -= dt) <= 0) { puff(decoy.x, decoy.z, 0xb04aff, 1.2); scene.remove(decoy.m); decoy = null; }
-  if (hasGift('vertigo')) camYaw += dt * 0.06;   // Vértigo: el mapa da una vuelta cada ~105 s
 }
 // Espejismo: al recibir daño deja un clon (uno a la vez)
 function onHurt() {

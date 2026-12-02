@@ -21,15 +21,15 @@ function eliteType() {
   const ok = ['goblin', 'eye', 'gnome', 'skeleton'].filter(t => WAVES.some(w => w.type === t && time >= w.t));
   return ok[Math.max(0, ok.length - 1 - (Math.random() < 0.4 ? 1 : 0))];
 }
-function spawnElite() {
-  const E = BAL.elite, e = spawnEnemy(eliteType());
+function spawnElite(x, z) {
+  const E = BAL.elite, e = spawnEnemy(eliteType(), x, z);
   e.elite = e.big = true; e.sc *= E.sc; e.r *= E.r; e.hp = e.maxHp = e.hp * E.hp; e.dmg *= E.dmg; e.speed *= E.speed; e.slamT = E.every * 0.6;
   const aura = new THREE.Group(), ring = new THREE.Mesh(G.ring, addMat(0xff2a4a, 0.85)), disc = new THREE.Mesh(G.circle, addMat(0xb0001e, 0.3));
   for (const m of [ring, disc]) { m.rotation.x = -Math.PI / 2; m.position.y = 0.1; aura.add(m); }
   const ring2 = new THREE.Mesh(G.ring, addMat(0xffb300, 0.6)); ring2.rotation.x = -Math.PI / 2; ring2.position.y = 0.12; aura.add(ring2);
   const glow = glowSprite(0xff3a2a, 5); glow.position.y = 1.6; glow.material.opacity = 0.45; aura.add(glow);
   aura.userData = { ring, ring2, disc, glow }; scene.add(aura); e.aura = aura; elites.push(e);
-  banner('¡Un élite despierta!', 2.5, 'skull'); SND.play('elite');
+  banner('¡Un élite despierta!', 2.5, 'skull'); SND.play('elite'); return e;
 }
 function eliteDie(e) {
   P.elites++; const p = e.g.position; dropGem(p.x + 0.8, p.z, 25); dropGem(p.x - 0.8, p.z, 25);
@@ -120,13 +120,13 @@ function chestRewards() {
     if (up.length) { const k = pick(up); P.powers[k]++; rows.push({ ic: POWERS[k].ic, nm: POWERS[k].name, tx: 'Nivel ' + P.powers[k] + ': ' + upText(k, P.powers[k]) }); continue; }
     const ur = Object.keys(P.passives).filter(k => P.passives[k] < PASSIVES[k].max);
     if (ur.length) { const k = pick(ur); P.passives[k]++; if (k === 'vit') { P.maxHp = maxHpOf(); P.hp = P.maxHp; } rows.push({ ic: PASSIVES[k].ic, nm: PASSIVES[k].name, tx: 'Nivel ' + P.passives[k] + ': ' + PASSIVES[k].desc }); continue; }
-    P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3); rows.push({ ic: 'healshroom', nm: 'Seta de sueño', tx: 'Recuperas el 30% de la vida.' }); break;
+    P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3 * healK()); rows.push({ ic: 'healshroom', nm: 'Seta de sueño', tx: 'Recuperas el 30% de la vida.' }); break;
   }
   return rows;
 }
 function openChest(c) {
   if (c.kind === 'boss') return openBossChest(c);   // dones.js
-  if (c.kind === 'cursed') return openCursedChest();
+  if (c.kind === 'cursed') return openCursedChest(c);
   P.chests++; const rows = chestRewards(); syncPowerMeshes(); renderPowers();
   if (SIM) return;
   showReveal('Cofre del sueño', 'chest', 'chestopen', rows, rows.some(r => r.evo));
@@ -241,7 +241,7 @@ function addHealShroom(x, z, t) { const m = healShroomMesh(); m.position.set(x, 
 function updateHealShrooms(dt) {
   if ((healT -= dt) <= 0) {
     healT = rand(BAL.heal.every[0], BAL.heal.every[1]) / (1 + luck());
-    if (healShrooms.length < BAL.heal.max) { const q = edgePoint(10, 22); addHealShroom(q.x, q.z, 0); }
+    if (healShrooms.length < BAL.heal.max && !curseOn('drought')) { const q = edgePoint(10, 22); addHealShroom(q.x, q.z, 0); }
   }
   for (let i = healShrooms.length - 1; i >= 0; i--) {
     const h = healShrooms[i], u = h.mesh.userData; h.t += dt;
@@ -251,7 +251,7 @@ function updateHealShrooms(dt) {
     if (k < 1 && Math.random() < 0.8) emit(h.x + rand(-0.5, 0.5), 0.1, h.z + rand(-0.5, 0.5), rand(-0.5, 0.5), rand(1, 3), rand(-0.5, 0.5), pick([0x8cff1a, 0x2f9a0c, 0xe2c4ff]), 0.6);   // tierra y esporas al brotar
     else if (Math.random() < 0.25) emit(h.x + rand(-0.6, 0.6), rand(0.6, 1.4), h.z + rand(-0.6, 0.6), 0, rand(0.3, 0.9), 0, pick([0x8cff1a, 0xfff6e8]), 1);
     if (h.t >= BAL.heal.grow && !h.sprouted) { h.sprouted = true; SND.play('sprout'); }
-    if (k > 0.6 && Math.hypot(P.pos.x - h.x, P.pos.z - h.z) < 1.2) {
+    if (k > 0.6 && !curseOn('drought') && Math.hypot(P.pos.x - h.x, P.pos.z - h.z) < 1.2) {   // Sequía: no se pueden comer
       const amt = P.maxHp * BAL.heal.pct * healK(); P.hp = Math.min(P.maxHp, P.hp + amt); P.healed = (P.healed || 0) + amt;
       SND.play('eat'); burst(h.x, 1, h.z, 30, 0x8cff1a, 4, 4, 0.7); burst(P.pos.x, 1.4, P.pos.z, 16, 0xff8aa0, 2, 3, 0.6); burst(h.x, 0.8, h.z, 10, 0xfff6e8, 3, 2, 0.5);
       groundRing(h.x, h.z, PAL.acid, 0.8, 0.3, 2.5, 0.4);

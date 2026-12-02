@@ -26,11 +26,11 @@ function update(dt) {
   if (keys.w || keys.arrowup) mz -= 1; if (keys.s || keys.arrowdown) mz += 1;
   if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
   mx += joy.x; mz += joy.y;
-  if (camYaw && !SIM) { const c = Math.cos(camYaw), s = Math.sin(camYaw); [mx, mz] = [mx * c + mz * s, -mx * s + mz * c]; }   // Vértigo: controles según la cámara girada
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-  const sp = pSpeed();
-  P.pos.x = Math.max(-180, Math.min(180, P.pos.x + mx * sp * dt));
-  P.pos.z = Math.max(-180, Math.min(180, P.pos.z + mz * sp * dt));
+  const sp = pSpeed(); let vx = mx * sp, vz = mz * sp;
+  if (P.gifts.vertigo) { const k = Math.min(1, dt * 3.5); P.vx += (vx - P.vx) * k; P.vz += (vz - P.vz) * k; vx = P.vx; vz = P.vz; }   // Vértigo: patina como sobre hielo
+  P.pos.x = Math.max(-180, Math.min(180, P.pos.x + vx * dt));
+  P.pos.z = Math.max(-180, Math.min(180, P.pos.z + vz * dt));
   pushOut(P.pos, 0.45);   // torres, árboles grandes y caras de piedra bloquean (se resbala por el borde)
   const moving = ml > 0.1;
   player.position.set(P.pos.x, 0, P.pos.z); P.moving = moving;
@@ -68,7 +68,7 @@ function update(dt) {
     if (e.stun > 0 && !e.big) e.ph -= dt * (0.55 + e.speed * 0.32) * TAU;   // aturdido: la animación de andar se para
     // aturdido (Campana) = quieto, salvo jefes; Reloj roto frena más que el ajedrez
     e.fear -= dt; e.hold -= dt; e.rootCd -= dt;
-    const s = (e.stun > 0 && !e.big) || e.hold > 0 ? 0 : e.speed * (e.speedK || 1) * (e.tslow > 0 ? e.tslowK : e.slow > 0 ? 0.55 : 1) * (e.fear > 0 && !e.big ? -0.8 : 1);   // miedo (Coro de Réquiem): huyen
+    const s = (e.stun > 0 && !e.big) || e.hold > 0 ? 0 : e.speed * (e.speedK || 1) * (!e.big && curseOn('haste') ? 1.3 : 1) * (e.tslow > 0 ? e.tslowK : e.slow > 0 ? 0.55 : 1) * (e.fear > 0 && !e.big ? -0.8 : 1);   // miedo (Coro de Réquiem): huyen
     let vx = dx / d * s * dt, vz = dz / d * s * dt;
     if (!e.def.fly) {   // obstáculos: si el paso choca, rodea el obstáculo por un lado fijo (no se queda atascado de frente)
       e.sideT -= dt;
@@ -189,7 +189,6 @@ function updateHud() {
   }
 }
 
-camera.rotation.order = 'YXZ';   // giro (Vértigo) antes que la inclinación
 const camOff = new THREE.Vector3(), sepGrid = new Map(); let streakShown = -1;
 let last = performance.now();
 reset();
@@ -216,8 +215,8 @@ function loop(now) {
   } else {   // tercera persona: cámara a ~42-45º detrás del mago, mago algo por debajo del centro
     const el = (portrait ? 45 : 42) * Math.PI / 180, D = portrait ? 20 : 14.5;
     const pitch = el - Math.atan(Math.tan(camera.fov / 2 * Math.PI / 180) * 0.2);   // mago al ~60% de la altura de pantalla
-    camOff.set(P.pos.x + Math.sin(camYaw) * Math.cos(el) * D, Math.sin(el) * D + 0.8, P.pos.z + Math.cos(camYaw) * Math.cos(el) * D);   // Vértigo: camYaw gira despacio
-    camera.position.lerp(camOff, Math.min(1, dt * 8)); camera.rotation.set(-pitch, camYaw, 0);
+    camOff.set(P.pos.x, Math.sin(el) * D + 0.8, P.pos.z + Math.cos(el) * D);
+    camera.position.lerp(camOff, Math.min(1, dt * 8)); camera.rotation.set(-pitch, 0, 0);
   }
   updateSky();
   renderEnemies();

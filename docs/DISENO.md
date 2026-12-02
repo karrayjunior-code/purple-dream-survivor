@@ -181,7 +181,7 @@ En los niveles 10, 20, 30… sale una elección de 3 cartas doradas: un Don. Cam
 | Espejismo | Al recibir daño dejas un clon que distrae a los enemigos 3 s | Épico |
 | Corazón Gigante | +100% vida, pero eres el doble de grande (y los golpes te alcanzan antes) | Épico |
 | Lluvia de Oro | +50% de bolitas de 25, pero las de 1 desaparecen (su valor ×1,5 sale en bolitas de 25) | Raro |
-| Vértigo | El mapa gira despacio (una vuelta cada ~105 s), pero tus proyectiles atraviesan +2 enemigos | Épico |
+| Vértigo | Tus proyectiles atraviesan +2 enemigos, pero patinas como sobre hielo (aceleras y frenas con retraso) | Épico |
 | Último Aliento | Por debajo del 20% de vida, +80% de daño y velocidad (dentro de los topes) | Legendario |
 
 ## Jefes, cofres y objetos especiales
@@ -192,7 +192,7 @@ Cada jefe suelta una explosión de bolitas de exp (unos 3 niveles de golpe) y un
 | --- | --- | --- |
 | Normal (madera morada) | Élites | Sube 1, 3 o 5 poderes; hace evoluciones si cumples la receta |
 | De jefe (oro) | Jefes | Elige 1 de 3 objetos especiales + 50 de Polvo de Sueño |
-| Maldito (rojo) | Aparece al azar en el mapa | Objeto especial gratis, pero enemigos +20% de vida durante 2 min |
+| Maldito (rojo) | Aparece al azar en el mapa | Objeto especial, pero con una maldición al azar (Guardián, Emboscada, Oscuridad, Prisa, Sangría o Sequía) |
 
 Abrir un cofre tiene animación propia (se para el tiempo, brilla, giran los objetos), dura 2–3 s y se puede saltar.
 
@@ -420,3 +420,6 @@ En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.m
   - Suelo de ajedrez: no había fallo (sale igual que los demás, pero los 6 huecos se llenan en 5-6 subidas y cada poder no inicial faltaba en ~30% de las partidas, con rachas de hasta 6 partidas seguidas). Ahora, mientras quedan huecos, siempre sale al menos un poder nuevo, y los poderes nuevos ofrecidos en las últimas 40 cartas pesan menos (`localStorage` `pds_powSeen`): racha máxima de 3-4 partidas.
   - Gnomos aliados (Corona del Rey Gnomo): ver objetos especiales.
   - Equilibrio (2 rondas de 20 partidas en Fácil y Normal). Ronda 1: ningún poder pasa del 40% del daño total (máximo Tormenta 25%); Lunas 1%. Ronda 2 (Lunas más fuertes): Lluvia de estrellas 29% del daño total en Normal y domina (>40%) 6 de 20 partidas; se le bajó un 15% el daño sin volver a simular. El Látigo hace ~0% del daño (es de defensa: el bot se aparta de los enemigos) y el Reloj ~1% (el daño congelado cuenta para el poder que lo hizo).
+- **Vértigo y maldiciones (antes de la Fase 5):**
+  - Vértigo: el giro del mapa mareaba; ahora la desventaja es inercia (la velocidad se acerca a la del joystick con un retraso de ~0,3 s: aceleras y frenas patinando). Los proyectiles siguen atravesando +2.
+  - Cofre maldito: cada uno lleva una maldición al azar (`DB.curses`) cuyo icono y nombre flotan sobre él a menos de 12 m. Al tocarlo se ve la maldición y el objeto: coger el objeto la activa; Renunciar no. Guardián = un élite junto al cofre; Emboscada = 40 enemigos en un anillo de 11 m a tu alrededor; Oscuridad = 60 s en los que solo ves un círculo alrededor del mago (el HUD sigue visible); Prisa = enemigos +30% de velocidad 90 s; Sangría = pierdes el 25% de tu vida máxima (nunca baja de 1); Sequía = 2 min sin setas curativas (no salen ni se pueden comer) ni ninguna otra curación ni regeneración. Cada una avisa con un mensaje y un efecto; las que duran muestran su icono, nombre y segundos restantes bajo el reloj (que se pone rosa). Sustituye a la maldición anterior (+20% de vida a los enemigos).

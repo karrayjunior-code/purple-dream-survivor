@@ -27,7 +27,7 @@ const durMul = () => 1 + bonus('dur');
 const nProj = () => bonus('proj');
 const projSpd = () => 1 + bonus('projSpd');
 const armor = () => bonus('armor');
-const regen = () => P.gifts.lavaPact ? 0 : bonus('regen');   // Pacto de Lava: sin regeneración
+const regen = () => P.gifts.lavaPact || curseOn('drought') ? 0 : bonus('regen');   // Pacto de Lava y Sequía: sin regeneración
 const luck = () => bonus('luck');
 const maxHpOf = () => Math.round(BAL.playerHp * (1 + bonus('hp')));
 
@@ -42,7 +42,7 @@ function reset() {
   if (W.lantern) W.lantern.visible = false; if (W.bell) W.bell.visible = false;
   P = { pos: new THREE.Vector3(), hp: BAL.playerHp, maxHp: BAL.playerHp, lvl: 1, xp: 0, next: xpNeed(1), inv: 0, kills: 0, powers: { eye: 1 }, passives: {}, mods: [], dmgBy: {}, hurtBy: {}, bosses: 0,
     evo: {}, fused: {}, fuseSrc: {}, chests: 0, elites: 0, evoAt: [], fuseAt: [],
-    streak: 0, streakT: 0, multiT: -9, multiN: 0, quietT: 1, items: [], itemsGot: [], mirrorK: null, gifts: {}, giftQ: [], orbN: 0, gnomeK: 0, curses: 0, revives: 0, soulUsed: false };   // objetos especiales y Dones (dones.js)
+    vx: 0, vz: 0, streak: 0, streakT: 0, multiT: -9, multiN: 0, quietT: 1, items: [], itemsGot: [], mirrorK: null, gifts: {}, giftQ: [], orbN: 0, gnomeK: 0, curses: 0, revives: 0, soulUsed: false };   // objetos especiales y Dones (dones.js)
   resetGifts();
   time = 0; spawnT = 0.5; boss = null; waveIdx = 1; pendingLv = 0; resetBosses();
   Object.assign(W, W0);
