@@ -221,12 +221,12 @@ Rareza por color: raro morado, épico oro, legendario rojo. Máximo 3 objetos es
 | --- | --- | --- | --- | --- | --- |
 | Mago Estelar | Ojo vigilante | Equilibrado | Ninguna | +1% daño | Disponible al inicio |
 | Bruja del Pantano | Champiñón de ácido | +30% área | −20% vida | +1% duración | Sobrevivir 5 min |
-| Gnomo Errante | Suelo de ajedrez | +25% velocidad, más pequeño | −30% vida | +1% suerte | Matar 500 gnomos |
+| Gnomo Errante | Suelo de ajedrez | +25% velocidad, más pequeño | −15% vida | +1% suerte | Matar 500 gnomos |
 | Caballero Hueco | Látigo de sombra | +5 armadura | −15% velocidad | +1 armadura cada 5 niveles | Derrotar a Helioth |
-| Astrónoma | Lluvia de estrellas | +1 proyectil | −25% daño | +1% cadencia | Hacer tu primera evolución |
-| Hijo del Sol | Bola de lava | +40% daño | Solo se cura con cofres y Dones (las setas curativas no le curan) | +1% daño de fuego | Sobrevivir 10 min |
-| Polilla Nocturna | Mariposas nocturnas | +30% imán y exp | −20% daño | +1% exp | Recoger 10.000 bolitas |
-| Encapuchado Rojo | Calavera aullante | 3% robo de vida | −40% vida máxima | +1% crítico | Derrotar 3 jefes en una partida |
+| Astrónoma | Lluvia de estrellas | +1 proyectil | −40% daño | +1% cadencia | Hacer tu primera evolución |
+| Hijo del Sol | Bola de lava | +40% daño y el doble de vida | Solo se cura con cofres y Dones (las setas curativas no le curan) | +1% daño de fuego | Sobrevivir 10 min |
+| Polilla Nocturna | Mariposas nocturnas | +30% imán y +15% exp | −25% daño | +1% exp | Recoger 10.000 bolitas |
+| Encapuchado Rojo | Calavera aullante | 3% robo de vida | −30% vida máxima | +1% crítico | Derrotar 3 jefes en una partida |
 
 Cada personaje tiene su modelo y color dentro de la paleta. Con maestría 5 (partidas terminadas) desbloquea un aspecto alternativo.
 
@@ -432,3 +432,7 @@ En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.m
 - **Vértigo y maldiciones (antes de la Fase 5):**
   - Vértigo: el giro del mapa mareaba; ahora la desventaja es inercia (la velocidad se acerca a la del joystick con un retraso de ~0,3 s: aceleras y frenas patinando). Los proyectiles siguen atravesando +2.
   - Cofre maldito: cada uno lleva una maldición al azar (`DB.curses`) cuyo icono y nombre flotan sobre él a menos de 12 m. Al tocarlo se ve la maldición y el objeto: coger el objeto la activa; Renunciar no. Guardián = un élite junto al cofre; Emboscada = 40 enemigos en un anillo de 11 m a tu alrededor; Oscuridad = 60 s en los que solo ves un círculo alrededor del mago (el HUD sigue visible); Prisa = enemigos +30% de velocidad 90 s; Sangría = pierdes el 25% de tu vida máxima (nunca baja de 1); Sequía = 2 min sin setas curativas (no salen ni se pueden comer) ni ninguna otra curación ni regeneración. Cada una avisa con un mensaje y un efecto; las que duran muestran su icono, nombre y segundos restantes bajo el reloj (que se pone rosa). Sustituye a la maldición anterior (+20% de vida a los enemigos).
+- **Fase 5 (hecha): personajes.** Los 8 de la tabla de Personajes, con su modelo, pantalla de selección y misiones de desbloqueo (ver "Cómo funciona en el juego").
+  - Modelos: Caballero Hueco y Encapuchado Rojo reutilizan el esqueleto y el encapuchado de KayKit, recoloreados (huesos de marfil dorado y capa azul; capucha carmesí viva) y con piezas añadidas (yelmo con cresta de fuego; cuernos y ojos dorados) para no confundirse con los enemigos. Bruja, Gnomo Errante, Astrónoma, Hijo del Sol y Polilla están hechos por código, cada uno con una silueta propia (sombrero de ala ancha, gorro alto con mochila, anillo de planeta, corona de rayos, alas).
+  - Equilibrio (3 rondas de 20 partidas en Fácil; objetivo: todos cerca del Mago Estelar). Ronda 1 con los valores del diseño: Mago 13/20, Bruja 11, Gnomo 4, Caballero 15, Astrónoma 19, Hijo del Sol 3, Polilla 16 (nivel medio 222: la exp extra se acumula con el rasgo), Encapuchado 10. Cambios: Gnomo −15% vida (era −30%), Astrónoma −40% daño (era −25%), Hijo del Sol +50% vida, Polilla +15% exp y −25% daño (era +30% y −20%), Encapuchado −30% vida (era −40%). Ronda 2: Gnomo 10, Caballero 12, Astrónoma 13, Polilla 11, Encapuchado 11, Hijo del Sol 5 (muere antes de Helioth porque no se cura con setas). Ronda 3: Hijo del Sol con el doble de vida 11/20; Mago 14/20 (control). Resultado: todos entre 10 y 14 de 20; con 20 partidas el ruido es de ±2-3.
+  - Pendiente: el coste en Polvo de Sueño (Fase 6) y el aspecto alternativo con maestría 5.
