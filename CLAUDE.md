@@ -144,3 +144,4 @@ Sacada de capturas de la tendencia "old dark fantasy" (CGI de finales de los 90)
 - Una o dos mejoras por vez; antes de subir, comprueba que el juego arranca sin errores.
 - Mantén el juego ligero (rendimiento en móviles) y sin recursos externos que no estén en el repo.
 - Código dividido en `js/` (scripts clásicos, sin build). Para un archivo nuevo, añádelo a `index.html` en el orden correcto y apúntalo en la lista de arriba.
+- Los `<script>` de `js/` en `index.html` llevan `?v=N`: súbelo (en todos) cada vez que cambies un `.js`, para que el móvil no mezcle archivos nuevos con otros viejos guardados en caché.
