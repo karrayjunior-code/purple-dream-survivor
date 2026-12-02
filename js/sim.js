@@ -11,6 +11,7 @@ const SIM = (() => {
   // &tree=0.5: cada nodo del árbol con floor(máximo × 0,5) rangos (1 = árbol completo); &locked=1: poderes y reliquias de misiones bloqueados
   const tr = location.search.match(/[?&]tree=([\d.]+)/), tf = tr ? +tr[1] : 0, tree = {};
   for (const b of Object.values(DB.tree)) for (const n of b.nodes) tree[n.k] = Math.floor(n.max * tf + 1e-9);
+  const sk = location.search.match(/[?&]skip=([\w,]+)/); if (sk) for (const k of sk[1].split(',')) tree[k] = 0;   // &skip=proj,rev: nodos apagados
   return { tree, treeF: tf, locked: /[?&]locked=1/.test(location.search), char: ch && DB.chars[ch[1]] ? ch[1] : 'mage', mode: md ? +md[1] : 0, maxMin: mm ? +mm[1] : 0, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
 })();
 function simStart() {

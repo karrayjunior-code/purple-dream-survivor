@@ -278,7 +278,7 @@ function tryRevive() {
   let k = 0, nm = '', ic = '';
   if (hasItem('phoenixFeather')) { loseItem('phoenixFeather'); k = 1; nm = 'Pluma de Fénix'; ic = 'phoenix'; }
   else if (hasGift('doubleSoul') && !P.soulUsed) { P.soulUsed = true; k = 0.5; nm = 'Alma Doble'; ic = 'soul'; }
-  else if (P.rev > 0) { P.rev--; k = 0.5; nm = 'Segundo Sueño'; ic = 'soul'; }   // Árbol de los Sueños
+  else if (P.rev > 0) { P.rev--; k = 0.3; nm = 'Segundo Sueño'; ic = 'soul'; }   // Árbol de los Sueños
   if (!k) return false;
   P.hp = P.maxHp * k; P.inv = 2.5; P.revives++;
   for (const e of enemiesNear(P.pos.x, P.pos.z, 7)) { if (e.big) continue; const p = e.g.position, dx = p.x - P.pos.x, dz = p.z - P.pos.z, l = Math.hypot(dx, dz) || 1; p.x += dx / l * 4; p.z += dz / l * 4; stunE(e, 1.5); }

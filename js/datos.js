@@ -194,7 +194,7 @@ const BAL = DB.balance;
 DB.modes = [
   { name: 'Fácil',     dur: 10, at: [180, 360, 600],  hp: 1.15, dmg: 1.15, cap: 1.1,  dust: 1,   bossHp: [0.45, 0.7, 1.1] },
   { name: 'Normal',    dur: 15, at: [300, 600, 900],  hp: 1.5,  dmg: 1.5,  cap: 1.4,  dust: 1.5, bossHp: [1.3, 4, 1.2] },
-  { name: 'Pesadilla', dur: 20, at: [360, 780, 1200], hp: 2.3,  dmg: 2.1,  cap: 1.8,  dust: 2.5, bossHp: [1.6, 7, 2.5] } ];
+  { name: 'Pesadilla', dur: 20, at: [360, 780, 1200], hp: 2.6,  dmg: 2.1,  cap: 1.8,  dust: 2.5, bossHp: [1.6, 7, 2.5] } ];
 let MODE = DB.modes[0];
 // Personajes (Fase 5): poder inicial, bonus fijos (mods, se suman en bonus() con los topes de DB.caps), rasgo por nivel
 // lv = [tipo, valor por nivel, cada cuántos niveles (opcional)] y misión para desbloquear (q: contador de 'pds_quest', n: meta).
@@ -213,29 +213,29 @@ for (const k in DB.chars) DB.chars[k].k = k;
 // ---------- Fase 6: Polvo de Sueño, Árbol de los Sueños y misiones (lógica en js/progreso.js) ----------
 // Polvo: bolsita en 1 de cada 'bagEvery' enemigos (valor 'bag') y en todos los élites ('eliteBag'), 'perMin' por minuto,
 // 'boss' por jefe y 'bossChest' en su cofre; todo × Polvo de la dificultad × (1 + árbol Polvo + Maldición) × 2 en el sueño sin fin.
-DB.dust = { bagEvery: 400, bag: 3, eliteBag: 10, perMin: 10, boss: 30, bossChest: 30 };
+DB.dust = { bagEvery: 400, bag: 3, eliteBag: 10, perMin: 15, boss: 30, bossChest: 30 };
 // Árbol: 3 ramas que salen del nodo central; cada nodo pide al menos 1 rango del anterior de su rama. per = bonus por rango
 // (se suma en bonus() con los topes de DB.caps). Precio = cost × (1 + 0,1 × rangos ya comprados): cada compra encarece el resto un 10%.
 // Maldición (curse): opcional, precio fijo y no encarece nada; +10% enemigos y +10% Polvo por rango.
 DB.tree = {
   atk: { name: 'Ataque', col: 'fire', nodes: [
-    { k: 'dmg',   name: 'Filo Onírico',     ic: 'power',    max: 5, per: { dmg: 0.04 },   cost: 110, txt: '+4% daño' },
-    { k: 'cd',    name: 'Pulso Rápido',     ic: 'haste',    max: 5, per: { cd: 0.02 },    cost: 130, txt: '−2% recarga' },
-    { k: 'area',  name: 'Sueño Amplio',     ic: 'lens',     max: 4, per: { area: 0.04 },  cost: 150, txt: '+4% área' },
-    { k: 'crit',  name: 'Ojo Certero',      ic: 'star',     max: 4, per: { crit: 0.02 },  cost: 170, txt: '+2% crítico (golpe ×2)' },
-    { k: 'proj',  name: 'Luna Gemela',      ic: 'twin',     max: 1, per: { proj: 1 },     cost: 900, txt: '+1 proyectil a todo' } ] },
+    { k: 'dmg',   name: 'Filo Onírico',     ic: 'power',    max: 5, per: { dmg: 0.02 },   cost: 220, txt: '+2% daño' },
+    { k: 'cd',    name: 'Pulso Rápido',     ic: 'haste',    max: 4, per: { cd: 0.02 },    cost: 280, txt: '−2% recarga' },
+    { k: 'area',  name: 'Sueño Amplio',     ic: 'lens',     max: 4, per: { area: 0.02 },  cost: 300, txt: '+2% área' },
+    { k: 'crit',  name: 'Ojo Certero',      ic: 'star',     max: 3, per: { crit: 0.02 },  cost: 380, txt: '+2% crítico (golpe ×2)' },
+    { k: 'proj',  name: 'Luna Gemela',      ic: 'twin',     max: 1, per: { proj: 1 },     cost: 1800, txt: '+1 proyectil a todo' } ] },
   def: { name: 'Defensa', col: 'cyan', nodes: [
-    { k: 'hp',    name: 'Piel de Niebla',   ic: 'vit',      max: 5, per: { hpAdd: 8 },    cost: 100, txt: '+8 vida máxima' },
-    { k: 'armor', name: 'Coraza de Piedra', ic: 'scale',    max: 2, per: { armor: 1 },    cost: 220, txt: '+1 armadura' },
-    { k: 'regen', name: 'Savia Lunar',      ic: 'chalice',  max: 3, per: { regen: 0.1 },  cost: 160, txt: '+0,1 vida por segundo' },
-    { k: 'speed', name: 'Pasos Ligeros',    ic: 'speed',    max: 3, per: { speed: 0.03 }, cost: 150, txt: '+3% velocidad' },
-    { k: 'rev',   name: 'Segundo Sueño',    ic: 'soul',     max: 1, per: { rev: 1 },      cost: 900, txt: 'Resucitas una vez por partida con la mitad de la vida' } ] },
+    { k: 'hp',    name: 'Piel de Niebla',   ic: 'vit',      max: 5, per: { hpAdd: 6 },    cost: 200, txt: '+6 vida máxima' },
+    { k: 'armor', name: 'Coraza de Piedra', ic: 'scale',    max: 2, per: { armor: 1 },    cost: 440, txt: '+1 armadura' },
+    { k: 'regen', name: 'Savia Lunar',      ic: 'chalice',  max: 3, per: { regen: 0.1 },  cost: 320, txt: '+0,1 vida por segundo' },
+    { k: 'speed', name: 'Pasos Ligeros',    ic: 'speed',    max: 3, per: { speed: 0.02 }, cost: 300, txt: '+2% velocidad' },
+    { k: 'rev',   name: 'Segundo Sueño',    ic: 'soul',     max: 1, per: { rev: 1 },      cost: 1800, txt: 'Resucitas una vez por partida con el 30% de la vida' } ] },
   luck: { name: 'Fortuna', col: 'gold', nodes: [
-    { k: 'xp',    name: 'Mente Despierta',  ic: 'lucid',    max: 5, per: { xp: 0.05 },    cost: 100, txt: '+5% exp' },
-    { k: 'magnet',name: 'Imán Lunar',       ic: 'magnet',   max: 4, per: { magnet: 0.1 }, cost: 90,  txt: '+10% radio de recogida' },
-    { k: 'luck',  name: 'Trébol Morado',    ic: 'clover',   max: 4, per: { luck: 0.05 },  cost: 150, txt: '+5% suerte' },
-    { k: 'dust',  name: 'Bolsa de Polvo',   ic: 'dust',     max: 5, per: { dust: 0.1 },   cost: 140, txt: '+10% Polvo de Sueño' },
-    { k: 'fate',  name: 'Hilo del Destino', ic: 'roulette', max: 1, per: { fate: 2 },     cost: 800, txt: 'En cada partida: 2 veces volver a tirar, 2 descartar y 2 saltar al subir de nivel' } ] },
+    { k: 'xp',    name: 'Mente Despierta',  ic: 'lucid',    max: 5, per: { xp: 0.03 },    cost: 200, txt: '+3% exp' },
+    { k: 'magnet',name: 'Imán Lunar',       ic: 'magnet',   max: 4, per: { magnet: 0.1 }, cost: 180,  txt: '+10% radio de recogida' },
+    { k: 'luck',  name: 'Trébol Morado',    ic: 'clover',   max: 4, per: { luck: 0.04 },  cost: 320, txt: '+4% suerte' },
+    { k: 'dust',  name: 'Bolsa de Polvo',   ic: 'dust',     max: 5, per: { dust: 0.1 },   cost: 280, txt: '+10% Polvo de Sueño' },
+    { k: 'fate',  name: 'Hilo del Destino', ic: 'roulette', max: 1, per: { fate: 2 },     cost: 1600, txt: 'En cada partida: 2 veces volver a tirar, 2 descartar y 2 saltar al subir de nivel' } ] },
 };
 DB.curseNode = { k: 'curse', name: 'Maldición', ic: 'skull', max: 5, per: { capK: 0.1, dust: 0.1 }, cost: 150, txt: '+10% enemigos y +10% Polvo de Sueño' };
 // Misiones: q = contador (progreso.js: STAT_SUM se acumulan entre partidas; el resto es el mejor valor en una partida), n = meta,
