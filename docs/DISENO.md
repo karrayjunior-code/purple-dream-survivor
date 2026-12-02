@@ -237,25 +237,28 @@ Cada personaje tiene su modelo y color dentro de la paleta. Con maestría 5 (par
 - **Hijo del Sol:** las setas curativas, el Látigo de sombra, el Champiñón evolucionado, la carta de curación y la regeneración (Cáliz de sangre) no le curan. Sí le curan los cofres (seta de sueño de un cofre) y los Dones.
 - **Gnomo Errante:** el modelo mide 1,75 m (el resto, unos 2,5-2,7 m) y su radio de golpe es un 25% más pequeño.
 - **Pantalla de selección:** sale al pulsar Jugar, antes de la dificultad. El modelo gira en el mundo del menú y debajo salen el nombre, el poder inicial, la ventaja, la desventaja y el rasgo. Los bloqueados salen en silueta oscura, con su misión y el progreso. Se recuerda el último personaje elegido.
-- **Misiones:** de momento basta con cumplirlas para desbloquear al personaje (el coste en Polvo de Sueño llega en la Fase 6). Los contadores se guardan en `localStorage` (`pds_quest`) y los de gnomos y bolitas se acumulan entre partidas. "Sobrevivir 5 / 10 min" también cuenta el mejor tiempo guardado de antes.
+- **Misiones:** al cumplir la misión el personaje se puede comprar con Polvo de Sueño (Fase 6): Bruja 300, Gnomo 500, Caballero 500, Astrónoma 600, Polilla 700, Hijo del Sol 900, Encapuchado 1.000 (`cost` en `DB.chars`). Quien ya los tenía desbloqueados antes de la Fase 6 los conserva gratis. Los contadores se guardan en `localStorage` (`pds_quest`) y los de gnomos y bolitas se acumulan entre partidas. "Sobrevivir 5 / 10 min" también cuenta el mejor tiempo guardado de antes.
 
 ## Progresión entre partidas
 
-Moneda: **Polvo de Sueño**. Una partida de 10 minutos da 300–500; completar el árbol cuesta unas 40.000 (80–100 partidas).
+Moneda: **Polvo de Sueño**. Una partida normal de Fácil da 300–500; completar el árbol, unas 80–100 partidas.
 
-**Cómo se gana:** bolsitas que sueltan algunos enemigos (1 de cada 150) y todos los élites; 10 por minuto sobrevivido; 50 por jefe; ×2 en Pesadilla. Se conserva aunque mueras.
+**Cómo se gana** (`DB.dust`): bolsitas que sueltan 1 de cada 150 enemigos (5) y todos los élites (20); 10 por minuto sobrevivido; 50 por jefe y 50 más en su cofre. Todo × Polvo de la dificultad (Fácil ×1, Normal ×1,5, Pesadilla ×2,5) × (1 + nodo Polvo + Maldición) y ×2 en el sueño sin fin. Se conserva aunque mueras. Se ve en el HUD, en la pantalla de muerte o victoria (ganado y total) y en el menú. Las bolsitas (saco morado con lazo de oro) se recogen al entrar en el imán.
 
-**Árbol de los Sueños:** tres ramas desde un nodo central. Cada nodo tiene 3–5 rangos y cada compra encarece el resto un 10%. Se puede reiniciar gratis.
+**Árbol de los Sueños** (`DB.tree`, pantalla desde el menú): tronco con el nodo central (El Soñador) y tres ramas que se abren hacia arriba; cada nodo pide al menos 1 rango del anterior de su rama y los enlaces se encienden con el color de la rama (Ataque fuego, Defensa cian, Fortuna oro). Precio = coste del nodo × (1 + 0,1 × rangos ya comprados): **cada compra encarece el resto un 10%** del precio base (como en Vampire Survivors; compuesto saldría ×100 al final). Se puede reiniciar gratis (devuelve todo el Polvo gastado, con confirmación). 52 rangos; completarlo cuesta ~25.000-40.000 según el orden (comprando de dentro hacia fuera, ~38.000).
 
-| Rama | Nodos (de dentro hacia fuera) | Nodo final |
+| Rama | Nodos (de dentro hacia fuera; rangos × bonus) | Nodo final |
 | --- | --- | --- |
-| Ataque | Daño +5%/rango, cadencia +3%/rango, área +5%/rango, crítico +2%/rango | +1 proyectil a todo |
-| Defensa | Vida +10/rango, armadura +1/rango, regeneración, velocidad +3%/rango | 1 resurrección por partida |
-| Fortuna | Exp +5%/rango, imán +10%/rango, suerte +5%/rango, polvo +10%/rango | Volver a tirar, descartar y saltar |
+| Ataque | Filo Onírico 5 × +4% daño · Pulso Rápido 5 × −2% recarga · Sueño Amplio 4 × +4% área · Ojo Certero 4 × +2% crítico | Luna Gemela: +1 proyectil a todo |
+| Defensa | Piel de Niebla 5 × +8 vida · Coraza de Piedra 2 × +1 armadura · Savia Lunar 3 × +0,1 vida/s · Pasos Ligeros 3 × +3% velocidad | Segundo Sueño: 1 resurrección por partida (mitad de vida) |
+| Fortuna | Mente Despierta 5 × +5% exp · Imán Lunar 4 × +10% imán · Trébol Morado 4 × +5% suerte · Bolsa de Polvo 5 × +10% Polvo | Hilo del Destino: 2 veces volver a tirar, 2 descartar y 2 saltar por partida |
+| Maldición (opcional, al lado del tronco) | 5 × +10% enemigos y +10% Polvo; precio fijo de 150 y no encarece los demás | — |
 
-**Misiones:** unas 60 que dan polvo y desbloquean poderes, reliquias, personajes y escenarios (por ejemplo "Mata a 1.000 goblins" desbloquea Látigo de sombra; "Derrota al Gigante de Piedra" desbloquea el escenario 2). Los poderes no aparecen en partida hasta desbloquearlos.
+Los bonus del árbol entran en `bonus()` como un objeto más de `P.mods`, así que se suman con reliquias, Dones, objetos y personaje y se **recortan con los topes globales** (`DB.caps`). Árbol completo: unos ×1,6 de daño. El crítico (antes solo del Encapuchado) vale para todos si compras Ojo Certero. Descartar: la carta tocada no vuelve a salir en esa partida.
 
-Guardado en localStorage y, más adelante, en la nube del SDK de CrazyGames.
+**Misiones** (`DB.quests`, pantalla desde el menú, 33): matar enemigos (500 / 5.000 / 30.000; goblins, esqueletos, ojos, encapuchados, gnomos, élites), sobrevivir 3 y 8 min, bolitas, niveles 25 y 60, jefes (Helioth ×5, Rey Gnomo, Gigante, 15 jefes), evoluciones (3, 15, 2 en una partida), fusión, ganar cada dificultad y con 3 personajes, cofres, cofres malditos, 3 objetos y 5 Dones en una partida, racha de 300 y 5 min en el sueño sin fin. Dan entre 30 y 1.000 de Polvo (6.700 en total) y 11 desbloquean contenido: **8 poderes** (Látigo de sombra, Calavera aullante, Campana del sueño, Espejo roto, Lluvia de estrellas, Mariposas nocturnas, Hiedra de espinas, Reloj roto) y **3 reliquias** (Trébol podrido, Pluma de cuervo, Lupa de cristal). Lo bloqueado no sale en la subida de nivel ni en la Ruleta; el poder inicial de un personaje sí se tiene aunque esté bloqueado (y se puede subir). Los contadores se acumulan entre partidas o guardan el mejor valor en una partida; se comprueban cada 2 s y avisan con un mensaje al cumplirse.
+
+**Guardado** (`js/progreso.js`): un solo JSON con versión en `localStorage` (`pds_save`, `v: 1`) con Polvo, mejor tiempo, dificultades abiertas, contadores, misiones, personajes comprados y árbol. `STORE` tiene la misma API que `CrazyGames.SDK.data` (getItem/setItem): en la Fase 9 basta con cambiar esa línea. Al cargar sin `pds_save` se migran las claves de antes (`pds_quest`, `pds_best`, `pds_unlock`). Preferencias (sonido, calidad, último personaje) y Grimorio siguen en sus claves locales.
 
 ## Escenarios
 

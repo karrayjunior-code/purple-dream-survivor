@@ -201,15 +201,80 @@ let MODE = DB.modes[0];
 // Bonus propios: xp (exp), crit (golpe ×2), steal (probabilidad de curar 1 por golpe), fire (daño de los poderes de Fuego).
 DB.chars = {
   mage:   { name: 'Mago Estelar',      power: 'eye',    mods: {},                          lv: ['dmg', 0.01],   pro: 'Equilibrado',              con: 'Ninguna',                    trait: '+1% daño por nivel' },
-  witch:  { name: 'Bruja del Pantano', power: 'shroom', mods: { area: 0.3, hp: -0.2 },     lv: ['dur', 0.01],   pro: '+30% área',                con: '−20% vida',                  trait: '+1% duración por nivel',        q: 'time',   n: 300,   quest: 'Sobrevive 5 min' },
-  gnome:  { name: 'Gnomo Errante',     power: 'chess',  mods: { speed: 0.25, hp: -0.15 },   lv: ['luck', 0.01],  pro: '+25% velocidad y más pequeño', con: '−15% vida',              trait: '+1% suerte por nivel',          q: 'gnomes', n: 500,   quest: 'Mata 500 gnomos', small: true },
-  knight: { name: 'Caballero Hueco',   power: 'whip',   mods: { armor: 5, speed: -0.15 },  lv: ['armor', 1, 5], pro: '+5 armadura',              con: '−15% velocidad',             trait: '+1 armadura cada 5 niveles',    q: 'helioth', n: 1,    quest: 'Derrota a Helioth' },
-  astro:  { name: 'Astrónoma',         power: 'stars',  mods: { proj: 1, dmg: -0.4 },     lv: ['cd', 0.01],    pro: '+1 proyectil',             con: '−40% daño',                  trait: '+1% cadencia por nivel',        q: 'evo',    n: 1,     quest: 'Haz tu primera evolución' },
-  sun:    { name: 'Hijo del Sol',      power: 'lava',   mods: { dmg: 0.4, hp: 1 },                lv: ['fire', 0.01],  pro: '+40% daño y el doble de vida',                con: 'Solo le curan cofres y Dones', trait: '+1% daño de fuego por nivel', q: 'time',   n: 600,   quest: 'Sobrevive 10 min', noHeal: true },
-  moth:   { name: 'Polilla Nocturna',  power: 'moths',  mods: { magnet: 0.3, xp: 0.15, dmg: -0.25 }, lv: ['xp', 0.01], pro: '+30% imán y +15% exp',       con: '−25% daño',                  trait: '+1% exp por nivel',             q: 'orbs',   n: 10000, quest: 'Recoge 10.000 bolitas' },
-  hooded: { name: 'Encapuchado Rojo',  power: 'skull',  mods: { steal: 0.03, hp: -0.3 },   lv: ['crit', 0.01],  pro: '3% robo de vida',          con: '−30% vida máxima',           trait: '+1% crítico por nivel',         q: 'bosses', n: 3,     quest: 'Derrota 3 jefes en una partida' },
+  witch:  { cost: 300, name: 'Bruja del Pantano', power: 'shroom', mods: { area: 0.3, hp: -0.2 },     lv: ['dur', 0.01],   pro: '+30% área',                con: '−20% vida',                  trait: '+1% duración por nivel',        q: 'time',   n: 300,   quest: 'Sobrevive 5 min' },
+  gnome:  { cost: 500, name: 'Gnomo Errante',     power: 'chess',  mods: { speed: 0.25, hp: -0.15 },   lv: ['luck', 0.01],  pro: '+25% velocidad y más pequeño', con: '−15% vida',              trait: '+1% suerte por nivel',          q: 'gnomes', n: 500,   quest: 'Mata 500 gnomos', small: true },
+  knight: { cost: 500, name: 'Caballero Hueco',   power: 'whip',   mods: { armor: 5, speed: -0.15 },  lv: ['armor', 1, 5], pro: '+5 armadura',              con: '−15% velocidad',             trait: '+1 armadura cada 5 niveles',    q: 'b_helioth', n: 1,    quest: 'Derrota a Helioth' },
+  astro:  { cost: 600, name: 'Astrónoma',         power: 'stars',  mods: { proj: 1, dmg: -0.4 },     lv: ['cd', 0.01],    pro: '+1 proyectil',             con: '−40% daño',                  trait: '+1% cadencia por nivel',        q: 'evo',    n: 1,     quest: 'Haz tu primera evolución' },
+  sun:    { cost: 900, name: 'Hijo del Sol',      power: 'lava',   mods: { dmg: 0.4, hp: 1 },                lv: ['fire', 0.01],  pro: '+40% daño y el doble de vida',                con: 'Solo le curan cofres y Dones', trait: '+1% daño de fuego por nivel', q: 'time',   n: 600,   quest: 'Sobrevive 10 min', noHeal: true },
+  moth:   { cost: 700, name: 'Polilla Nocturna',  power: 'moths',  mods: { magnet: 0.3, xp: 0.15, dmg: -0.25 }, lv: ['xp', 0.01], pro: '+30% imán y +15% exp',       con: '−25% daño',                  trait: '+1% exp por nivel',             q: 'orbs',   n: 10000, quest: 'Recoge 10.000 bolitas' },
+  hooded: { cost: 1000, name: 'Encapuchado Rojo',  power: 'skull',  mods: { steal: 0.03, hp: -0.3 },   lv: ['crit', 0.01],  pro: '3% robo de vida',          con: '−30% vida máxima',           trait: '+1% crítico por nivel',         q: 'bossesRun', n: 3, quest: 'Derrota 3 jefes en una partida' },
 };
 for (const k in DB.chars) DB.chars[k].k = k;
+// ---------- Fase 6: Polvo de Sueño, Árbol de los Sueños y misiones (lógica en js/progreso.js) ----------
+// Polvo: bolsita en 1 de cada 'bagEvery' enemigos (valor 'bag') y en todos los élites ('eliteBag'), 'perMin' por minuto,
+// 'boss' por jefe y 'bossChest' en su cofre; todo × Polvo de la dificultad × (1 + árbol Polvo + Maldición) × 2 en el sueño sin fin.
+DB.dust = { bagEvery: 150, bag: 5, eliteBag: 20, perMin: 10, boss: 50, bossChest: 50 };
+// Árbol: 3 ramas que salen del nodo central; cada nodo pide al menos 1 rango del anterior de su rama. per = bonus por rango
+// (se suma en bonus() con los topes de DB.caps). Precio = cost × (1 + 0,1 × rangos ya comprados): cada compra encarece el resto un 10%.
+// Maldición (curse): opcional, precio fijo y no encarece nada; +10% enemigos y +10% Polvo por rango.
+DB.tree = {
+  atk: { name: 'Ataque', col: 'fire', nodes: [
+    { k: 'dmg',   name: 'Filo Onírico',     ic: 'power',    max: 5, per: { dmg: 0.04 },   cost: 110, txt: '+4% daño' },
+    { k: 'cd',    name: 'Pulso Rápido',     ic: 'haste',    max: 5, per: { cd: 0.02 },    cost: 130, txt: '−2% recarga' },
+    { k: 'area',  name: 'Sueño Amplio',     ic: 'lens',     max: 4, per: { area: 0.04 },  cost: 150, txt: '+4% área' },
+    { k: 'crit',  name: 'Ojo Certero',      ic: 'star',     max: 4, per: { crit: 0.02 },  cost: 170, txt: '+2% crítico (golpe ×2)' },
+    { k: 'proj',  name: 'Luna Gemela',      ic: 'twin',     max: 1, per: { proj: 1 },     cost: 900, txt: '+1 proyectil a todo' } ] },
+  def: { name: 'Defensa', col: 'cyan', nodes: [
+    { k: 'hp',    name: 'Piel de Niebla',   ic: 'vit',      max: 5, per: { hpAdd: 8 },    cost: 100, txt: '+8 vida máxima' },
+    { k: 'armor', name: 'Coraza de Piedra', ic: 'scale',    max: 2, per: { armor: 1 },    cost: 220, txt: '+1 armadura' },
+    { k: 'regen', name: 'Savia Lunar',      ic: 'chalice',  max: 3, per: { regen: 0.1 },  cost: 160, txt: '+0,1 vida por segundo' },
+    { k: 'speed', name: 'Pasos Ligeros',    ic: 'speed',    max: 3, per: { speed: 0.03 }, cost: 150, txt: '+3% velocidad' },
+    { k: 'rev',   name: 'Segundo Sueño',    ic: 'soul',     max: 1, per: { rev: 1 },      cost: 900, txt: 'Resucitas una vez por partida con la mitad de la vida' } ] },
+  luck: { name: 'Fortuna', col: 'gold', nodes: [
+    { k: 'xp',    name: 'Mente Despierta',  ic: 'lucid',    max: 5, per: { xp: 0.05 },    cost: 100, txt: '+5% exp' },
+    { k: 'magnet',name: 'Imán Lunar',       ic: 'magnet',   max: 4, per: { magnet: 0.1 }, cost: 90,  txt: '+10% radio de recogida' },
+    { k: 'luck',  name: 'Trébol Morado',    ic: 'clover',   max: 4, per: { luck: 0.05 },  cost: 150, txt: '+5% suerte' },
+    { k: 'dust',  name: 'Bolsa de Polvo',   ic: 'dust',     max: 5, per: { dust: 0.1 },   cost: 140, txt: '+10% Polvo de Sueño' },
+    { k: 'fate',  name: 'Hilo del Destino', ic: 'roulette', max: 1, per: { fate: 2 },     cost: 800, txt: 'En cada partida: 2 veces volver a tirar, 2 descartar y 2 saltar al subir de nivel' } ] },
+};
+DB.curseNode = { k: 'curse', name: 'Maldición', ic: 'skull', max: 5, per: { capK: 0.1, dust: 0.1 }, cost: 150, txt: '+10% enemigos y +10% Polvo de Sueño' };
+// Misiones: q = contador (progreso.js: STAT_SUM se acumulan entre partidas; el resto es el mejor valor en una partida), n = meta,
+// dust = premio, un = desbloqueo ('p:' poder, 'r:' reliquia). Los poderes y reliquias con misión no salen en partida hasta cumplirla.
+DB.quests = [
+  { id: 'kill1',   q: 'kills',       n: 500,   ic: 'skull',       txt: 'Mata 500 enemigos',                   dust: 50 },
+  { id: 'kill2',   q: 'kills',       n: 5000,  ic: 'skull',       txt: 'Mata 5.000 enemigos',                 dust: 150 },
+  { id: 'kill3',   q: 'kills',       n: 30000, ic: 'skull',       txt: 'Mata 30.000 enemigos',                dust: 400 },
+  { id: 'goblin',  q: 'k_goblin',    n: 1000,  ic: 'skull',       txt: 'Mata 1.000 goblins',                  dust: 100, un: 'p:whip' },
+  { id: 'skel',    q: 'k_skeleton',  n: 400,   ic: 'skull',       txt: 'Mata 400 esqueletos',                 dust: 100, un: 'p:skull' },
+  { id: 'eyes',    q: 'k_eye',       n: 300,   ic: 'eye',         txt: 'Mata 300 ojos flotantes',             dust: 100, un: 'p:bell' },
+  { id: 'hoods',   q: 'k_hooded',    n: 150,   ic: 'hood',        txt: 'Mata 150 encapuchados rojos',         dust: 120, un: 'p:mirror' },
+  { id: 'gnomes',  q: 'gnomes',      n: 1500,  ic: 'gnome',       txt: 'Mata 1.500 gnomos',                   dust: 150 },
+  { id: 'elite1',  q: 'elites',      n: 10,    ic: 'skull',       txt: 'Derrota 10 élites',                   dust: 100, un: 'r:clover' },
+  { id: 'elite2',  q: 'elites',      n: 50,    ic: 'skull',       txt: 'Derrota 50 élites',                   dust: 250 },
+  { id: 'surv1',   q: 'time',        n: 180,   ic: 'haste',       txt: 'Sobrevive 3 min',                     dust: 30 },
+  { id: 'surv2',   q: 'time',        n: 480,   ic: 'haste',       txt: 'Sobrevive 8 min',                     dust: 100, un: 'p:stars' },
+  { id: 'orbs',    q: 'orbs',        n: 2000,  ic: 'magnet',      txt: 'Recoge 2.000 bolitas',                dust: 60,  un: 'r:feather' },
+  { id: 'lvl1',    q: 'lvl',         n: 25,    ic: 'power',       txt: 'Llega al nivel 25',                   dust: 80,  un: 'p:moths' },
+  { id: 'lvl2',    q: 'lvl',         n: 60,    ic: 'power',       txt: 'Llega al nivel 60',                   dust: 250 },
+  { id: 'helio',   q: 'b_helioth',   n: 5,     ic: 'sun',         txt: 'Derrota a Helioth 5 veces',           dust: 150, un: 'r:lens' },
+  { id: 'gking',   q: 'b_gnomeking', n: 1,     ic: 'crown',       txt: 'Derrota al Rey Gnomo',                dust: 150, un: 'p:ivy' },
+  { id: 'giant',   q: 'b_giant',     n: 1,     ic: 'giant',       txt: 'Derrota al Gigante de Piedra',        dust: 200, un: 'p:clock' },
+  { id: 'boss15',  q: 'bosses',      n: 15,    ic: 'crown',       txt: 'Derrota 15 jefes',                    dust: 300 },
+  { id: 'evo1',    q: 'evo',         n: 3,     ic: 'star',        txt: 'Evoluciona 3 poderes',                dust: 120 },
+  { id: 'evo2',    q: 'evo',         n: 15,    ic: 'star',        txt: 'Evoluciona 15 poderes',               dust: 300 },
+  { id: 'evoRun',  q: 'evoRun',      n: 2,     ic: 'star',        txt: 'Haz 2 evoluciones en una partida',    dust: 150 },
+  { id: 'fuse',    q: 'fuse',        n: 1,     ic: 'altar',       txt: 'Funde dos poderes en el altar',       dust: 200 },
+  { id: 'win0',    q: 'win0',        n: 1,     ic: 'star',        txt: 'Gana en Fácil',                       dust: 200 },
+  { id: 'win1',    q: 'win1',        n: 1,     ic: 'star',        txt: 'Gana en Normal',                      dust: 500 },
+  { id: 'win2',    q: 'win2',        n: 1,     ic: 'star',        txt: 'Gana en Pesadilla',                   dust: 1000 },
+  { id: 'chars',   q: 'winChars',    n: 3,     ic: 'star',        txt: 'Gana con 3 personajes distintos',     dust: 400 },
+  { id: 'chests',  q: 'chests',      n: 30,    ic: 'chest',       txt: 'Abre 30 cofres',                      dust: 100 },
+  { id: 'cursed',  q: 'cursed',      n: 3,     ic: 'cursedchest', txt: 'Coge 3 objetos de cofres malditos',   dust: 100 },
+  { id: 'items',   q: 'itemsRun',    n: 3,     ic: 'bag',         txt: 'Consigue 3 objetos especiales en una partida', dust: 150 },
+  { id: 'gifts',   q: 'giftsRun',    n: 5,     ic: 'thirdeye',    txt: 'Consigue 5 Dones en una partida',     dust: 150 },
+  { id: 'streak',  q: 'streak',      n: 300,   ic: 'star',        txt: 'Haz una racha de 300',                dust: 120 },
+  { id: 'endless', q: 'endless',     n: 300,   ic: 'newmoon',     txt: 'Aguanta 5 min en el sueño sin fin',   dust: 400 },
+];
 let CHAR = DB.chars.mage;
 const tEq = () => time / 60 * 15 / MODE.dur;   // minuto equivalente de la partida de 15 min (curvas, élites, oleadas)
 // Exp para pasar del nivel l al l+1: 3 + 19,2·l + 0,56·l², con los 4 primeros niveles más baratos (52%, 64%, 76%, 88%)

@@ -7,7 +7,11 @@
 // DPS, reparto de daño por poder y tiempo de combate con cada jefe.
 const SIM = (() => {
   const m = location.search.match(/[?&]sim(?:=(\d+))?/); if (!m) return null;
-  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/), md = location.search.match(/[?&]mode=(\d)/); const ch = location.search.match(/[?&]char=(\w+)/); return { char: ch && DB.chars[ch[1]] ? ch[1] : 'mage', mode: md ? +md[1] : 0, maxMin: mm ? +mm[1] : 0, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
+  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/), md = location.search.match(/[?&]mode=(\d)/); const ch = location.search.match(/[?&]char=(\w+)/);
+  // &tree=0.5: cada nodo del árbol con floor(máximo × 0,5) rangos (1 = árbol completo); &locked=1: poderes y reliquias de misiones bloqueados
+  const tr = location.search.match(/[?&]tree=([\d.]+)/), tf = tr ? +tr[1] : 0, tree = {};
+  for (const b of Object.values(DB.tree)) for (const n of b.nodes) tree[n.k] = Math.floor(n.max * tf + 1e-9);
+  return { tree, treeF: tf, locked: /[?&]locked=1/.test(location.search), char: ch && DB.chars[ch[1]] ? ch[1] : 'mage', mode: md ? +md[1] : 0, maxMin: mm ? +mm[1] : 0, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
 })();
 function simStart() {
   MODE = DB.modes[SIM.mode]; CHAR = DB.chars[SIM.char]; reset(); state = 'play'; $('start').classList.add('hidden');
@@ -17,7 +21,7 @@ function simStart() {
 function simDmg() { return Object.values(P.dmgBy).reduce((a, b) => a + b, 0); }
 function simEnd(reason) {
   const c = SIM.cur;
-  SIM.runs.push({ reason, hurtBy: { ...P.hurtBy }, t: time, lvl: P.lvl, kills: P.kills, lvlAt: c.lvlAt, dmgAt: c.dmgAt, bossKill: c.bossKill, bossHurt: c.bossHurt, dmgBy: { ...P.dmgBy }, powers: { ...P.powers }, passives: { ...P.passives }, elites: P.elites, chests: P.chests, evoAt: P.evoAt.slice(), evo: Object.keys(P.evo), fuseAt: P.fuseAt.slice(), fused: Object.keys(P.fused), healed: P.healed || 0, items: P.itemsGot.slice(), gifts: Object.keys(P.gifts), curses: P.curses, revives: P.revives });
+  SIM.runs.push({ reason, hurtBy: { ...P.hurtBy }, t: time, lvl: P.lvl, kills: P.kills, lvlAt: c.lvlAt, dmgAt: c.dmgAt, bossKill: c.bossKill, bossHurt: c.bossHurt, dmgBy: { ...P.dmgBy }, powers: { ...P.powers }, passives: { ...P.passives }, elites: P.elites, chests: P.chests, evoAt: P.evoAt.slice(), evo: Object.keys(P.evo), fuseAt: P.fuseAt.slice(), fused: Object.keys(P.fused), healed: P.healed || 0, items: P.itemsGot.slice(), gifts: Object.keys(P.gifts), curses: P.curses, revives: P.revives, dust: P.dustRun });
   if (SIM.runs.length >= SIM.n) { SIM.done = true; state = 'sim-done'; simReport(); } else simStart();
 }
 function simStep(dt) {
@@ -55,7 +59,9 @@ function simReport() {
   const R = SIM.runs, n = R.length, avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN, f1 = v => isNaN(v) ? '—' : v.toFixed(1);
   const deaths = R.filter(r => r.reason === 'muerte').map(r => r.t / 60).sort((a, b) => a - b);
   const pct = p => deaths.length ? deaths[Math.min(deaths.length - 1, Math.floor(p * deaths.length))] : NaN;
-  let out = `SIMULACIÓN: ${n} partidas en ${MODE.name} con ${CHAR.name}\n`;
+  let out = `SIMULACIÓN: ${n} partidas en ${MODE.name} con ${CHAR.name} · árbol ${SIM.treeF} (${Object.values(SIM.tree).reduce((a, b) => a + b, 0)} rangos)${SIM.locked ? ' · con bloqueos' : ''}\n`;
+  const du = R.map(r => r.dust).sort((a, b) => a - b), dq = p => du[Math.min(n - 1, Math.floor(p * n))];
+  out += `Polvo de Sueño por partida: media ${f1(avg(du))} · p10 ${f1(dq(0.1))} · mediana ${f1(dq(0.5))} · p90 ${f1(dq(0.9))} · victorias ${f1(avg(R.filter(r => r.reason === 'victoria').map(r => r.dust)))} · derrotas ${f1(avg(R.filter(r => r.reason === 'muerte').map(r => r.dust)))}\n`;
   out += `Vencen al Gigante: ${R.filter(r => r.reason === 'victoria').length}/${n} (minuto medio ${f1(avg(R.filter(r => r.reason === 'victoria').map(r => r.t / 60)))}) · llegan al final sin vencer: ${R.filter(r => r.reason === 'sobrevive').length}\n`;
   out += `Muerte (min): media ${f1(avg(deaths))} · p10 ${f1(pct(0.1))} · mediana ${f1(pct(0.5))} · p90 ${f1(pct(0.9))}\n`;
   out += `Nivel al morir/terminar: media ${f1(avg(R.map(r => r.lvl)))} · enemigos ${f1(avg(R.map(r => r.kills)))}\n\nMinuto | partidas vivas | nivel medio | DPS medio\n`;

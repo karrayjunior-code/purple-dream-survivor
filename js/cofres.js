@@ -32,7 +32,7 @@ function spawnElite(x, z) {
   banner('¡Un élite despierta!', 2.5, 'skull'); SND.play('elite'); return e;
 }
 function eliteDie(e) {
-  P.elites++; const p = e.g.position; dropGem(p.x + 0.8, p.z, 25); dropGem(p.x - 0.8, p.z, 25);
+  P.elites++; qAdd('elites'); const p = e.g.position; dropDust(p.x, p.z - 1.5, DB.dust.eliteBag); dropGem(p.x + 0.8, p.z, 25); dropGem(p.x - 0.8, p.z, 25);
   dropChest(p.x, p.z + 1); { const q = { x: p.x + 1.5, z: p.z - 1 }; pushOut(q, 1); addHealShroom(q.x, q.z, 0); }   // los élites también dejan una seta curativa
   burst(p.x, 1, p.z, 40, 0xff2a4a, 6, 4, 0.7); burst(p.x, 1, p.z, 20, 0xffb300, 4, 5, 0.6);
 }
@@ -104,7 +104,7 @@ function updateChests(dt) {
 // ---------- Evoluciones ----------
 const canEvolve = k => { const ev = DB.evolutions[k]; return ev && ev.active && !P.evo[k] && P.powers[k] >= POWERS[k].max && P.passives[ev.relic]; };
 function evolve(k) {
-  P.evo[k] = true; P.evoAt.push(time); discover('evo:' + k); questMax('evo', 1);
+  P.evo[k] = true; P.evoAt.push(time); discover('evo:' + k); qAdd('evo');
   if (k === 'eye') W.eyeT = 0;
   syncPowerMeshes();
 }
@@ -127,7 +127,7 @@ function chestRewards() {
 function openChest(c) {
   if (c.kind === 'boss') return openBossChest(c);   // dones.js
   if (c.kind === 'cursed') return openCursedChest(c);
-  P.chests++; const rows = chestRewards(); syncPowerMeshes(); renderPowers();
+  P.chests++; qAdd('chests'); const rows = chestRewards(); syncPowerMeshes(); renderPowers();
   if (SIM) return;
   showReveal('Cofre del sueño', 'chest', 'chestopen', rows, rows.some(r => r.evo));
 }
@@ -184,7 +184,7 @@ function closeFuseMenu() { $('fusemenu').classList.add('hidden'); nextOverlay();
 $('fuseExit').onclick = closeFuseMenu;
 addEventListener('keydown', e => { if (state === 'fusemenu' && e.key === 'Escape') closeFuseMenu(); });
 function fuse(k) {
-  const f = DB.fusions[k]; P.fused[k] = true; P.fuseSrc[f.a] = P.fuseSrc[f.b] = k; P.fuseAt.push(time); discover('fus:' + k);
+  const f = DB.fusions[k]; P.fused[k] = true; P.fuseSrc[f.a] = P.fuseSrc[f.b] = k; P.fuseAt.push(time); discover('fus:' + k); qAdd('fuse');
   renderPowers(); burst(altar.x, 1.5, altar.z, 50, 0xb04aff, 6, 5, 0.8);
   if (!SIM) showReveal('Fusión', 'altar', 'altar', [{ ic: POWERS[f.a].ic, ic2: POWERS[f.b].ic, nm: f.name, tx: f.desc + ' Ocupa un solo hueco y ambos hacen +50% de daño.' }], true);
 }

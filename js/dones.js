@@ -64,16 +64,17 @@ const itemTitle = k => k === 'mageMirror' && P.mirrorK ? ITEMS[k].name + ' (' + 
 
 // Cofre de jefe (oro): evolución si cumples la receta y elige 1 de 3 objetos especiales (4 con Ambición)
 function openBossChest(c) {
-  P.chests++; const rows = [], evo = Object.keys(P.powers).find(canEvolve);
+  P.chests++; qAdd('chests'); const rows = [], evo = Object.keys(P.powers).find(canEvolve);
   if (evo) { evolve(evo); rows.push({ ic: POWERS[evo].ic, evo: true, nm: DB.evolutions[evo].name, tx: '¡Evolución! ' + DB.evolutions[evo].desc }); }
   const opts = itemOffer(c.type, c.bi, hasGift('ambition') ? 4 : 3); syncPowerMeshes(); renderPowers();
+  const d0 = P.dustRun; gainDust(DB.dust.bossChest); rows.push({ ic: 'dust', nm: 'Polvo de Sueño', tx: '+' + Math.round(P.dustRun - d0) + ' para el Árbol de los Sueños' });
   if (SIM) { if (opts.length && P.items.length < MAX_ITEMS) takeItem(pick(opts)); return; }
   showReveal('Cofre de ' + BOSS_INFO[c.type].name, 'bosschest', 'bosschestopen', rows, true, { opts, take: (k, drop) => takeItem(k, drop) });
 }
 // Cofre maldito (rojo): un objeto especial, pero si lo coges cae sobre ti la maldición del cofre (se ve flotando al acercarse)
 function openCursedChest(c) {
   const opts = itemOffer('*', 1, 1), cu = DB.curses[c.curse];
-  const take = (k, drop) => { P.chests++; P.curses++; takeItem(k, drop); applyCurse(c); };
+  const take = (k, drop) => { P.chests++; qAdd('chests'); qAdd('cursed'); P.curses++; takeItem(k, drop); applyCurse(c); };
   if (SIM) { if (opts.length && P.items.length < MAX_ITEMS) take(opts[0]); return; }
   if (!opts.length) return;
   showReveal('Cofre maldito', 'cursedchest', 'cursedchestopen', [{ ic: cu.ic, nm: 'Maldición: ' + cu.name, tx: cu.desc + ' Si coges el objeto, cae sobre ti.' }], true, { opts, take });
@@ -277,6 +278,7 @@ function tryRevive() {
   let k = 0, nm = '', ic = '';
   if (hasItem('phoenixFeather')) { loseItem('phoenixFeather'); k = 1; nm = 'Pluma de Fénix'; ic = 'phoenix'; }
   else if (hasGift('doubleSoul') && !P.soulUsed) { P.soulUsed = true; k = 0.5; nm = 'Alma Doble'; ic = 'soul'; }
+  else if (P.rev > 0) { P.rev--; k = 0.5; nm = 'Segundo Sueño'; ic = 'soul'; }   // Árbol de los Sueños
   if (!k) return false;
   P.hp = P.maxHp * k; P.inv = 2.5; P.revives++;
   for (const e of enemiesNear(P.pos.x, P.pos.z, 7)) { if (e.big) continue; const p = e.g.position, dx = p.x - P.pos.x, dz = p.z - P.pos.z, l = Math.hypot(dx, dz) || 1; p.x += dx / l * 4; p.z += dz / l * 4; stunE(e, 1.5); }

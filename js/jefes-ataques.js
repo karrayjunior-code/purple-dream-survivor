@@ -52,7 +52,7 @@ function bossDie(e) {
   dropChest(p.x + 2.5, p.z, 'boss', { type: e.type, bi: e.idx }); addHealShroom(p.x - 2, p.z, 0); if (!altar) spawnAltar();
   if (SIM) SIM.cur.bossKill[e.idx] = time - (e.firstHit !== undefined ? e.firstHit : e.spawnT);   // tiempo de combate: desde el primer golpe
   for (const w of warns) scene.remove(w.mesh); warns.length = 0;
-  boss = null; bossIdx++; P.bosses++; if (e.type === 'helioth') questMax('helioth', 1); questMax('bosses', P.bosses); bossLight.intensity = 0; $('bosswrap').style.display = 'none';
+  boss = null; bossIdx++; P.bosses++; qAdd('bosses'); qAdd('b_' + e.type); gainDust(DB.dust.boss); bossLight.intensity = 0; $('bosswrap').style.display = 'none';
   SND.play('bossDie'); SND.music('calm');
   if (last) { banner('¡Has derrotado al ' + info.name + '!', 3, info.ic); winT = 2.5; }
   else banner('¡Has derrotado ' + (e.type === 'helioth' ? 'a Helioth' : 'al ' + info.name) + '! Sigue sobreviviendo…', 3, 'star');
@@ -62,13 +62,14 @@ function bossDie(e) {
 function showVictory() {
   winT = -1;
   if (SIM) { SIM.win = true; return; }
+  const mi0 = DB.modes.indexOf(MODE); qAdd('win' + mi0); if (!SAVE.winChars.includes(CHAR.k)) SAVE.winChars.push(CHAR.k);   // misiones de victoria
   state = 'win'; hideJoy(); SND.play('victory'); saveQuest(); $('banner').style.opacity = 0; bannerT = 0;
   const best = Math.max(getBest(), time); setBest(best);
   const mi = DB.modes.indexOf(MODE), unl = mi + 1 < DB.modes.length && getUnlock() <= mi;   // gana una dificultad: se abre la siguiente
   if (unl) setUnlock(mi + 1);
   const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`;
-  $('winStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + dmgRowsHtml() + (unl ? `<span class="rec">¡Desbloqueado: ${DB.modes[mi + 1].name}!</span>` : '');
-  $('best').innerHTML = icon('star') + 'Mejor sueño: ' + fmt(best);
+  $('winStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + dustRow() + dmgRowsHtml() + (unl ? `<span class="rec">¡Desbloqueado: ${DB.modes[mi + 1].name}!</span>` : '');
+  refreshMenu();
   $('win').classList.remove('hidden');
 }
 $('nightBtn').onclick = () => {

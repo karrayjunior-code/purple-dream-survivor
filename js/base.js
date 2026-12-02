@@ -9,6 +9,19 @@ const TAU = Math.PI * 2;
 // ---------- Iconos pixel art propios (12x12, se convierten en SVG nítido) ----------
 const ICON_PAL = { k: '#12041f', d: '#2a0a52', p: '#7a1cff', v: '#b04aff', l: '#e2c4ff', b: '#1e5bff', c: '#3ef0ff', g: '#8cff1a', G: '#2f9a0c', r: '#b0001e', R: '#ff2a4a', o: '#ff5a00', y: '#ffb300', Y: '#fff08a', w: '#fff6e8', n: '#8a9ad8' };
 const ICONS = {
+  dust: [
+    '......Y.....',
+    '.....kyk....',
+    '....kyYyk...',
+    '.....kyk....',
+    '....kpvpk...',
+    '...kpvlvpk..',
+    '..kpvvlvvpk.',
+    '..kpvvvvvpk.',
+    '..kppvYvppk.',
+    '..kpppvpppk.',
+    '...kpppppk..',
+    '....kkkkk...'],
   crown: [
     '............',
     '............',
@@ -1099,5 +1112,5 @@ function icon(name, cls = '') {
   return `<svg class="ico ${cls}" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">${_iconCache[name]}</svg>`;
 }
 // Iconos fijos del HUD
-$('hpicon').innerHTML = icon('vit'); $('killicon').innerHTML = icon('skull'); $('pauseBtn').innerHTML = icon('pause');
+$('hpicon').innerHTML = icon('vit'); $('killicon').innerHTML = icon('skull'); $('dusticon').innerHTML = icon('dust'); $('pauseBtn').innerHTML = icon('pause');
 $('bossname').innerHTML = icon('sun') + 'Helioth' + icon('sun');

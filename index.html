@@ -88,6 +88,7 @@
   .startfoot{display:flex;flex-direction:column;align-items:center;gap:10px}
   #best{font-size:20px;color:var(--goldl);display:flex;align-items:center;gap:6px;text-shadow:0 2px 0 var(--ink)}
   #best:empty{display:none}
+  #best{flex-wrap:wrap;justify-content:center;column-gap:16px}#best span{display:flex;align-items:center;gap:6px}
 
   /* Cartas de mejora */
   #cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:860px}
@@ -279,6 +280,58 @@
   .mark.blood{color:var(--red)}
   #timer.night{color:var(--red);text-shadow:0 0 10px var(--red),0 2px 0 var(--ink)}
   #win .linkbtn{font-size:22px}
+  /* Fase 6: Polvo de Sueño, Árbol de los Sueños y Misiones */
+  .dustc{font-size:20px;color:var(--goldl)}.dustc .ico{width:18px!important;height:18px!important}
+  .menurow .btn2{font-size:21px;padding:8px 18px 10px}
+  #levelup.banning .card{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--red),0 0 14px rgba(255,42,74,.7)}
+  #fate .btn2{font-size:20px;padding:7px 16px 9px}#fate .btn2:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+  .csbuy{display:flex;align-items:center;justify-content:center;gap:6px;color:#cbb2f5;padding-bottom:4px;border-bottom:1px solid #5a22b4}.csbuy b{font-weight:400;color:var(--goldl)}
+  .cschip.buy .ico{filter:grayscale(.7) brightness(.8)}.cschip.buy{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--gold)}
+  #tree,#quests{justify-content:flex-start;gap:8px;padding-top:clamp(12px,3vh,28px)}
+  #tree h2,#quests h2{font-size:clamp(30px,6vw,46px)}
+  .tdust{display:flex;align-items:center;gap:8px;font-size:28px;color:var(--goldl);text-shadow:0 2px 0 var(--ink),0 0 10px rgba(255,179,0,.5)}
+  .tdust .ico{width:26px;height:26px}.tdust small{font-size:17px;color:#b9a0e8}
+  .tstage{position:relative;flex:none;width:min(94vw,440px);height:min(50vh,520px);min-height:300px;
+    background:radial-gradient(ellipse at 50% 95%,rgba(122,28,255,.35),transparent 45%),radial-gradient(ellipse at 50% 40%,rgba(30,91,255,.12),transparent 70%)}
+  #tLinks{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  #tLinks path{fill:none;stroke:#3a1670;stroke-width:5;stroke-linecap:round}
+  #tLinks path.lit{stroke-width:4}
+  #tLinks .l-fire.lit{stroke:var(--fire);filter:drop-shadow(0 0 4px var(--fire))}
+  #tLinks .l-cyan.lit{stroke:var(--cyan);filter:drop-shadow(0 0 4px var(--cyan))}
+  #tLinks .l-gold.lit{stroke:var(--gold);filter:drop-shadow(0 0 4px var(--gold))}
+  #tLinks .dash{stroke-dasharray:4 6}#tLinks .l-blood.lit{stroke:var(--red);filter:drop-shadow(0 0 4px var(--red))}
+  .tnode{--nc:#5a22b4;position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border:0;padding:0;cursor:pointer;display:grid;place-items:center;color:inherit;
+    box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px #3a1670,inset 0 4px 0 4px rgba(226,196,255,.12)}
+  .tnode .ico{width:26px;height:26px;margin-top:-6px}
+  .tnode i{position:absolute;right:4px;bottom:2px;font-style:normal;font-size:14px;line-height:1;color:#b9a0e8;text-shadow:0 1px 0 var(--ink),1px 0 0 var(--ink),-1px 0 0 var(--ink)}
+  .tnode.c-fire{--nc:var(--fire)}.tnode.c-cyan{--nc:var(--cyan)}.tnode.c-gold{--nc:var(--gold)}.tnode.c-blood{--nc:var(--red)}
+  .tnode.off .ico{filter:brightness(.25) drop-shadow(0 0 2px #7a1cff)}.tnode.off{opacity:.75}
+  .tnode.has{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--nc),0 0 10px var(--nc)}.tnode.has i{color:var(--goldl)}
+  .tnode.max{background:radial-gradient(rgba(255,240,138,.35),rgba(42,10,82,.95) 70%)}.tnode.max i{color:var(--acid)}
+  .tnode.can:not(.has){animation:tcan 1s ease-in-out infinite alternate}
+  .tnode.fin{width:56px;height:56px;margin:-28px 0 0 -28px}.tnode.fin .ico{width:32px;height:32px}
+  .tnode.root{width:62px;height:62px;margin:-31px 0 0 -31px;box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--violet),0 0 18px var(--violet);background:radial-gradient(rgba(176,74,255,.6),rgba(18,4,31,.95) 70%)}
+  .tnode.root .ico{width:40px;height:40px;margin-top:0}
+  .tnode.sel{outline:2px solid var(--goldl);outline-offset:4px;z-index:2}
+  @keyframes tcan{to{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--nc),0 0 8px var(--nc)}}
+  .tinfo{width:min(94vw,440px);box-sizing:border-box;padding:10px 14px;text-align:left;min-height:110px;display:flex;flex-direction:column;gap:4px;margin-top:10px}
+  .tname{display:flex;align-items:center;gap:8px;font-family:'Pira';font-size:24px;color:var(--goldl);text-shadow:0 2px 0 var(--ink);flex-wrap:wrap}
+  .tname .ico{width:26px;height:26px}.tname small{font-family:'Pix';font-size:17px;color:#a58ad8;margin-left:auto}
+  .tds{font-size:19px;line-height:1.1;color:#e8dcff}.tds b{font-weight:400;color:var(--acid)}
+  .tbuyrow{display:flex;justify-content:flex-end}.tneed{color:#ff6a8a;font-size:18px}.tmax{font-family:'Pira';font-weight:400;font-size:22px;color:var(--acid)}
+  .tbuy{font-size:24px;padding:6px 22px 8px;display:flex;align-items:center;gap:6px}.tbuy .ico{width:20px;height:20px}
+  .tbuy:disabled,#tReset:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+  .qlist{width:min(94vw,560px);box-sizing:border-box;max-height:66vh;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:6px;text-align:left}
+  .qrow{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:6px 8px;background:rgba(18,4,31,.55);box-shadow:0 0 0 1px #5a22b4}
+  .qrow .tile{width:38px;height:38px;display:grid;place-items:center;background:radial-gradient(rgba(176,74,255,.4),rgba(18,4,31,.9) 70%);box-shadow:0 0 0 2px var(--ink),0 0 0 3px #5a22b4}
+  .qrow .tile .ico{width:28px;height:28px}
+  .qrow .nm{font-family:'Pira';font-size:20px;color:var(--goldl);line-height:1}
+  .qmid{display:flex;flex-direction:column;gap:3px;font-size:16px;color:#cbb2f5}
+  .qmid .bar2{height:7px;background:var(--ink);box-shadow:0 0 0 1px #5a22b4}.qmid .bar2>div{height:100%;background:linear-gradient(90deg,var(--violet),var(--gold))}
+  .qrew{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:18px;color:var(--goldl)}.qrew span{display:flex;align-items:center;gap:4px}.qrew .ico{width:16px;height:16px}
+  .qrew .qun{font-size:15px;color:var(--cyan);max-width:110px;text-align:right}
+  .qrow.ok{box-shadow:0 0 0 1px var(--gold),0 0 8px rgba(255,179,0,.3);opacity:.7}.qrow.ok .qmid span{color:var(--acid)}
+  .qrow.ok .tile{box-shadow:0 0 0 2px var(--ink),0 0 0 3px var(--gold)}
 </style>
 </head>
 <body>
@@ -302,6 +355,7 @@
     </div>
     <div class="right">
       <div class="kills frame"><span id="killicon"></span><span id="kills">0</span></div>
+      <div class="kills dustc frame"><span id="dusticon"></span><span id="dustN">0</span></div>
       <button id="pauseBtn" class="frame" aria-label="Pausa"></button>
       <button id="muteBtn" class="frame iconbtn" aria-label="Silenciar"></button>
     </div>
@@ -324,6 +378,7 @@
   <div class="startfoot">
     <button class="btn" id="playBtn">Jugar</button>
     <div id="modes" class="hidden"></div>
+    <div class="pbtns menurow"><button class="btn btn2" id="treeBtn">Árbol de los Sueños</button><button class="btn btn2" id="questBtn">Misiones</button></div>
     <button class="linkbtn" id="creditsBtn">Créditos</button>
     <button class="linkbtn qbtn" id="qBtn"></button>
     <div id="best"></div>
@@ -342,8 +397,9 @@
 
 <div id="levelup" class="overlay hidden">
   <h2>¡Subes de nivel!</h2>
-  <div class="hint">Elige una mejora</div>
+  <div class="hint" id="luHint">Elige una mejora</div>
   <div id="cards"></div>
+  <div class="pbtns" id="fate"></div>
 </div>
 
 <div id="pause" class="overlay hidden">
@@ -382,6 +438,21 @@
   <button class="btn" id="creditsBack">Volver</button>
 </div>
 
+<div id="tree" class="overlay hidden">
+  <h2>Árbol de los Sueños</h2>
+  <div class="tdust" id="tDust"></div>
+  <div class="tstage" id="tStage"><svg id="tLinks" viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>
+  <div class="tinfo frame" id="tInfo"></div>
+  <div class="pbtns"><button class="btn btn2" id="tBack">Volver</button><button class="btn btn2" id="tReset">Reiniciar</button></div>
+</div>
+
+<div id="quests" class="overlay hidden">
+  <h2>Misiones</h2>
+  <div class="hint" id="qHint"></div>
+  <div class="qlist frame" id="qList"></div>
+  <button class="btn" id="qBack">Volver</button>
+</div>
+
 <div id="bossintro" class="hidden"><div class="bi-band"><div id="biIcon"></div><div><div id="biName"></div><div id="biSub"></div></div></div></div>
 
 <div id="win" class="overlay hidden">
@@ -390,34 +461,37 @@
   <div class="stats frame" id="winStats"></div>
   <button class="btn" id="nightBtn">Seguir sin fin</button>
   <button class="linkbtn" id="winAgainBtn">Volver a empezar</button>
+  <button class="linkbtn" id="winMenu">Menú</button>
 </div>
 
 <div id="over" class="overlay hidden">
   <h2>Has despertado…</h2>
   <div class="stats frame" id="overStats"></div>
-  <button class="btn" id="againBtn">Otra vez</button>
+  <div class="pbtns"><button class="btn" id="againBtn">Otra vez</button><button class="btn btn2" id="overMenu">Menú</button></div>
 </div>
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="js/base.js?v=5"></script>
-<script src="js/sonido.js?v=5"></script>
-<script src="js/render.js?v=5"></script>
-<script src="js/personajes.js?v=5"></script>
-<script src="js/jefes.js?v=5"></script>
-<script src="js/mundo.js?v=5"></script>
-<script src="js/particulas.js?v=5"></script>
-<script src="js/enemigos.js?v=5"></script>
-<script src="js/jugador.js?v=5"></script>
-<script src="js/datos.js?v=5"></script>
-<script src="js/juego.js?v=5"></script>
-<script src="js/poderes.js?v=5"></script>
-<script src="js/cofres.js?v=5"></script>
-<script src="js/dones.js?v=5"></script>
-<script src="js/jefes-ataques.js?v=5"></script>
-<script src="js/ui.js?v=5"></script>
-<script src="js/seleccion.js?v=5"></script>
-<script src="js/sim.js?v=5"></script>
-<script src="js/main.js?v=5"></script>
+<script src="js/base.js?v=6"></script>
+<script src="js/sonido.js?v=6"></script>
+<script src="js/render.js?v=6"></script>
+<script src="js/personajes.js?v=6"></script>
+<script src="js/jefes.js?v=6"></script>
+<script src="js/mundo.js?v=6"></script>
+<script src="js/particulas.js?v=6"></script>
+<script src="js/enemigos.js?v=6"></script>
+<script src="js/jugador.js?v=6"></script>
+<script src="js/datos.js?v=6"></script>
+<script src="js/juego.js?v=6"></script>
+<script src="js/progreso.js?v=6"></script>
+<script src="js/poderes.js?v=6"></script>
+<script src="js/cofres.js?v=6"></script>
+<script src="js/dones.js?v=6"></script>
+<script src="js/jefes-ataques.js?v=6"></script>
+<script src="js/ui.js?v=6"></script>
+<script src="js/seleccion.js?v=6"></script>
+<script src="js/arbol.js?v=6"></script>
+<script src="js/sim.js?v=6"></script>
+<script src="js/main.js?v=6"></script>
 </body>
 </html>

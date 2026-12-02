@@ -9,21 +9,26 @@ function addXP(v) {
   if ((pendingLv > 0 || P.giftQ.length) && state === 'play') nextOverlay();
 }
 let curOpts = [];
-function openLevelUp() {
-  SND.play('levelup', 2.2);   // más fuerte y con destello dorado
-  if (!SIM) { const f = $('lvflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; }); }
-  burst(P.pos.x, 1.2, P.pos.z, 40, 0xffb300, 6, 6, 0.7); groundRing(P.pos.x, P.pos.z, 0xffb300, 0.9, 0.5, 5, 0.5);
+// again: volver a tirar o tras descartar (Hilo del Destino, sin destello ni sonido)
+function openLevelUp(again) {
+  if (!again) {
+    SND.play('levelup', 2.2);   // más fuerte y con destello dorado
+    if (!SIM) { const f = $('lvflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; }); }
+    burst(P.pos.x, 1.2, P.pos.z, 40, 0xffb300, 6, 6, 0.7); groundRing(P.pos.x, P.pos.z, 0xffb300, 0.9, 0.5, 5, 0.5);
+  }
   // Ruleta del Soñador: una reliquia al azar (nueva o que ya tienes) en vez de elegir; si no queda ninguna, se elige normal
   if (hasGift('roulette')) {
-    const full = Object.keys(P.passives).length >= relicSlots(), rl = Object.keys(PASSIVES).filter(k => (P.passives[k] || 0) < PASSIVES[k].max && (P.passives[k] || !full));
+    const full = Object.keys(P.passives).length >= relicSlots(), rl = Object.keys(PASSIVES).filter(k => (P.passives[k] || 0) < PASSIVES[k].max && (P.passives[k] || !full && avail('r', k)));
     if (rl.length) { const k = pick(rl); curOpts = [{ kind: 'passive', key: k, lvl: (P.passives[k] || 0) + 1 }]; if (!SIM) banner('Ruleta: ' + PASSIVES[k].name, 1.5, PASSIVES[k].ic); return choose(0); }
   }
   state = 'levelup'; hideJoy();
   const pool = [];
   // Inventario 6 + 6: con los huecos llenos solo salen mejoras de lo que ya tienes
   const fullP = slotsUsed() >= DB.slots.powers, fullR = Object.keys(P.passives).length >= relicSlots();
-  for (const k in POWERS) { const l = P.powers[k] || 0; if (l < POWERS[k].max && (l > 0 || !fullP)) pool.push({ kind: 'power', key: k, lvl: l + 1 }); }
-  for (const k in PASSIVES) { const l = P.passives[k] || 0; if (l < PASSIVES[k].max && (l > 0 || !fullR)) pool.push({ kind: 'passive', key: k, lvl: l + 1 }); }
+  // Lo bloqueado por misiones (progreso.js: avail) y lo descartado en esta partida no sale nuevo
+  const can = (t, k) => avail(t, k) && !P.banned.includes(k);
+  for (const k in POWERS) { const l = P.powers[k] || 0; if (l < POWERS[k].max && (l > 0 || !fullP && can('p', k))) pool.push({ kind: 'power', key: k, lvl: l + 1 }); }
+  for (const k in PASSIVES) { const l = P.passives[k] || 0; if (l < PASSIVES[k].max && (l > 0 || !fullR && can('r', k))) pool.push({ kind: 'passive', key: k, lvl: l + 1 }); }
   // Sorteo ponderado sin repetir: lo que ya tienes sale el doble de a menudo (ayuda a completar builds) y la reliquia
   // que falta para evolucionar un poder que ya tienes a nivel 4 o más, el triple
   curOpts = [];
@@ -55,10 +60,27 @@ function openLevelUp() {
     b.innerHTML = `<span class="key">${i + 1}</span><div class="tile">${icon(ic)}</div><div><div class="nm">${nm}</div><div class="lv${isNew ? ' new' : ''}">${lv}</div><div class="ds">${ds}</div></div>`;
     b.onclick = () => choose(i); box.appendChild(b);
   });
-  $('levelup').classList.remove('hidden');
+  $('levelup').classList.remove('hidden'); renderFate();
+}
+// Hilo del Destino (Árbol de los Sueños): volver a tirar, descartar (la carta tocada no vuelve a salir en la partida) y saltar
+let banning = false;
+function renderFate() {
+  banning = false; $('levelup').classList.remove('banning'); $('luHint').textContent = 'Elige una mejora';
+  const f = P.fate, box = $('fate'); box.innerHTML = '';
+  if (!f.reroll && !f.ban && !f.skip && !treeRank('fate')) return;
+  for (const [k, nm] of [['reroll', 'Volver a tirar'], ['ban', 'Descartar'], ['skip', 'Saltar']]) {
+    const b = document.createElement('button'); b.className = 'btn btn2'; b.textContent = nm + ' (' + f[k] + ')'; b.disabled = !f[k];
+    b.onclick = () => {
+      if (k === 'reroll') { f.reroll--; openLevelUp(true); }
+      else if (k === 'skip') { f.skip--; pendingLv--; $('levelup').classList.add('hidden'); nextOverlay(); }
+      else { banning = !banning; $('levelup').classList.toggle('banning', banning); $('luHint').textContent = banning ? 'Toca la carta que quieres descartar' : 'Elige una mejora'; }
+    };
+    box.appendChild(b);
+  }
 }
 function choose(i) {
   const o = curOpts[i]; if (!o) return;
+  if (banning) { if (o.kind === 'heal') return; P.banned.push(o.key); P.fate.ban--; return openLevelUp(true); }
   if (o.kind === 'power') P.powers[o.key] = o.lvl;
   else if (o.kind === 'passive') { P.passives[o.key] = o.lvl; if (o.key === 'vit') { P.maxHp = maxHpOf(); P.hp = P.maxHp; } }
   else P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3 * healK());
@@ -170,8 +192,8 @@ $('creditsBtn').onclick = () => {
 };
 $('creditsBack').onclick = () => $('credits').classList.add('hidden');
 // Jugar: elegir dificultad (Normal se abre al ganar Fácil y Pesadilla al ganar Normal)
-function getUnlock() { try { return +localStorage.getItem('pds_unlock') || 0; } catch (e) { return 0; } }
-function setUnlock(v) { try { localStorage.setItem('pds_unlock', v); } catch (e) {} }
+const getUnlock = () => SAVE.unlock;
+function setUnlock(v) { SAVE.unlock = v; writeSave(); }
 function showModes() {
   const box = $('modes'), u = getUnlock(); box.innerHTML = '';
   DB.modes.forEach((m, i) => {
@@ -189,17 +211,28 @@ $('againBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('over'
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
 
 function fmt(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
-function getBest() { try { return +localStorage.getItem('pds_best') || 0; } catch (e) { return 0; } }
-function setBest(v) { try { localStorage.setItem('pds_best', v); } catch (e) {} }
-{ const b = getBest(); if (b) $('best').innerHTML = icon('star') + 'Mejor sueño: ' + fmt(b); }
+const getBest = () => SAVE.best;
+function setBest(v) { SAVE.best = v; writeSave(); }
+// Menú: mejor tiempo y Polvo de Sueño guardado
+const fmtN = n => Math.floor(n).toLocaleString('es-ES');
+function refreshMenu() { const b = getBest(); $('best').innerHTML = (b ? '<span>' + icon('star') + 'Mejor sueño: ' + fmt(b) + '</span>' : '') + '<span>' + icon('dust') + 'Polvo de Sueño: ' + fmtN(SAVE.dust) + '</span>'; }
+refreshMenu();
+// Volver al menú desde la muerte o la victoria (guarda el progreso en reset)
+function toMenu() {
+  reset(); for (const id of ['over', 'win', 'hud']) $(id).classList.add('hidden'); SND.music(null);
+  $('start').classList.remove('hidden'); state = 'start'; refreshMenu();
+}
+$('overMenu').onclick = toMenu; $('winMenu').onclick = toMenu;
+// Polvo de la partida en la pantalla de muerte o victoria (ya está guardado)
+const dustRow = () => `<span class="k">${icon('dust')}Polvo de Sueño</span><b>+${fmtN(P.dustRun)}</b><span class="k">${icon('dust')}Total</span><b>${fmtN(SAVE.dust)}</b>`;
 
 function gameOver() {
   if (SIM) return simEnd('muerte');
   state = 'over'; hideJoy(); player.visible = true; mageDie(); saveQuest(); SND.music(null); SND.play('over');
   const best = Math.max(getBest(), time); setBest(best);
   const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`;
-  $('overStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + row('star', 'Mejor sueño', fmt(best))
+  $('overStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + row('star', 'Mejor sueño', fmt(best)) + dustRow()
     + (time >= best && time > 1 ? '<span class="rec">¡Nuevo récord!</span>' : '') + dmgRowsHtml();
-  $('best').innerHTML = icon('star') + 'Mejor sueño: ' + fmt(best);
+  refreshMenu();
   $('over').classList.remove('hidden');
 }

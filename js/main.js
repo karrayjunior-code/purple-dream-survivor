@@ -47,7 +47,7 @@ function update(dt) {
   spawnT -= dt;
   if (spawnT <= 0) {
     // Grupos que crecen con el tiempo; el tope de enemigos vivos sigue la curva del diseño (30 → 150 → 300 → 400)
-    const t = tEq(), cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * MODE.cap), n = Math.round((3 + Math.floor(t * 2)) * MODE.cap);
+    const t = tEq(), cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * P.capK), n = Math.round((3 + Math.floor(t * 2)) * P.capK);
     const [cx, cz] = spawnPoint(), spr = 1.5 + n * 0.3;
     for (let i = 0; i < n && enemies.length < cap; i++) spawnEnemy(chooseType(), cx + rand(-spr, spr), cz + rand(-spr, spr));
     spawnT = Math.max(0.45, 1.2 - t * 0.25);
@@ -55,7 +55,7 @@ function update(dt) {
   // sin tramos muertos: si hay pocos enemigos cerca, llega una oleada alrededor (fuera de la vista)
   if ((P.quietT -= dt) <= 0 && introT <= 0) {
     P.quietT = 1; const t = tEq(), near = enemiesNear(P.pos.x, P.pos.z, 20).length;
-    if (near < (5 + t) * MODE.cap) { const cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * MODE.cap); for (let i = 0; i < (6 + t) * MODE.cap && enemies.length < cap; i++) spawnEnemy(chooseType()); P.quietT = 5; }
+    if (near < (5 + t) * P.capK) { const cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * P.capK); for (let i = 0; i < (6 + t) * P.capK && enemies.length < cap; i++) spawnEnemy(chooseType()); P.quietT = 5; }
   }
   if ((P.streakT -= dt) <= 0) P.streak = 0;
   updateBossSchedule(dt); updateWarns(dt);   // jefes de los minutos 5, 10 y 15 y avisos de sus ataques (jefes-ataques.js)
@@ -150,12 +150,12 @@ function update(dt) {
     }
     if (d < 0.7) {
       scene.remove(m); gems.splice(i, 1);
-      SND.play('gem'); P.qOrbs++; addXP(gm.val);
+      SND.play('gem'); qAdd('orbs'); addXP(gm.val);
       if (state !== 'play') break;
     }
   }
 
-  updateCorpses(dt);
+  updateCorpses(dt); updateDust(dt);   // Polvo de Sueño y misiones (progreso.js)
 
   // Limpieza
   for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].dead) enemies.splice(i, 1);
@@ -185,7 +185,7 @@ function updateFx(dt) {
 function updateHud() {
   $('hpfill').style.width = Math.max(0, P.hp / P.maxHp * 100) + '%';
   $('xpfill').style.width = (P.xp / P.next * 100) + '%';
-  $('lvl').textContent = P.lvl; $('kills').textContent = P.kills; $('timer').textContent = fmt(time);
+  $('lvl').textContent = P.lvl; $('kills').textContent = P.kills; $('dustN').textContent = Math.floor(P.dustRun); $('timer').textContent = fmt(time);
   if (P.streak !== streakShown) {   // racha: crece y brilla más cuanto más larga
     streakShown = P.streak; const s = $('streak');
     s.style.opacity = P.streak >= 10 ? 1 : 0; s.textContent = 'Racha ' + P.streak;

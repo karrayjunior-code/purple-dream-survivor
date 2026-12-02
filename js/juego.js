@@ -30,7 +30,7 @@ const projSpd = () => 1 + bonus('projSpd');
 const armor = () => bonus('armor');
 const regen = () => P.gifts.lavaPact || curseOn('drought') || CHAR.noHeal ? 0 : bonus('regen');   // Pacto de Lava, Sequía e Hijo del Sol: sin regeneración
 const luck = () => bonus('luck');
-const maxHpOf = () => Math.round(BAL.playerHp * (1 + bonus('hp')));
+const maxHpOf = () => Math.round((BAL.playerHp + bonus('hpAdd')) * (1 + bonus('hp')));   // hpAdd: vida fija del Árbol de los Sueños
 
 function clearArr(arr, key) { for (const o of arr) { const m = key ? o[key] : o; if (m) scene.remove(m); } arr.length = 0; }
 function reset() {
@@ -40,11 +40,14 @@ function reset() {
   W.moons.forEach(m => scene.remove(m)); W.moons.length = 0; W.moths.forEach(m => scene.remove(m.mesh)); W.moths.length = 0;
   for (const k of ['eyes', 'beams', 'choir']) { W[k].forEach(m => scene.remove(m)); W[k].length = 0; } for (const k of ['faro', 'bigClock']) if (W[k]) { scene.remove(W[k]); W[k] = null; }
   resetExtras();   // élites, cofres, altar y setas curativas (cofres.js)
-  saveQuest();     // misiones de personajes: guarda lo que se llevaba de la partida anterior (seleccion.js)
+  saveQuest(); resetDust();   // progreso: guarda lo que se llevaba de la partida anterior y quita las bolsitas de Polvo (progreso.js)
   if (W.lantern) W.lantern.visible = false; if (W.bell) W.bell.visible = false;
   P = { pos: new THREE.Vector3(), hp: BAL.playerHp, maxHp: BAL.playerHp, lvl: 1, xp: 0, next: xpNeed(1), inv: 0, kills: 0, powers: { [CHAR.power]: 1 }, passives: {}, mods: [], dmgBy: {}, hurtBy: {}, bosses: 0,
     evo: {}, fused: {}, fuseSrc: {}, chests: 0, elites: 0, evoAt: [], fuseAt: [],
-    vx: 0, vz: 0, streak: 0, streakT: 0, multiT: -9, multiN: 0, quietT: 1, items: [], itemsGot: [], mirrorK: null, gifts: {}, giftQ: [], orbN: 0, gnomeK: 0, curses: 0, revives: 0, soulUsed: false, qGnomes: 0, qOrbs: 0 };   // objetos especiales y Dones (dones.js)
+    vx: 0, vz: 0, streak: 0, streakT: 0, multiT: -9, multiN: 0, quietT: 1, items: [], itemsGot: [], mirrorK: null, gifts: {}, giftQ: [], orbN: 0, gnomeK: 0, curses: 0, revives: 0, soulUsed: false,   // objetos especiales y Dones (dones.js)
+    q: {}, dust: 0, dustRun: 0, dustMin: 0, streakMax: 0, banned: [], critK: 0, stealK: 0 };   // progreso.js: contadores de misiones, Polvo de Sueño; descartes del Hilo del Destino
+  P.mods.push(treeMods());   // Árbol de los Sueños y Maldición
+  P.capK = MODE.cap * (1 + bonus('capK')); P.critOn = !!(CHAR.mods.steal || bonus('crit')); P.rev = bonus('rev'); P.fate = { reroll: bonus('fate'), ban: bonus('fate'), skip: bonus('fate') };
   resetGifts(); P.maxHp = P.hp = maxHpOf();
   time = 0; spawnT = 0.5; boss = null; waveIdx = 1; pendingLv = 0; resetBosses();
   Object.assign(W, W0);
@@ -75,19 +78,19 @@ function chooseType() {
 function hurt(e, dmg, src, raw) {
   if (e.dead) return; if (!raw) { if (src && P.fuseSrc[src]) dmg *= 1.5; if (src) dmg *= itemDmgK(src); }   // Espejo del Mago y Escama del Dragón
   if (e.chrono) { e.chronoAcc[src || ''] = (e.chronoAcc[src || ''] || 0) + dmg; e.hitT = 0.12; return; }   // Reloj roto: se acumula
-  if (CHAR.mods.steal && src) {   // Encapuchado Rojo (por ahora la única fuente de crítico y robo de vida; se mira solo con él por rendimiento)
-    if (!raw && Math.random() < bonus('crit')) dmg *= 2;                                    // crítico: golpe ×2
-    if (Math.random() < bonus('steal')) P.hp = Math.min(P.maxHp, P.hp + healK());          // robo de vida: probabilidad de curar 1 por golpe
+  if (P.critOn && src) {   // Encapuchado Rojo y Ojo Certero del árbol (P.critK/P.stealK se recalculan cada fotograma en updateDust)
+    if (!raw && Math.random() < P.critK) dmg *= 2;                                    // crítico: golpe ×2
+    if (Math.random() < P.stealK) P.hp = Math.min(P.maxHp, P.hp + healK());          // robo de vida: probabilidad de curar 1 por golpe
   }
   if (e.def.boss && e.firstHit === undefined) e.firstHit = time; if (src) P.dmgBy[src] = (P.dmgBy[src] || 0) + Math.min(dmg, Math.max(0, e.hp)); e.hp -= dmg; e.hitT = 0.12; SND.play('hit');
   if (e.hitA < -0.25) e.hitA = HIT_DUR;
   if (e.hp <= 0) kill(e, src);
 }
 function kill(e, src) {
-  e.dead = true; P.kills++; if (e.type === 'gnome' || e.type === 'minignome') P.qGnomes++; if (!e.def.boss) SND.play('die');
+  e.dead = true; P.kills++; qAdd('kills'); qAdd('k_' + e.type); if (e.type === 'gnome' || e.type === 'minignome') qAdd('gnomes'); if (!e.def.boss) SND.play('die');
   const p = e.g.position;
   // racha: muertes sin pasar 3 s sin matar; cada 100 seguidas, una ráfaga de bolitas alrededor del mago
-  P.streak++; P.streakT = 3;
+  P.streak++; P.streakT = 3; if (P.streak > P.streakMax) P.streakMax = P.streak;
   if (P.streak % 100 === 0) {
     const v = Math.max(5, Math.round(P.next * 0.03));
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; dropGem(P.pos.x + Math.cos(a) * 3, P.pos.z + Math.sin(a) * 3, v); }
@@ -102,7 +105,7 @@ function kill(e, src) {
   puff(p.x, p.z, e.def.color, e.def.boss ? 4 : 1); onKill(e);   // gnomos aliados y Pieza de la Reina (dones.js)
   burst(p.x, 0.8, p.z, e.def.boss ? 60 : 5, e.def.boss ? 0xffb300 : 0xb04aff, e.def.boss ? 9 : 2.5, 3, 0.5);
   if (e.def.boss) { bossDie(e); return; }
-  if (e.elite) eliteDie(e);
+  if (e.elite) eliteDie(e); else if (Math.random() < 1 / DB.dust.bagEvery) dropDust(p.x, p.z, DB.dust.bag);   // bolsita de Polvo de Sueño
   // suerte: bolitas dobles (la mitad de la suerte); Pacto con el Gnomo: gnomos ×2; Lluvia de Oro (dones.js)
   goldRainDrop(p.x, p.z, e.def.xp * (Math.random() < luck() / 2 ? 2 : 1) * (P.gifts.gnomePact && (e.type === 'gnome' || e.type === 'minignome') ? 2 : 1));
   if (src === 'moths' && P.evo.moths) mothSpawn(p.x, p.z);   // Plaga Lunar
