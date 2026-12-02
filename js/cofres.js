@@ -269,6 +269,7 @@ function updateMarks() {
     if (hasItem('crystalEye')) for (const e of elites) if (!e.dead) list.push([e.g.position.x, e.g.position.z, 'skull', 'blood']);
     for (const h of healShrooms) if (h.t > BAL.heal.grow * 0.6) list.push([h.x, h.z, 'healshroom', 'acid']);
     if (altar) list.push([altar.x, altar.z, 'altar', altar.ready ? 'violet' : 'violet dim']);   // siempre marcado; apagado si aún no hay fusión
+    for (const a of allies) if (a.kind === 'gnome') list.push([a.m.position.x, a.m.position.z, 'gnomehat', 'gold']);   // gnomos aliados lejos
     if (boss && !boss.dead) list.push([boss.g.position.x, boss.g.position.z, BOSS_INFO[boss.type].ic, 'fire']);
   }
   const W0 = innerWidth, H0 = innerHeight, mx = 30, top = 92, bot = 70;

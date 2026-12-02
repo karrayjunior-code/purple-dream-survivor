@@ -16,7 +16,7 @@ const pRad = () => P.gifts.giantHeart ? 1 : 0.5;   // Corazón Gigante: el doble
 const allies = [];
 
 function resetGifts() {
-  for (const a of allies) scene.remove(a.m); allies.length = 0;
+  for (const a of allies) removeAlly(a); allies.length = 0;
   if (twin) { scene.remove(twin); twin = null; }
   if (shadowM) { scene.remove(shadowM); shadowM = null; } if (decoy) { scene.remove(decoy.m); decoy = null; }
   tideT = 20; newMoonT = 0; moonT = 60; shadowK = null; shadowT = 2.5; shadowPrev = {}; goldPot = 0; camYaw = 0; player.scale.setScalar(1); $('moonnight').style.opacity = 0;
@@ -267,37 +267,59 @@ function queenBoard(x, z) {
 }
 
 // ---------- Gnomos aliados (Corona del Rey Gnomo) y Gemelo Onírico ----------
-const ALLY_M = { skin: mat(0xc9a0ff, 0x3a1a6a), hat: mat(0xb0001e, 0x40000a), beard: mat(0xfff6e8, 0x2a1450), eye: new THREE.MeshBasicMaterial({ color: 0x8cff1a }) };
-// Aliados: gnomo (Corona del Rey Gnomo, 25 s), fantasma de élite (Cementerio Andante, 20 s, golpea ×3) y ojo (Ojos Prestados, 20 s, vuela)
+// Aliados: gnomo dorado y cian (Corona del Rey Gnomo, como mucho 3), fantasma de élite (Cementerio Andante, golpea ×3) y ojo
+// (Ojos Prestados, vuela). Todos van al enemigo más cercano, lo golpean con un pequeño embiste, vuelven contigo si se alejan
+// más de 12 m, reciben daño de los enemigos que los tocan y duran 30 s (20 s fantasma y ojo) o hasta morir (barrita de vida).
+const ALLY_M = { skin: mat(0x9ff6ff, 0x1a5a6a), hat: mat(0xffb300, 0x6a3a00), beard: mat(0xfff6e8, 0x2a1450), eye: new THREE.MeshBasicMaterial({ color: 0xffe08a }), gem: new THREE.MeshBasicMaterial({ color: 0x3ef0ff }) };
 const ALLY_EYE = new THREE.MeshBasicMaterial({ color: 0xfff6e8 });
+const ALLY_BAR = [new THREE.SpriteMaterial({ color: 0x1a0638, depthTest: false }), new THREE.SpriteMaterial({ color: 0x3ef0ff, depthTest: false })];
 function spawnAlly(x, z, kind = 'gnome') {
-  if (allies.length >= 8) { const o = allies.shift(); scene.remove(o.m); }
+  const old = kind === 'gnome' && allies.filter(a => a.kind === 'gnome').length >= 3 ? allies.find(a => a.kind === 'gnome') : allies.length >= 8 ? allies[0] : null;
+  if (old) { removeAlly(old); allies.splice(allies.indexOf(old), 1); }   // sustituye al más viejo
   let g, col = 0x8cff1a;
   if (kind === 'ghost') { g = twinMesh(0x8cff1a, 0x2f9a0c); g.scale.setScalar(1.5); }
   else if (kind === 'eye') {
     g = new THREE.Group(); col = 0x3ef0ff; part(G.sph, ALLY_EYE, 0.45, 0.45, 0.45, 0, 0, 0, g); part(G.sph, ALLY_M.eye, 0.22, 0.22, 0.12, 0, 0, 0.38, g);
     const gl = glowSprite(col, 2); gl.material.opacity = 0.5; g.add(gl); scene.add(g);
-  } else {
-    g = new THREE.Group();
+  } else {   // gnomo aliado: piel cian, gorro de oro con corona pequeña y gema, ojos dorados y brillo cian (los enemigos son lilas con gorro rojo)
+    g = new THREE.Group(); col = 0x3ef0ff;
     part(G.sph, ALLY_M.skin, 0.32, 0.36, 0.3, 0, 0.42, 0, g); part(G.cone, ALLY_M.beard, 0.24, 0.3, 0.2, 0, 0.32, 0.18, g).rotation.x = Math.PI;
-    part(G.cone, ALLY_M.hat, 0.3, 0.6, 0.3, 0, 0.98, 0, g); part(G.oct, CHEST_M.gold, 0.07, 0.07, 0.07, 0, 1.3, 0, g);
-    for (const s of [-1, 1]) part(G.sph, ALLY_M.eye, 0.05, 0.05, 0.05, s * 0.1, 0.56, 0.27, g);
-    const gl = glowSprite(0x8cff1a, 1.6); gl.position.y = 0.6; gl.material.opacity = 0.4; g.add(gl);
+    part(G.cone, ALLY_M.hat, 0.3, 0.6, 0.3, 0, 0.98, 0, g); part(G.cyl, CHEST_M.gold, 0.2, 0.1, 0.2, 0, 0.74, 0, g);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; part(G.cone, CHEST_M.gold, 0.05, 0.12, 0.05, Math.cos(a) * 0.19, 0.84, Math.sin(a) * 0.19, g); }
+    part(G.oct, ALLY_M.gem, 0.08, 0.08, 0.08, 0, 1.32, 0, g);
+    for (const s of [-1, 1]) part(G.sph, ALLY_M.eye, 0.06, 0.06, 0.06, s * 0.1, 0.56, 0.27, g);
+    const gl = glowSprite(col, 2.2); gl.position.y = 0.6; gl.material.opacity = 0.45; g.add(gl);
     g.scale.setScalar(1.3); scene.add(g);
   }
-  g.position.set(x, 0, z);
-  allies.push({ m: g, life: kind === 'gnome' ? 25 : 20, cd: 0, k: kind === 'ghost' ? 3 : 1, fly: kind === 'eye' }); burst(x, 0.8, z, 20, col, 3, 4, 0.6); if (!SIM) SND.play('summon');
+  g.position.set(x, 0, z); g.rotation.order = 'YXZ';   // el embiste inclina hacia delante en su propio eje
+  const bar = ALLY_BAR.map(m => { const b = new THREE.Sprite(m); b.center.set(0, 0.5); b.renderOrder = 5; scene.add(b); return b; });
+  const hp = 40 * DB.curve.dmg(tEq());
+  allies.push({ m: g, kind, life: kind === 'gnome' ? 30 : 20, hp, maxHp: hp, cd: 0, atk: 0, bar, col, k: kind === 'ghost' ? 3 : 1, fly: kind === 'eye' });
+  burst(x, 0.8, z, 20, col, 3, 4, 0.6); if (!SIM) SND.play('summon');
 }
+function removeAlly(a) { scene.remove(a.m); for (const b of a.bar) scene.remove(b); }
 function updateAllies(dt) {
   for (let i = allies.length - 1; i >= 0; i--) {
-    const a = allies[i], p = a.m.position; a.life -= dt; a.cd -= dt;
-    if (a.life <= 0) { puff(p.x, p.z, 0x8cff1a, 1); scene.remove(a.m); allies.splice(i, 1); continue; }
-    const t = nearest(p, 12); let tx = P.pos.x + Math.cos(i * 1.7) * 2.2, tz = P.pos.z + Math.sin(i * 1.7) * 2.2, near = false;
-    if (t) { tx = t.g.position.x; tz = t.g.position.z; near = Math.hypot(tx - p.x, tz - p.z) < t.r + 0.7; }
-    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
-    if (!near && d > 0.3) { const s = Math.min(d, 7.5 * dt); p.x += dx / d * s; p.z += dz / d * s; a.m.rotation.y = Math.atan2(dx, dz); }
-    p.y = a.fly ? 1.3 + Math.sin(time * 3 + i) * 0.2 : Math.abs(Math.sin(time * 10 + i)) * 0.15;
-    if (near && a.cd <= 0) { a.cd = 0.5; hurt(t, 12 * a.k * dmgMul() * DB.curve.hp(tEq()), null); burst(t.g.position.x, 0.8, t.g.position.z, 5, 0x8cff1a, 2, 2, 0.35); }
+    const a = allies[i], p = a.m.position; a.life -= dt; a.cd -= dt; a.atk -= dt;
+    for (const e of enemiesNear(p.x, p.z, 1.3)) if (!e.big) a.hp -= e.dmg * dt;   // los enemigos que lo tocan le hacen su daño por segundo
+    if (a.life <= 0 || a.hp <= 0) { puff(p.x, p.z, a.col, 1); burst(p.x, 0.8, p.z, 12, a.col, 3, 3, 0.5); removeAlly(a); allies.splice(i, 1); continue; }
+    const far = Math.hypot(P.pos.x - p.x, P.pos.z - p.z) > 12; if (far) a.back = true; else if (Math.hypot(P.pos.x - p.x, P.pos.z - p.z) < 4) a.back = false;
+    const t = a.back ? null : nearest(p, 10);
+    let tx = P.pos.x + Math.cos(i * 1.7) * 2.2, tz = P.pos.z + Math.sin(i * 1.7) * 2.2, near = false;
+    if (t) { tx = t.g.position.x; tz = t.g.position.z; near = Math.hypot(tx - p.x, tz - p.z) < t.r + 0.8; }
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz) || 1;
+    if (d > 0.3) a.m.rotation.y = Math.atan2(dx, dz);
+    if (!near && d > 0.3) { const s = Math.min(d, (a.back ? 9 : 7.5) * dt); p.x += dx / d * s; p.z += dz / d * s; }
+    if (near && a.cd <= 0) {   // embiste: se lanza hacia delante y golpea
+      a.cd = 0.6; a.atk = 0.3; hurt(t, 12 * a.k * dmgMul() * DB.curve.hp(tEq()), null);
+      burst(t.g.position.x, 0.8, t.g.position.z, 8, a.col, 3, 2, 0.35); if (!SIM && Math.random() < 0.3) SND.play('hit');
+    }
+    const lunge = a.atk > 0 ? Math.sin((1 - a.atk / 0.3) * Math.PI) : 0;
+    a.m.rotation.x = lunge * 0.7;
+    p.y = a.fly ? 1.3 + Math.sin(time * 3 + i) * 0.2 : Math.abs(Math.sin(time * 10 + i)) * (near ? 0.05 : 0.15) + lunge * 0.25;
+    const hy = a.fly ? 2.3 : 2.1, w = 0.9, f = Math.max(0, a.hp / a.maxHp);   // barrita de vida encima
+    a.bar[0].position.set(p.x - w / 2 - 0.03, hy, p.z); a.bar[0].scale.set(w + 0.06, 0.16, 1);
+    a.bar[1].position.set(p.x - w / 2, hy, p.z); a.bar[1].scale.set(w * f + 0.001, 0.1, 1);
   }
 }
 function twinMesh(color = 0x9b4cff, glow = 0xb04aff) {
