@@ -97,10 +97,11 @@ const DB = {
     heliothTooth:  { active: true, ic: 'tooth',       name: 'Diente de Helioth',         desc: 'Tus proyectiles queman 3 s.', from: 'Helioth', pool: ['helioth'], rarity: 'epico' },
     gnomeCrown:    { active: true, ic: 'gnomehat',    name: 'Corona del Rey Gnomo',      desc: 'Cada 10 gnomos muertos, uno lucha a tu lado.', from: 'Rey Gnomo', pool: ['gnomeking'], rarity: 'epico' },
     stoneHeart:    { active: true, ic: 'stoneheart',  name: 'Corazón de Piedra',         desc: '+50% vida máxima, −10% velocidad.', from: 'Gigante de Piedra', pool: ['giant'], rarity: 'epico', mods: { hp: 0.5, speed: -0.1 } },
-    queenPiece:    { active: true, ic: 'queen',       name: 'Pieza de la Reina',         desc: 'El Suelo de ajedrez aparece donde mueren élites y jefes.', from: 'Reina Blanca', pool: ['gnomeking'], rarity: 'epico' },
-    mageMirror:    { active: true, ic: 'magemirror',  name: 'Espejo del Mago',           desc: 'Copia al azar uno de tus poderes al 50%.', from: 'Mago Espejo', pool: ['giant'], rarity: 'legendario' },
+    queenPiece:    { active: true, ic: 'queen',       name: 'Pieza de la Reina',         desc: 'El Suelo de ajedrez aparece donde mueren élites y jefes.', from: 'Reina Blanca', pool: ['gnomeking', 'queen'], rarity: 'epico' },
+    mageMirror:    { active: true, ic: 'magemirror',  name: 'Espejo del Mago',           desc: 'Copia al azar uno de tus poderes al 50%.', from: 'Mago Espejo', pool: ['giant', 'mirrormage'], rarity: 'legendario' },
     motherRoot:    { active: true, ic: 'root',        name: 'Raíz Madre',                desc: 'Regeneras 1% de vida por segundo sobre hierba.', from: 'Árbol Vivo', pool: ['gnomeking'], rarity: 'epico' },
     dragonScale:   { active: true, ic: 'dragonscale', name: 'Escama del Dragón Antiguo', desc: 'Inmune al fuego; tus poderes de Fuego +30% de daño.', from: 'Dragón', pool: ['helioth'], rarity: 'legendario' },
+    facelessTome: { active: true, ic: 'tome',        name: 'Libro sin Rostro',          desc: '+20% exp y −8% recarga.', from: 'Bibliotecario sin Cara', pool: ['librarian'], rarity: 'epico', mods: { xp: 0.2, cd: 0.08 } },
     goldHourglass: { active: true, ic: 'hourglass',   name: 'Reloj de Arena Dorado',     desc: '−15% tiempo de recarga de todo.', from: 'común', pool: ['comun'], rarity: 'raro', mods: { cd: 0.15 } },
     bottomlessBag: { active: true, ic: 'bag',         name: 'Bolsa sin Fondo',           desc: '+1 hueco de reliquia (7 en total).', from: 'común', pool: ['comun'], rarity: 'legendario' },
     crystalEye:    { active: true, ic: 'crystaleye',  name: 'Ojo de Cristal',            desc: 'Ves cofres malditos y élites en el borde de la pantalla.', from: 'común', pool: ['comun'], rarity: 'raro' },
@@ -170,7 +171,13 @@ const DB = {
     // Segunda fase de los jefes (al 50% de vida): avisos ×warn (más cortos) y velocidad ×speed
     bossP2: { warn: 0.7, speed: 1.3 },
     // Invocaciones durante el combate: cada every[0] s (every[1] en la segunda fase) n enemigos (+p2) salen de portales a 7-10 m de ti
-    bossSummon: { type: ['eye', 'gnome', 'skeleton'], n: [4, 5, 6], p2: 3, every: [14, 9] },
+    // (qué sale de los portales: DB.stages[i].summon)
+    bossSummon: { n: [4, 5, 6], p2: 3, every: [14, 9] },
+    // Variante rara de los enemigos normales (dorada): probabilidad al aparecer, vida ×hp y Polvo al morir
+    rare: { p: 0.004, hp: 3, dust: 6 },
+    // Biblioteca: cada 'every' s las casillas negras avisan 'warn' s (laten en rojo) y luego queman: daño al jugador (× curva de daño)
+    // y 'eK' de la vida máxima a los enemigos normales que estén encima
+    squares: { every: 20, warn: 2.5, dmg: 8, eK: 0.35, size: 3.2 },
     hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
     // Setas curativas: cada 30-45 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
     heal: { every: [30, 45], max: 3, pct: 0.2, grow: 2 },
@@ -194,8 +201,19 @@ const BAL = DB.balance;
 DB.modes = [
   { name: 'Fácil',     dur: 10, at: [180, 360, 600],  hp: 1.15, dmg: 1.15, cap: 1.1,  dust: 1,   bossHp: [0.45, 0.7, 1.1] },
   { name: 'Normal',    dur: 15, at: [300, 600, 900],  hp: 1.5,  dmg: 1.5,  cap: 1.4,  dust: 1.5, bossHp: [1.3, 4, 1.2] },
-  { name: 'Pesadilla', dur: 20, at: [360, 780, 1200], hp: 2.6,  dmg: 2.1,  cap: 1.8,  dust: 2.5, bossHp: [1.6, 7, 2.5] } ];
+  { name: 'Pesadilla', dur: 20, at: [360, 780, 1200], hp: 2.6,  dmg: 2.6,  cap: 1.8,  dust: 2.5, bossHp: [1.6, 10, 9] } ];
 let MODE = DB.modes[0];
+// Escenarios (Fase 7): mul = multiplicador de vida y daño de los enemigos (y jefes); bosses = vida base, daño por contacto y de
+// cada ataque (como BAL.bosses); summon = qué sale de los portales de cada jefe; elites = tipos que pueden ser élite.
+// waves de la Biblioteca y su mundo, enemigos, jefes y regla (casillas negras) en js/biblioteca.js. Se abre al vencer al Gigante.
+DB.stages = [
+  { k: 'dream', name: 'Sueño Morado', ic: 'giant', mul: 1, waves: WAVES0, bosses: BAL.bosses, summon: ['eye', 'gnome', 'skeleton'], elites: ['goblin', 'eye', 'gnome', 'skeleton'] },
+  { k: 'library', name: 'Biblioteca Infinita', ic: 'book', mul: 1.4, need: 'Vence al Gigante de Piedra', summon: ['pawn', 'book', 'bishop'], elites: ['pawn', 'book', 'knight', 'candle'],
+    bosses: [
+      { type: 'queen',      hp: 1600,  dmg: 6,  line: 9,  square: 7  },
+      { type: 'mirrormage', hp: 10000, dmg: 12, copy: 9, blink: 18 },
+      { type: 'librarian',  hp: 50000, dmg: 14, shelf: 22, page: 10, tome: 24 } ] } ];
+let STAGE = DB.stages[0];
 // Personajes (Fase 5): poder inicial, bonus fijos (mods, se suman en bonus() con los topes de DB.caps), rasgo por nivel
 // lv = [tipo, valor por nivel, cada cuántos niveles (opcional)] y misión para desbloquear (q: contador de 'pds_quest', n: meta).
 // Bonus propios: xp (exp), crit (golpe ×2), steal (probabilidad de curar 1 por golpe), fire (daño de los poderes de Fuego).

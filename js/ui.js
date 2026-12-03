@@ -204,7 +204,7 @@ function showModes() {
   $('playBtn').classList.add('hidden'); box.classList.remove('hidden');
 }
 function startGame(m) {
-  MODE = m; SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner('Sobrevive al sueño morado…');
+  MODE = m; SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner(STAGE.k === 'library' ? 'Entras en la Biblioteca Infinita…' : 'Sobrevive al sueño morado…');
   $('playBtn').classList.remove('hidden'); $('modes').classList.add('hidden');
 }
 $('againBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('over').classList.add('hidden'); state = 'play'; };
@@ -219,7 +219,7 @@ function refreshMenu() { const b = getBest(); $('best').innerHTML = (b ? '<span>
 refreshMenu();
 // Volver al menú desde la muerte o la victoria (guarda el progreso en reset)
 function toMenu() {
-  reset(); for (const id of ['over', 'win', 'hud']) $(id).classList.add('hidden'); SND.music(null);
+  reset(); for (const id of ['over', 'win', 'hud']) $(id).classList.add('hidden'); SND.music(null); setStage(DB.stages.indexOf(STAGE));   // apaga el aviso de las casillas
   $('start').classList.remove('hidden'); state = 'start'; refreshMenu();
 }
 $('overMenu').onclick = toMenu; $('winMenu').onclick = toMenu;

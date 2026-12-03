@@ -64,8 +64,9 @@ function spawnEnemy(type, x, z) {
   if (x === undefined) [x, z] = spawnPoint();
   if (!def.boss) { const q = { x, z }; pushOut(q, def.r * 0.8); x = q.x; z = q.z; }   // nunca dentro de un obstáculo
   g.position.set(x, 0, z); if (!rk) scene.add(g);
-  const t = tEq(), hpMul = def.boss ? bossDef().hp / def.hp : DB.curve.hp(t) * enemyHpK() * MODE.hp, dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
+  const t = tEq(), hpMul = (def.boss ? bossDef().hp / def.hp : DB.curve.hp(t) * enemyHpK() * MODE.hp) * STAGE.mul, dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
   const e = { big: !!def.boss, fear: 0, bleedT: 0, bleedD: 0, rootCd: 0, hold: 0, type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? bossDef().dmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1, side: 1, sideT: 0, stun: 0, tslow: 0, tslowK: 1, burnT: 0, burnD: 0, burnTick: 0 };
+  if (!def.boss && time > 20 && Math.random() < BAL.rare.p) { e.rare = true; e.hp = e.maxHp = e.hp * BAL.rare.hp; }   // variante rara: dorada, más vida y Polvo extra
   enemies.push(e); return e;
 }
 function chooseType() {
@@ -105,6 +106,7 @@ function kill(e, src) {
   puff(p.x, p.z, e.def.color, e.def.boss ? 4 : 1); onKill(e);   // gnomos aliados y Pieza de la Reina (dones.js)
   burst(p.x, 0.8, p.z, e.def.boss ? 60 : 5, e.def.boss ? 0xffb300 : 0xb04aff, e.def.boss ? 9 : 2.5, 3, 0.5);
   if (e.def.boss) { bossDie(e); return; }
+  if (e.rare) { dropDust(p.x, p.z, BAL.rare.dust); dropGem(p.x + 0.6, p.z, 25); burst(p.x, 1, p.z, 24, 0xffb300, 4, 4, 0.6); }
   if (e.elite) eliteDie(e); else if (Math.random() < 1 / DB.dust.bagEvery) dropDust(p.x, p.z, DB.dust.bag);   // bolsita de Polvo de Sueño
   // suerte: bolitas dobles (la mitad de la suerte); Pacto con el Gnomo: gnomos ×2; Lluvia de Oro (dones.js)
   goldRainDrop(p.x, p.z, e.def.xp * (Math.random() < luck() / 2 ? 2 : 1) * (P.gifts.gnomePact && (e.type === 'gnome' || e.type === 'minignome') ? 2 : 1));
@@ -125,7 +127,7 @@ function hurtArea(x, z, r, dmg, src) { for (const e of enemiesNear(x, z, r + 0.3
 function damagePlayer(d, src) {
   if (src && src.startsWith('helioth') && P.items.includes('dragonScale')) return;   // Escama del Dragón Antiguo: inmune al fuego
   if (Math.random() < bonus('dodge')) { burst(P.pos.x, 1.2, P.pos.z, 6, 0xe2c4ff, 2, 1, 0.3); return; }   // esquiva (aún sin fuentes)
-  d = Math.max(1, d * MODE.dmg - armor());   // daño de la dificultad   // armadura: resta por golpe, mínimo 1 de daño
+  d = Math.max(1, d * MODE.dmg * STAGE.mul - armor());   // daño de la dificultad y del escenario   // armadura: resta por golpe, mínimo 1 de daño
   if (src) P.hurtBy[src] = (P.hurtBy[src] || 0) + d; if (SIM && boss) SIM.cur.bossHurt[boss.idx] = (SIM.cur.bossHurt[boss.idx] || 0) + d / P.maxHp;   // vida perdida contra cada jefe
   P.hp -= d; P.inv = BAL.invuln; mageUpper('hit'); SND.play('hurt'); onHurt();   // Espejismo (dones.js)
   const f = $('dmgflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; });

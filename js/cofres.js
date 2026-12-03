@@ -18,7 +18,7 @@ const pillar = (color, h) => { const m = new THREE.Mesh(G.cyl, addMat(color, 0.2
 // Enemigo grande (×1,8) con aura roja y dorada, 40 veces la vida de uno normal de ese minuto, que cada 4 s
 // se para, marca un círculo rojo en el suelo y golpea. Suelta un cofre normal.
 function eliteType() {
-  const ok = ['goblin', 'eye', 'gnome', 'skeleton'].filter(t => WAVES.some(w => w.type === t && time >= w.t));
+  const ok = STAGE.elites.filter(t => WAVES.some(w => w.type === t && time >= w.t));
   return ok[Math.max(0, ok.length - 1 - (Math.random() < 0.4 ? 1 : 0))];
 }
 function spawnElite(x, z) {

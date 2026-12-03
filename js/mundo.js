@@ -103,9 +103,10 @@ const DG = {
 for (const k in DG) { const g = DG[k]; if (!g.index) { const n = g.attributes.position.count, ix = new Uint16Array(n); for (let i = 0; i < n; i++) ix[i] = i; g.setIndex(new THREE.BufferAttribute(ix, 1)); } g.computeBoundingBox(); }
 // Obstáculos sólidos (torres, árboles grandes y caras de piedra): círculos en una rejilla de 10×10 para buscarlos rápido.
 // Setas, matas, cristales y rocas pequeñas no tienen colisión.
-const SOLIDS = [], SOLID_CELL = 10, solidGrid = new Map();
+// Cada escenario tiene su rejilla (setStage cambia solidGrid)
+const SOLID_CELL = 10; let solidGrid = new Map();
 function addSolid(x, z, r) {
-  const s = { x, z, r }; SOLIDS.push(s);
+  const s = { x, z, r };
   for (let cx = Math.floor((x - r) / SOLID_CELL); cx <= Math.floor((x + r) / SOLID_CELL); cx++)
     for (let cz = Math.floor((z - r) / SOLID_CELL); cz <= Math.floor((z + r) / SOLID_CELL); cz++) {
       const k = cx * 4096 + cz; if (!solidGrid.has(k)) solidGrid.set(k, []); solidGrid.get(k).push(s);
@@ -171,27 +172,29 @@ const DECO = {
   rocks(R) { const n = 1 + (Math.random() * 3 | 0); R.fx(0, Math.random() < 0.5 ? 1 : 0); for (let i = 0; i < n; i++) { const s = rand(0.3, 0.9); R.add(DG.sph, 0x352862, s * 1.2, s * 0.7, s, rand(-0.8, 0.8), s * 0.2, rand(-0.8, 0.8), 0, rand(0, 3), 0, 0.4); } R.fx(0); },
   tufts(R) { const n = 3 + (Math.random() * 3 | 0), col = pick([0x7a2ad0, 0xb04aff, 0x5ad012]); for (let i = 0; i < n; i++) { const h = rand(0.25, 0.7); R.add(DG.cone, col, 0.06, h, 0.06, rand(-0.5, 0.5), h / 2, rand(-0.5, 0.5), rand(-0.3, 0.3), 0, rand(-0.3, 0.3), 0.6); } },
 };
-(function buildDecor() {
-  const CH = 40, chunks = new Map();
-  const place = (kind, n, minD, avoidPath) => {
-    for (let i = 0; i < n; i++) {
-      const a = rand(0, TAU), d = Math.sqrt(Math.random()) * (175 - minD) + minD, x = Math.cos(a) * d, z = Math.sin(a) * d;
-      if (avoidPath && (zoneAt(x, z, 2) > 0.2 || zoneAt(x, z, 3) > 0.3)) continue;
-      const R = Rig(); R.push(x, 0, z, 0, rand(0, TAU), 0); DECO[kind](R); R.pop();
-      if (R.solid) addSolid(x, z, R.solid);
-      const k = Math.floor(x / CH) + ',' + Math.floor(z / CH); if (!chunks.has(k)) chunks.set(k, []); chunks.get(k).push(...R.parts);
-    }
-  };
-  place('tufts', 700, 2, true); place('shrooms', 220, 4, true); place('rocks', 150, 4, true); place('crystals', 110, 5, true);
-  place('tree', 120, 9, true); place('tower', 30, 22, true); place('face', 14, 28, true);
-  // material de decoración: igual que el de personajes pero con el moteado ya calculado por vértice (mucho más barato)
-  const decoMat = charMat.clone(); decoMat.onBeforeCompile = sh => charShader(sh, { decor: true });
+// material de decoración: igual que el de personajes pero con el moteado ya calculado por vértice (mucho más barato)
+const decoMat = charMat.clone(); decoMat.onBeforeCompile = sh => charShader(sh, { decor: true });
+// Coloca las piezas de D (lista [tipo, cuántas, distancia mínima al centro]) y las fusiona por trozos de 40×40. Devuelve las mallas.
+// avoid(x, z): sitios donde no se pone nada (caminos y charcos del escenario 1)
+function buildDecor(D, list, avoid) {
+  const CH = 40, chunks = new Map(), out = [];
+  for (const [kind, n, minD] of list) for (let i = 0; i < n; i++) {
+    const a = rand(0, TAU), d = Math.sqrt(Math.random()) * (175 - minD) + minD, x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (avoid && avoid(x, z)) continue;
+    const R = Rig(); R.push(x, 0, z, 0, rand(0, TAU), 0); D[kind](R); R.pop();
+    if (R.solid) addSolid(x, z, R.solid);
+    const k = Math.floor(x / CH) + ',' + Math.floor(z / CH); if (!chunks.has(k)) chunks.set(k, []); chunks.get(k).push(...R.parts);
+  }
   for (const parts of chunks.values()) {
     const g = mergeParts(parts), pa = g.attributes.position.array, ca = g.attributes.color.array, fa = g.attributes.fx.array;
     for (let i = 0; i < pa.length / 3; i++) if (fa[i * 2] < 0.5) { const m = 0.45 + 1.0 * fbm2(pa[i * 3] * 2.3, pa[i * 3 + 2] * 2.3 + pa[i * 3 + 1] * 3.1); ca[i * 3] *= m; ca[i * 3 + 1] *= m; ca[i * 3 + 2] *= m; }
-    g.computeBoundingSphere(); const m = new THREE.Mesh(g, decoMat); DECO_CHUNKS.push(m); scene.add(m);
+    g.computeBoundingSphere(); const m = new THREE.Mesh(g, decoMat); out.push(m); scene.add(m);
   }
-})();
+  return out;
+}
+const DECO0 = buildDecor(DECO, [['tufts', 700, 2], ['shrooms', 220, 4], ['rocks', 150, 4], ['crystals', 110, 5], ['tree', 120, 9], ['tower', 30, 22], ['face', 14, 28]],
+  (x, z) => zoneAt(x, z, 2) > 0.2 || zoneAt(x, z, 3) > 0.3);
+DECO_CHUNKS.push(...DECO0);
 
 // Horizonte: siluetas de montañas, castillos y árboles en un anillo que sigue a la cámara
 const silTex = (() => {

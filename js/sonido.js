@@ -105,6 +105,10 @@ const SND = (() => {
   // --- música: secuenciador por pasos de semicorchea ---
   const CALM = { bpm: 70, chords: [[57, 60, 64, 71], [53, 57, 60, 64], [50, 53, 57, 62], [52, 56, 59, 62]] };          // Am9 · Fmaj7 · Dm · E7 (inquietante)
   const BOSS = { bpm: 128, chords: [[45, 48, 52], [46, 49, 53], [45, 48, 52], [44, 47, 50]] };                         // Am · Bbm · Am · G#dim
+  // Biblioteca Infinita (escenario 2): clavecín, reloj y órgano en re menor; jefe con tocata rápida
+  const LIB = { bpm: 84, chords: [[50, 53, 57, 60], [46, 50, 53, 57], [43, 46, 50, 53], [45, 49, 52, 55]] };   // Dm7 · Bbmaj7 · Gm7 · A7
+  const LIBB = { bpm: 138, chords: [[38, 41, 45], [39, 43, 46], [38, 41, 45], [37, 40, 44]] };                // Dm · Eb · Dm · C#dim
+  const isLib = () => typeof STAGE !== 'undefined' && STAGE.k === 'library';
   let mode = null, step = 0, next = 0;
   function music(m) {
     if (!ctx) return; const t = ctx.currentTime;
@@ -115,7 +119,8 @@ const SND = (() => {
   function schedule() {
     if (!ctx || !mode || ctx.state !== 'running') return;
     if (next < ctx.currentTime - 0.1) next = ctx.currentTime + 0.05;   // tras una pausa no recupera pasos atrasados
-    while (next < ctx.currentTime + 0.3) { (mode === 'boss' ? bossStep : calmStep)(step, next); next += 60 / (mode === 'boss' ? BOSS.bpm : CALM.bpm) / 4; step++; }
+    const L = isLib(), fn = mode === 'boss' ? (L ? libBossStep : bossStep) : (L ? libStep : calmStep), bpm = (mode === 'boss' ? (L ? LIBB : BOSS) : (L ? LIB : CALM)).bpm;
+    while (next < ctx.currentTime + 0.3) { fn(step, next); next += 60 / bpm / 4; step++; }
   }
   function pad(notes, t, dur, out) {
     for (const m of notes) for (const dt of [-8, 8]) {
@@ -134,6 +139,25 @@ const SND = (() => {
       tone({ f: mtof(m), type: 'sine', d: 0.9, v: 0.045, t, out: calmBus, echo: 0.55 }); tone({ f: mtof(m) * 3.01, type: 'sine', d: 0.25, v: 0.008, t, out: calmBus });
     }
     if (s % 128 === 96) tone({ f: mtof(88), f2: mtof(74), type: 'sine', a: 1.5, d: 2.5, v: 0.03, t, out: calmBus, echo: 0.7 });   // silbido raro que cae
+  }
+  function libStep(s, t) {
+    const bar = Math.floor(s / 16), ch = LIB.chords[bar % 4], b = s % 16;
+    if (b === 0) { pad(ch.map(m => m - 12), t, 60 / LIB.bpm * 4, calmBus); tone({ f: mtof(ch[0] - 24), type: 'sine', a: 0.05, d: 2.8, v: 0.16, t, out: calmBus }); }   // órgano grave
+    if (b % 4 === 0) noise({ type: 'highpass', f: b % 8 ? 5200 : 3800, d: 0.025, v: 0.05, t, out: calmBus });                         // tic-tac del reloj
+    if (b % 2 === 0 && Math.random() < 0.8) {   // clavecín: arpegio pulsado con eco
+      const pat = [0, 1, 2, 3, 2, 1, 3, 2], m = ch[pat[(b / 2) % 8]] + 12 + (bar % 8 === 7 && b > 8 ? 12 : 0);
+      tone({ f: mtof(m), type: 'square', a: 0.002, d: 0.32, v: 0.028, t, out: calmBus, echo: 0.4 }); tone({ f: mtof(m) * 2, type: 'sawtooth', a: 0.002, d: 0.12, v: 0.01, t, out: calmBus });
+    }
+    if (s % 64 === 48) tone({ f: mtof(ch[1] + 24), type: 'sine', a: 0.01, d: 3, v: 0.035, t, out: calmBus, echo: 0.7 });   // campana lejana
+  }
+  function libBossStep(s, t) {
+    const bar = Math.floor(s / 16), ch = LIBB.chords[bar % 4], b = s % 16;
+    if (b % 4 === 0) tone({ f: 140, f2: 40, type: 'sine', d: 0.22, v: 0.5, t, out: bossBus });                                       // bombo
+    if (b === 4 || b === 12) noise({ f: 2400, q: 1, d: 0.1, v: 0.18, t, out: bossBus, echo: 0.3 });
+    if (b % 2 === 0) tone({ f: mtof(ch[0] + (b === 6 || b === 14 ? 7 : 0)), type: 'sawtooth', d: 0.12, v: 0.1, t, out: bossBus });  // bajo
+    if (b === 0 || b === 10) for (const m of ch) tone({ f: mtof(m + 24), type: 'square', a: 0.01, d: 0.35, v: 0.028, t, out: bossBus, echo: 0.3 });   // acordes de órgano
+    const toc = [0, 2, 1, 2, 0, 2, 1, 2, 3, 2, 1, 2, 0, 2, 1, 0], m = (toc[b] === 3 ? ch[0] + 12 : ch[toc[b]]) + 36;
+    tone({ f: mtof(m), type: 'square', a: 0.002, d: 0.08, v: 0.03, t, out: bossBus });                                                  // tocata
   }
   function bossStep(s, t) {
     const bar = Math.floor(s / 16), ch = BOSS.chords[bar % 4], b = s % 16;

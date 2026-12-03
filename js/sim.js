@@ -7,15 +7,15 @@
 // DPS, reparto de daño por poder y tiempo de combate con cada jefe.
 const SIM = (() => {
   const m = location.search.match(/[?&]sim(?:=(\d+))?/); if (!m) return null;
-  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/), md = location.search.match(/[?&]mode=(\d)/); const ch = location.search.match(/[?&]char=(\w+)/);
+  const r = location.search.match(/[?&]r=(\d+)/); const av = location.search.match(/[?&]avoid=([\d.]+)/); const mm = location.search.match(/[?&]min=(\d+)/), md = location.search.match(/[?&]mode=(\d)/); const ch = location.search.match(/[?&]char=(\w+)/), st = location.search.match(/[?&]stage=(\d)/);
   // &tree=0.5: cada nodo del árbol con floor(máximo × 0,5) rangos (1 = árbol completo); &locked=1: poderes y reliquias de misiones bloqueados
   const tr = location.search.match(/[?&]tree=([\d.]+)/), tf = tr ? +tr[1] : 0, tree = {};
   for (const b of Object.values(DB.tree)) for (const n of b.nodes) tree[n.k] = Math.floor(n.max * tf + 1e-9);
   const sk = location.search.match(/[?&]skip=([\w,]+)/); if (sk) for (const k of sk[1].split(',')) tree[k] = 0;   // &skip=proj,rev: nodos apagados
-  return { tree, treeF: tf, locked: /[?&]locked=1/.test(location.search), char: ch && DB.chars[ch[1]] ? ch[1] : 'mage', mode: md ? +md[1] : 0, maxMin: mm ? +mm[1] : 0, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
+  return { stage: st ? +st[1] : 0, tree, treeF: tf, locked: /[?&]locked=1/.test(location.search), char: ch && DB.chars[ch[1]] ? ch[1] : 'mage', mode: md ? +md[1] : 0, maxMin: mm ? +mm[1] : 0, n: +(m[1] || 50), r: r ? +r[1] : 20, avoid: av ? +av[1] : 1, runs: [], cur: null, ang: 0, dir: 1, done: false };
 })();
 function simStart() {
-  MODE = DB.modes[SIM.mode]; CHAR = DB.chars[SIM.char]; reset(); state = 'play'; $('start').classList.add('hidden');
+  MODE = DB.modes[SIM.mode]; CHAR = DB.chars[SIM.char]; if (STAGE !== DB.stages[SIM.stage]) setStage(SIM.stage); reset(); state = 'play'; $('start').classList.add('hidden');
   SIM.ang = rand(0, TAU); SIM.dir = Math.random() < 0.5 ? 1 : -1;
   SIM.cur = { lvlAt: [], dmgAt: [], bossSpawn: [], bossKill: [], bossHurt: [], minute: 0 };
 }
@@ -42,6 +42,12 @@ function simStep(dt) {
   for (const w of warns) if (inWarn(w, P.pos.x, P.pos.z, 1)) {
     if (w.kind === 'c') { const dx = P.pos.x - w.x, dz = P.pos.z - w.z, l = Math.hypot(dx, dz) || 1; jx += dx / l * 2; jz += dz / l * 2; }
     else { const side = (P.pos.x - w.x) * Math.cos(w.ang) - (P.pos.z - w.z) * Math.sin(w.ang) >= 0 ? 1 : -1; jx += Math.cos(w.ang) * side * 2; jz -= Math.sin(w.ang) * side * 2; }
+  }
+  // Biblioteca: mientras laten las casillas negras, sale a la casilla blanca más cercana
+  if (STAGE.k === 'library' && libGroundMat.uniforms.uDanger.value > 0 && onBlack(P.pos.x, P.pos.z)) {
+    const fx = P.pos.x / SQ - Math.floor(P.pos.x / SQ), fz = P.pos.z / SQ - Math.floor(P.pos.z / SQ);
+    const opts = [[-fx, 0], [1 - fx, 0], [0, -fz], [0, 1 - fz]].sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]))[0];
+    jx = Math.sign(opts[0]) * 3; jz = Math.sign(opts[1]) * 3;
   }
   joy.x = jx; joy.y = jz;
   if (state === 'levelup') choose(Math.floor(Math.random() * curOpts.length));
@@ -72,7 +78,7 @@ function simReport() {
     out += `${String(m).padStart(6)} | ${String(alive.length).padStart(14)} | ${f1(avg(alive.map(r => r.lvlAt[m]))).padStart(11)} | ${f1(avg(dps)).padStart(9)}\n`;
   }
   out += '\n';
-  BAL.bosses.forEach((b0, i) => { const b = { type: b0.type, at: MODE.at[i] };
+  STAGE.bosses.forEach((b0, i) => { const b = { type: b0.type, at: MODE.at[i] };
     const bk = R.map(r => r.bossKill[i]).filter(v => v !== undefined), died = R.filter(r => r.reason === 'muerte' && r.t > b.at && r.bossKill[i] === undefined).length;
     out += `${BOSS_INFO[b.type].name} (min ${b.at / 60}): muerto en ${bk.length}/${R.filter(r => r.t > b.at).length} partidas que llegan · mueren contra él ${died} · combate medio ${f1(avg(bk))} s · min ${f1(Math.min(...bk))} · max ${f1(Math.max(...bk))} · vida perdida media ${(avg(R.filter(r => r.bossHurt[i] !== undefined).map(r => r.bossHurt[i])) * 100).toFixed(0)}%\n`;
   });

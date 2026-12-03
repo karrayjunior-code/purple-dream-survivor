@@ -4,7 +4,7 @@
 
 // Datos de presentación de cada jefe: nombre corto (barra de vida), nombre completo (presentación), icono del borde
 const BOSS_INFO = {
-  helioth:   { name: 'Helioth', full: 'Helioth', sub: 'el Sol que Sueña', ic: 'sun', anim: (g, e, dt) => animBoss(g, e, dt) },
+  helioth:   { name: 'Helioth', to: 'a ', full: 'Helioth', sub: 'el Sol que Sueña', ic: 'sun', anim: (g, e, dt) => animBoss(g, e, dt) },
   gnomeking: { name: 'Rey Gnomo', full: 'El Rey Gnomo', sub: 'Señor de los Sombreros', ic: 'crown', anim: (g, e, dt) => animGnomeKing(g, e, dt) },
   giant:     { name: 'Gigante de Piedra', full: 'El Gigante de Piedra', sub: 'el Trueno Dormido', ic: 'giant', anim: (g, e, dt) => animGiant(g, e, dt) },
 };
@@ -15,7 +15,7 @@ function resetBosses() {
   for (const w of warns) scene.remove(w.mesh); warns.length = 0;
   $('bossintro').classList.add('hidden'); $('timer').classList.remove('night');
 }
-const bossDef = () => BAL.bosses[bossIdx] && Object.assign({}, BAL.bosses[bossIdx], { at: MODE.at[bossIdx], hp: BAL.bosses[bossIdx].hp * MODE.bossHp[bossIdx] });   // minuto y vida según la dificultad
+const bossDef = () => STAGE.bosses[bossIdx] && Object.assign({}, STAGE.bosses[bossIdx], { at: MODE.at[bossIdx], hp: STAGE.bosses[bossIdx].hp * MODE.bossHp[bossIdx] });   // minuto y vida según la dificultad
 
 // ---------- Calendario y presentación ----------
 function updateBossSchedule(dt) {
@@ -45,7 +45,7 @@ function introStep(dt) {
   return 0.3;
 }
 function bossDie(e) {
-  const p = e.g.position, info = BOSS_INFO[e.type], last = e.idx === BAL.bosses.length - 1;
+  const p = e.g.position, info = BOSS_INFO[e.type], last = e.idx === STAGE.bosses.length - 1;
   // lluvia de bolitas que crece con cada jefe, cofre de jefe (elige 1 de 3 objetos especiales, dones.js) y seta curativa
   for (let i = 0; i <= e.idx * 3; i++) dropGem(p.x + rand(-2, 2), p.z + rand(-2, 2), 100);
   for (let i = 0; i < 4; i++) dropGem(p.x + rand(-3, 3), p.z + rand(-3, 3), 25);
@@ -54,8 +54,9 @@ function bossDie(e) {
   for (const w of warns) scene.remove(w.mesh); warns.length = 0;
   boss = null; bossIdx++; P.bosses++; qAdd('bosses'); qAdd('b_' + e.type); gainDust(DB.dust.boss); bossLight.intensity = 0; $('bosswrap').style.display = 'none';
   SND.play('bossDie'); SND.music('calm');
-  if (last) { banner('¡Has derrotado al ' + info.name + '!', 3, info.ic); winT = 2.5; }
-  else banner('¡Has derrotado ' + (e.type === 'helioth' ? 'a Helioth' : 'al ' + info.name) + '! Sigue sobreviviendo…', 3, 'star');
+  if (e.type === 'giant' && !SIM && stat('b_giant') === 1) setTimeout(() => banner('¡Desbloqueado: Biblioteca Infinita!', 3, 'book'), 3200);   // se abre el escenario 2 (stat b_giant)
+  if (last) { banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '!', 3, info.ic); winT = 2.5; }
+  else banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '! Sigue sobreviviendo…', 3, 'star');
 }
 
 // ---------- Victoria y modo Pesadilla ----------
@@ -136,7 +137,7 @@ function updateBoss(e, dt) {
     const S = BAL.bossSummon, n = S.n[e.idx] + (e.p2 ? S.p2 : 0); e.sumT = e.p2 ? S.every[1] : S.every[0];
     for (let i = 0; i < n; i++) {
       const an = rand(0, TAU), r = rand(7, 10), x = P.pos.x + Math.cos(an) * r, z = P.pos.z + Math.sin(an) * r;
-      warnCircle(x, z, 0.9, 1.2, w => { if (enemies.length < MAX_ENEMIES) { spawnEnemy(S.type[e.idx], w.x, w.z); burst(w.x, 0.5, w.z, 10, 0xb04aff, 3, 3, 0.5); } }, 0xb04aff);
+      warnCircle(x, z, 0.9, 1.2, w => { if (enemies.length < MAX_ENEMIES) { spawnEnemy(STAGE.summon[e.idx], w.x, w.z); burst(w.x, 0.5, w.z, 10, 0xb04aff, 3, 3, 0.5); } }, 0xb04aff);
     }
   }
   BOSS_AI[e.type](e, dt, d, dx / d, dz / d);
@@ -248,10 +249,10 @@ BOSS_AI.gnomeking.fan = (e, p, nx, nz, bd, fast) => {
   }
 };
 // Rayo recto del Gigante: columna eléctrica tumbada a lo largo del aviso
-function beamFx(w) {
+function beamFx(w, c1 = 0xe8f8ff, c2 = 0x1e5bff, pc = [0x3ef0ff, 0xe2c4ff, 0x1e5bff]) {
   SND.play('beam');
-  const grp = new THREE.Group(), m1 = basicMat(0xe8f8ff, 1, true), m2 = basicMat(0x1e5bff, 0.7, true);
+  const grp = new THREE.Group(), m1 = basicMat(c1, 1, true), m2 = basicMat(c2, 0.7, true);
   for (const [m, s] of [[m1, 0.35], [m2, 1.1]]) { const c = new THREE.Mesh(G.cyl, m); c.scale.set(s, w.len, s); c.rotation.x = Math.PI / 2; c.position.z = w.len / 2; grp.add(c); }
   grp.position.set(w.x, 2.2, w.z); grp.rotation.y = w.ang; grp.userData.mats = [m1, m2]; addFx(grp, 0.35, 0, 1);
-  for (let i = 0; i < 24; i++) { const k = rand(0, w.len); burst(w.x + Math.sin(w.ang) * k, 0.4, w.z + Math.cos(w.ang) * k, 1, pick([0x3ef0ff, 0xe2c4ff, 0x1e5bff]), 3, 3, 0.4); }
+  for (let i = 0; i < 24; i++) { const k = rand(0, w.len); burst(w.x + Math.sin(w.ang) * k, 0.4, w.z + Math.cos(w.ang) * k, 1, pick(pc), 3, 3, 0.4); }
 }

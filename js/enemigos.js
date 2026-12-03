@@ -15,13 +15,14 @@ const ETYPES = {
   gnomeking: { hp: 900, speed: 2.3, dmg: 25, r: 2.2,  xp: 0, sc: 1,    color: 0x8cff1a, boss: true },
   giant:     { hp: 900, speed: 1.5, dmg: 25, r: 2.3,  xp: 0, sc: 1,    color: 0x3ef0ff, boss: true },
 };
-const WAVES = [
+const WAVES0 = [
   { t: 0, type: 'goblin', w: 4 },
   { t: 30, type: 'eye', w: 3, ic: 'eye', msg: 'Los ojos te observan…' },
   { t: 60, type: 'gnome', w: 2.5, ic: 'gnome', msg: 'Llegan los gnomos raros…' },
   { t: 120, type: 'skeleton', w: 2, ic: 'skull', msg: 'Los esqueletos despiertan…' },
   { t: 240, type: 'hooded', w: 1, ic: 'hood', msg: 'Los encapuchados rojos se acercan…' },
 ];
+let WAVES = WAVES0;   // oleadas del escenario activo (setStage en biblioteca.js)
 
 // ---------- Enemigos instanciados con animación horneada ----------
 // Cada fotograma de cada animación es una geometría fija; todos los enemigos que están en ese
@@ -130,7 +131,8 @@ registerType('goblin', bakeProc(PROC.goblin));
 registerType('gnome', bakeProc(PROC.gnome));
 registerType('eye', bakeProc(PROC.eye));
 const _im = new THREE.Matrix4(), _flash = new THREE.Color();
-function putInst(fm, m, flash) { if (fm.n >= fm.cap) return; fm.im.setMatrixAt(fm.n, m); fm.im.setColorAt(fm.n, _flash.setScalar(flash)); fm.n++; }
+// rare: variante rara dorada (con Polvo extra)
+function putInst(fm, m, flash, rare) { if (fm.n >= fm.cap) return; fm.im.setMatrixAt(fm.n, m); fm.im.setColorAt(fm.n, rare ? _flash.setRGB(1.9 * flash, 1.35 * flash, 0.45 * flash) : _flash.setScalar(flash)); fm.n++; }
 function renderEnemies() {
   for (const rk in GFX) for (const anim in GFX[rk]) for (const fm of GFX[rk][anim]) fm.n = 0;
   for (const e of enemies) {
@@ -138,7 +140,7 @@ function renderEnemies() {
     const T = GFX[e.rk]; let fm;
     if (e.hitA > 0) fm = T.hit[Math.min(T.hit.length - 1, Math.floor((1 - e.hitA / HIT_DUR) * T.hit.length))];
     else { const ph = ((time * (0.55 + e.speed * 0.32) + e.ph / TAU) % 1 + 1) % 1; fm = T.walk[Math.floor(ph * T.walk.length) % T.walk.length]; }
-    e.g.updateMatrix(); putInst(fm, e.g.matrix, e.hitT > 0 ? 2.6 : 1);
+    e.g.updateMatrix(); putInst(fm, e.g.matrix, e.hitT > 0 ? 2.6 : 1, e.rare);
   }
   for (const c of corpses) {
     const T = GFX[c.rk]; if (!T) continue;

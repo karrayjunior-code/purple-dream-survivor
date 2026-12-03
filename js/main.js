@@ -58,6 +58,7 @@ function update(dt) {
     if (near < (5 + t) * P.capK) { const cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * P.capK); for (let i = 0; i < (6 + t) * P.capK && enemies.length < cap; i++) spawnEnemy(chooseType()); P.quietT = 5; }
   }
   if ((P.streakT -= dt) <= 0) P.streak = 0;
+  if (STAGE.rule) STAGE.rule(dt);   // regla especial del escenario (casillas negras de la Biblioteca)
   updateBossSchedule(dt); updateWarns(dt);   // jefes de los minutos 5, 10 y 15 y avisos de sus ataques (jefes-ataques.js)
   updateExtras(dt);   // élites, cofres, altar y setas curativas (cofres.js)
 
@@ -74,6 +75,8 @@ function update(dt) {
     e.fear -= dt; e.hold -= dt; e.rootCd -= dt;
     const s = (e.stun > 0 && !e.big) || e.hold > 0 ? 0 : e.speed * (e.speedK || 1) * (!e.big && curseOn('haste') ? 1.3 : 1) * (e.tslow > 0 ? e.tslowK : e.slow > 0 ? 0.55 : 1) * (e.fear > 0 && !e.big ? -0.8 : 1);   // miedo (Coro de Réquiem): huyen
     let vx = dx / d * s * dt, vz = dz / d * s * dt;
+    if (e.def.ai) { AIV.x = vx; AIV.z = vz; e.def.ai(e, dt, dx / d, dz / d, d); vx = AIV.x; vz = AIV.z; }   // forma de moverse o atacar propia (biblioteca.js)
+    if (e.rare && Math.random() < 0.15) emit(g.position.x + rand(-0.4, 0.4), rand(0.4, 1.6), g.position.z + rand(-0.4, 0.4), 0, rand(0.5, 1.5), 0, pick([0xffb300, 0xfff08a]), 0.6);
     if (!e.def.fly) {   // obstáculos: si el paso choca, rodea el obstáculo por un lado fijo (no se queda atascado de frente)
       e.sideT -= dt;
       const ob = solidAt(g.position.x + vx, g.position.z + vz, e.r * 0.8);
@@ -195,6 +198,7 @@ function updateHud() {
 
 const camOff = new THREE.Vector3(), sepGrid = new Map(); let streakShown = -1;
 let last = performance.now();
+{ let i = 0; try { i = +localStorage.getItem('pds_stage') || 0; } catch (e) {} setStage(!SIM && stageOpen(i) && DB.stages[i] ? i : 0); }   // último escenario elegido (biblioteca.js)
 reset();
 function loop(now) {
   if (SIM) {   // simulación: solo lógica, sin dibujar, todos los pasos que quepan en ~50 ms

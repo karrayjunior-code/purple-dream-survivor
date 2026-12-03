@@ -251,6 +251,7 @@
   #modes{display:flex;flex-direction:column;align-items:center;gap:10px}
   #modes .btn{min-width:260px;font-size:26px;padding:8px 30px 10px}
   #modes .btn small{display:block;font-family:'Pix',monospace;font-size:17px;color:#e2c4ff;letter-spacing:0}
+  #stageBtn{font-size:21px;padding:6px 20px 8px;min-width:240px}#stageBtn small{display:block;font-family:'Pix',monospace;font-size:16px;color:#e2c4ff;letter-spacing:0}#stageBtn:disabled{filter:grayscale(.7) brightness(.7);cursor:default}
   #modes .btn:disabled{filter:grayscale(1) brightness(.6);cursor:default}
   /* Objetos especiales y Dones: rareza por color (raro morado, épico oro, legendario rojo) */
   .r-raro{--rc:var(--violet)}.r-epico{--rc:var(--gold)}.r-legendario{--rc:var(--red)}
@@ -377,6 +378,7 @@
   </div>
   <div class="startfoot">
     <button class="btn" id="playBtn">Jugar</button>
+    <button class="btn btn2" id="stageBtn"></button>
     <div id="modes" class="hidden"></div>
     <div class="pbtns menurow"><button class="btn btn2" id="treeBtn">Árbol de los Sueños</button><button class="btn btn2" id="questBtn">Misiones</button></div>
     <button class="linkbtn" id="creditsBtn">Créditos</button>
@@ -472,26 +474,27 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="js/base.js?v=8"></script>
-<script src="js/sonido.js?v=8"></script>
-<script src="js/render.js?v=8"></script>
-<script src="js/personajes.js?v=8"></script>
-<script src="js/jefes.js?v=8"></script>
-<script src="js/mundo.js?v=8"></script>
-<script src="js/particulas.js?v=8"></script>
-<script src="js/enemigos.js?v=8"></script>
-<script src="js/jugador.js?v=8"></script>
-<script src="js/datos.js?v=8"></script>
-<script src="js/juego.js?v=8"></script>
-<script src="js/progreso.js?v=8"></script>
-<script src="js/poderes.js?v=8"></script>
-<script src="js/cofres.js?v=8"></script>
-<script src="js/dones.js?v=8"></script>
-<script src="js/jefes-ataques.js?v=8"></script>
-<script src="js/ui.js?v=8"></script>
-<script src="js/seleccion.js?v=8"></script>
-<script src="js/arbol.js?v=8"></script>
-<script src="js/sim.js?v=8"></script>
-<script src="js/main.js?v=8"></script>
+<script src="js/base.js?v=10"></script>
+<script src="js/sonido.js?v=10"></script>
+<script src="js/render.js?v=10"></script>
+<script src="js/personajes.js?v=10"></script>
+<script src="js/jefes.js?v=10"></script>
+<script src="js/mundo.js?v=10"></script>
+<script src="js/particulas.js?v=10"></script>
+<script src="js/enemigos.js?v=10"></script>
+<script src="js/jugador.js?v=10"></script>
+<script src="js/datos.js?v=10"></script>
+<script src="js/juego.js?v=10"></script>
+<script src="js/progreso.js?v=10"></script>
+<script src="js/poderes.js?v=10"></script>
+<script src="js/cofres.js?v=10"></script>
+<script src="js/dones.js?v=10"></script>
+<script src="js/jefes-ataques.js?v=10"></script>
+<script src="js/biblioteca.js?v=10"></script>
+<script src="js/ui.js?v=10"></script>
+<script src="js/seleccion.js?v=10"></script>
+<script src="js/arbol.js?v=10"></script>
+<script src="js/sim.js?v=10"></script>
+<script src="js/main.js?v=10"></script>
 </body>
 </html>

@@ -201,8 +201,8 @@ Abrir un cofre tiene animación propia (se para el tiempo, brilla, giran los obj
 | Diente de Helioth | Tus proyectiles queman 3 s | Helioth |
 | Corona del Rey Gnomo | Cada 10 gnomos muertos, uno lucha a tu lado | Rey Gnomo |
 | Corazón de Piedra | +50% vida máxima, −10% velocidad | Gigante de Piedra |
-| Pieza de la Reina | El Suelo de ajedrez aparece donde mueren élites | Reina Blanca |
-| Espejo del Mago | Copia al azar uno de tus poderes al 50% | Mago Espejo |
+| Pieza de la Reina | El Suelo de ajedrez aparece donde mueren élites | Reina Blanca (y Rey Gnomo) |
+| Espejo del Mago | Copia al azar uno de tus poderes al 50% | Mago Espejo (y Gigante) |
 | Raíz Madre | Regeneras 1% de vida por segundo sobre hierba | Árbol Vivo |
 | Escama del Dragón Antiguo | Inmune al fuego; tus poderes de Fuego +30% | Dragón |
 | Reloj de Arena Dorado | −15% tiempo de recarga de todo | Común |
@@ -210,6 +210,7 @@ Abrir un cofre tiene animación propia (se para el tiempo, brilla, giran los obj
 | Ojo de Cristal | Ves cofres malditos y élites en el borde de la pantalla | Común |
 | Atrapasueños | Cada 60 s atrae todas las bolitas del mapa | Común |
 | Pluma de Fénix | Al morir, renaces una vez con toda la vida | Común, legendario |
+| Libro sin Rostro | +20% exp y −8% recarga | Bibliotecario sin Cara |
 
 Rareza por color: raro morado, épico oro, legendario rojo. Máximo 3 objetos especiales a la vez. Objetivo final: unos 40 objetos.
 
@@ -272,6 +273,13 @@ Los bonus del árbol entran en `bonus()` como un objeto más de `P.mods`, así q
 | 4. Abismo Estelar | Plataformas sobre una galaxia, ojos en el cielo | Caballeros del vacío, estrellas fugaces, ojos múltiples | Luna Durmiente · Dragón Low-poly · El Soñador (jefe final) | Gravedad que empuja hacia el centro |
 
 Cada escenario: música propia, paleta dentro de la Guía visual y unos 5 tipos de enemigo con variantes (normal, élite y rara con polvo extra).
+
+**Biblioteca Infinita (hecha, Fase 7).** Se abre al vencer al Gigante de Piedra (botón de escenario bajo Jugar, se recuerda). Vida y daño de enemigos y jefes ×1,4.
+- Ambiente: tablero de mármol lila y obsidiana con venas azules y juntas doradas (casillas de 3,2 m), estanterías sólidas con libros de colores, estanterías flotantes, velas, montones de libros, libros abiertos con brillo y estatuas; cielo morado con galaxia dorada en lugar de luna y polvo dorado en el aire. Música propia: clavecín en re menor a 84 bpm con tic-tac de reloj y órgano; jefe con tocata a 138 bpm.
+- Enemigos: peón (avanza a saltos), libro volador (vuela en zigzag), caballo (se para y salta en L muy rápido), vela andante (lenta y dura; cada pocos segundos marca un círculo y estalla en llamas) y alfil (anda en diagonal y dispara). Oleadas: peones 0:00, libros 0:30, caballos 1:00, velas 2:00, alfiles 4:00.
+- Variante rara (en los dos escenarios): 1 de cada 250 enemigos normales sale dorado y brillante, con ×3 de vida; suelta 6 de Polvo y una bolita de 25.
+- Jefes: **Reina Blanca** (carga en línea recta con aviso; tablero de casillas que se iluminan a tu alrededor; cruz de 8 rayos blancos. Segunda fase: anillo de balas al final de la carga y segunda oleada de casillas del otro color). **Mago Espejo** (copia tus hechizos: según la escuela de uno de tus poderes lanza anillos, círculos de vacío, abanico de ácido o espiral de fuego, y avisa con el nombre; se teletransporta sobre ti con aviso. Segunda fase: copia 2 poderes a la vez y suelta un anillo al aparecer). **Bibliotecario sin Cara** (estanterías que caen en franjas paralelas; espiral de páginas; tomo gigante que cae en un círculo grande. Segunda fase: dos tomos). Invocaciones: peones, libros y alfiles. Cofres de jefe: Pieza de la Reina, Espejo del Mago y Libro sin Rostro.
+- Regla: cada 20 s las casillas negras laten en rojo 2,5 s y luego arden (8 de daño × curva; a los enemigos normales que pisan negras, 35% de su vida). Basta con estar en una blanca.
 
 ## Setas curativas (sustituyen a las pociones)
 
@@ -442,3 +450,7 @@ En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.m
 - **Fase 6 (hecha): Polvo de Sueño, Árbol de los Sueños, misiones, compra de personajes y guardado con versión** (ver «Progresión entre partidas»). Menú con Árbol de los Sueños y Misiones; muerte y victoria con botón Menú y el Polvo ganado y total; Polvo en el HUD.
   - Equilibrio (3 rondas de 20 partidas con el Mago; en el simulador todo está desbloqueado). Ronda 1 (Polvo de 1/150 bolsitas de 5, 10/min, 50 por jefe y cofre; árbol con +4% daño, +8 vida, +5% exp…): Fácil sin árbol 15/20 con 809 de Polvo por partida (las bolsitas eran 545: el bot mata ~16.000 enemigos), medio árbol 16/20, árbol completo 20/20; Normal medio árbol 18/20. Cambios: bolsitas 1/400 de 3, jefe y cofre 30, árbol rebajado a la mitad. Ronda 2 (Normal): sin árbol 10/20 (468 de Polvo), medio árbol 12/20 (687), completo 20/20; Pesadilla completo 20/20 (Helioth en 8 s, nivel 409). Ronda 3: Fácil sin árbol 11/20 con 274 de Polvo de media (434 las que ganan, 78 las que mueren pronto contra Helioth), Pesadilla sin árbol 4/20, Pesadilla con el árbol completo sin los 3 nodos finales 15/20 y sin la rama Fortuna 20/20: lo que rompe el reto son los finales (+1 proyectil y resurrección).
   - Después, **sin volver a simular**: +2% daño y +2% área por rango (era +3%), resurrección con el 30% de la vida, Pesadilla vida ×2,6 (era 2,3), 15 de Polvo por minuto (media de Fácil ≈ 300) y precios del árbol ×2 para que completarlo lleve ≈90 partidas (modelo: 15 en Fácil y luego Normal con el Polvo medido, misiones y personajes incluidos). Conclusión: con el árbol a medias la tasa de victoria apenas sube (Fácil 15→16, Normal 10→12 de 20; ruido ±2-3). Pendiente: medir Pesadilla con el árbol completo tras el último ajuste (objetivo ≈50%).
+- **Fase 7, escenario 2 (hecha): Biblioteca Infinita** (ver «Escenarios»). Escenarios en `DB.stages` (`STAGE`), selector bajo Jugar, ×1,4 a vida y daño, 5 enemigos con variante élite y rara, 3 jefes con segunda fase, regla de las casillas negras y música propia. Objeto nuevo: Libro sin Rostro. La Pieza de la Reina y el Espejo del Mago siguen saliendo también en el Rey Gnomo y el Gigante.
+  - Equilibrio (3 rondas de 20 partidas). Pesadilla del escenario 1 con el árbol completo: ronda 1 18/20 (Gigante en 72 s); Pesadilla daño ×2,4 y `bossHp` 1,6/10/5 → ronda 2 16/20; daño ×2,6 y Gigante ×9 → ronda 3 13/20 sin ninguna muerte (los otros 7 no matan al Gigante en los 5 min de margen: 189 s de combate de media y 173% de vida perdida). Queda en 65%, algo por encima del 50%.
+  - Biblioteca en Fácil: ronda 1 (sin árbol) 0/20, muerte a los 2,8 min; se rebajaron peones, libros, caballos, velas y alfiles y el daño de las casillas (8). Ronda 3: sin árbol 0/20 (muerte mediana 3,5 min), con medio árbol 4/20 (mediana 3,7); la Reina Blanca (minuto 3) mata a la mayoría (≈110% de vida perdida); el Mago Espejo y el Bibliotecario sí caen. Después se bajó la Reina (vida 1600, contacto 6, carga 9, casillas 7) sin volver a simular. Es un escenario para quien ya ha vencido al Gigante (lo normal es jugarlo en Normal con el árbol avanzado).
+  - Pendiente: medir otra vez la Biblioteca y bajar la Pesadilla del escenario 1 hacia el 50%.
