@@ -31,7 +31,7 @@ function update(dt) {
   if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
   mx += joy.x; mz += joy.y;
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-  const sp = pSpeed(); let vx = mx * sp, vz = mz * sp;
+  const sp = pSpeed() * (P.slowK || 1); let vx = mx * sp, vz = mz * sp;
   if (P.gifts.vertigo) { const k = Math.min(1, dt * 3.5); P.vx += (vx - P.vx) * k; P.vz += (vz - P.vz) * k; vx = P.vx; vz = P.vz; }   // Vértigo: patina como sobre hielo
   P.pos.x = Math.max(-180, Math.min(180, P.pos.x + vx * dt));
   P.pos.z = Math.max(-180, Math.min(180, P.pos.z + vz * dt));
@@ -58,7 +58,7 @@ function update(dt) {
     if (near < (5 + t) * P.capK) { const cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * P.capK); for (let i = 0; i < (6 + t) * P.capK && enemies.length < cap; i++) spawnEnemy(chooseType()); P.quietT = 5; }
   }
   if ((P.streakT -= dt) <= 0) P.streak = 0;
-  if (STAGE.rule && !DUEL) STAGE.rule(dt);   // regla especial del escenario (casillas negras de la Biblioteca)
+  if (STAGE.rule && (!DUEL || STAGE.duelRule)) STAGE.rule(dt);   // regla especial del escenario (casillas negras, charcos de ácido)
   updateBossSchedule(dt); updateWarns(dt);   // jefes de los minutos 5, 10 y 15 y avisos de sus ataques (jefes-ataques.js)
   updateExtras(dt);   // élites, cofres, altar y setas curativas (cofres.js)
 

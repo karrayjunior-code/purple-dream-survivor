@@ -186,7 +186,7 @@ function updateGifts(dt) {
     if (!SIM) { banner('Atrapasueños', 1.5, 'catcher'); SND.play('chest'); }
   }
   // Raíz Madre: 1% de vida por segundo sobre hierba (el Pacto de Lava impide regenerar)
-  if (hasItem('motherRoot') && !hasGift('lavaPact') && STAGE.k === 'dream' && zoneAt(P.pos.x, P.pos.z, 1) > 0.5) {
+  if (hasItem('motherRoot') && !hasGift('lavaPact') && (STAGE.k === 'dream' ? zoneAt(P.pos.x, P.pos.z, 1) > 0.5 : STAGE.k === 'swamp' && swampMoss(P.pos.x, P.pos.z))) {
     P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.01 * dt);
     if (Math.random() < 0.15) emit(P.pos.x + rand(-0.5, 0.5), 0.2, P.pos.z + rand(-0.5, 0.5), 0, rand(1, 2), 0, pick([0x8cff1a, 0x2f9a0c]), 0.5);
   }

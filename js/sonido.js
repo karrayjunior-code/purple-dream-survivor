@@ -108,7 +108,11 @@ const SND = (() => {
   // Biblioteca Infinita (escenario 2): clavecín, reloj y órgano en re menor; jefe con tocata rápida
   const LIB = { bpm: 84, chords: [[50, 53, 57, 60], [46, 50, 53, 57], [43, 46, 50, 53], [45, 49, 52, 55]] };   // Dm7 · Bbmaj7 · Gm7 · A7
   const LIBB = { bpm: 138, chords: [[38, 41, 45], [39, 43, 46], [38, 41, 45], [37, 40, 44]] };                // Dm · Eb · Dm · C#dim
-  const isLib = () => typeof STAGE !== 'undefined' && STAGE.k === 'library';
+  // Pantano Ácido (escenario 3): bordón grave en mi frigio, gotas que caen con eco y croar de sapos; jefe con tambores tribales y bajo ácido
+  const SWP = { bpm: 66, chords: [[52, 55, 59, 62], [53, 57, 60, 64], [50, 53, 57, 60], [52, 56, 59, 62]] };   // Em7 · Fmaj7 · Dm7 · E7
+  const SWPB = { bpm: 132, chords: [[40, 43, 47], [41, 45, 48], [40, 43, 47], [38, 41, 45]] };               // Em · F · Em · Dm
+  const stK = () => typeof STAGE === 'undefined' ? 'dream' : STAGE.k;
+  const SONGS = { dream: [CALM, calmStep, BOSS, bossStep], library: [LIB, libStep, LIBB, libBossStep], swamp: [SWP, swampStep, SWPB, swampBossStep] };
   let mode = null, step = 0, next = 0;
   function music(m) {
     if (!ctx) return; const t = ctx.currentTime;
@@ -119,7 +123,7 @@ const SND = (() => {
   function schedule() {
     if (!ctx || !mode || ctx.state !== 'running') return;
     if (next < ctx.currentTime - 0.1) next = ctx.currentTime + 0.05;   // tras una pausa no recupera pasos atrasados
-    const L = isLib(), fn = mode === 'boss' ? (L ? libBossStep : bossStep) : (L ? libStep : calmStep), bpm = (mode === 'boss' ? (L ? LIBB : BOSS) : (L ? LIB : CALM)).bpm;
+    const S = SONGS[stK()], b = mode === 'boss' ? 2 : 0, fn = S[b + 1], bpm = S[b].bpm;
     while (next < ctx.currentTime + 0.3) { fn(step, next); next += 60 / bpm / 4; step++; }
   }
   function pad(notes, t, dur, out) {
@@ -158,6 +162,22 @@ const SND = (() => {
     if (b === 0 || b === 10) for (const m of ch) tone({ f: mtof(m + 24), type: 'square', a: 0.01, d: 0.35, v: 0.028, t, out: bossBus, echo: 0.3 });   // acordes de órgano
     const toc = [0, 2, 1, 2, 0, 2, 1, 2, 3, 2, 1, 2, 0, 2, 1, 0], m = (toc[b] === 3 ? ch[0] + 12 : ch[toc[b]]) + 36;
     tone({ f: mtof(m), type: 'square', a: 0.002, d: 0.08, v: 0.03, t, out: bossBus });                                                  // tocata
+  }
+  function swampStep(s, t) {
+    const bar = Math.floor(s / 16), ch = SWP.chords[Math.floor(bar / 2) % 4], b = s % 32;
+    if (b === 0) { pad(ch.map(m => m - 12), t, 60 / SWP.bpm * 8, calmBus); tone({ f: mtof(ch[0] - 24), type: 'sine', a: 0.6, d: 4, v: 0.17, t, out: calmBus }); }
+    if (s % 2 === 0 && Math.random() < 0.3) { const m = ch[Math.random() * 4 | 0] + 24; tone({ f: mtof(m), f2: mtof(m) * 0.6, type: 'sine', a: 0.002, d: 0.16, v: 0.045, t, out: calmBus, echo: 0.6 }); }   // gotas
+    if (s % 64 === 22 || s % 64 === 54) for (let i = 0; i < 3; i++) tone({ f: 110 - i * 6, f2: 70, type: 'square', a: 0.005, d: 0.06, v: 0.03, t: t + i * 0.07, out: calmBus });   // croar de sapo
+    if (s % 128 === 80) noise({ type: 'lowpass', f: 400, f2: 1400, a: 0.8, d: 1.6, v: 0.05, t, out: calmBus, echo: 0.5 });   // burbujeo del agua
+  }
+  function swampBossStep(s, t) {
+    const bar = Math.floor(s / 16), ch = SWPB.chords[bar % 4], b = s % 16;
+    if (b % 4 === 0 || b === 10) tone({ f: 130, f2: 50, type: 'sine', d: 0.25, v: 0.5, t, out: bossBus });                       // tambor grave
+    if (b === 6 || b === 14) tone({ f: 260, f2: 160, type: 'sine', d: 0.12, v: 0.25, t, out: bossBus });                         // tambor agudo
+    if (b % 2 === 1) noise({ type: 'highpass', f: 5000, d: 0.05, v: 0.06, t, out: bossBus });                                     // maraca
+    if (b % 2 === 0) tone({ f: mtof(ch[0] - 12 + (b === 12 ? 3 : 0)), type: 'sawtooth', d: 0.14, v: 0.11, t, out: bossBus });   // bajo
+    const ac = [0, 2, 1, 2, 0, 1, 2, 1], m = ch[ac[b % 8]] + 24;
+    if (b % 2 === 0) tone({ f: mtof(m), f2: b === 8 ? mtof(m + 5) : undefined, type: 'square', a: 0.003, d: 0.12, v: 0.03, t, out: bossBus, echo: 0.3 });   // línea ácida
   }
   function bossStep(s, t) {
     const bar = Math.floor(s / 16), ch = BOSS.chords[bar % 4], b = s % 16;

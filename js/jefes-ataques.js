@@ -54,7 +54,7 @@ function bossDie(e) {
   for (const w of warns) scene.remove(w.mesh); warns.length = 0;
   boss = null; bossIdx++; P.bosses++; qAdd('bosses'); qAdd('b_' + e.type); gainDust(DB.dust.boss); bossLight.intensity = 0; $('bosswrap').style.display = 'none';
   SND.play('bossDie'); SND.music('calm');
-  if (e.type === 'giant' && !SIM && stat('b_giant') === 1) setTimeout(() => banner('¡Desbloqueado: Biblioteca Infinita!', 3, 'book'), 3200);   // se abre el escenario 2 (stat b_giant)
+  { const un = DB.stages.find(s => s.q === 'b_' + e.type); if (un && !SIM && stat(un.q) === 1) setTimeout(() => banner('¡Desbloqueado: ' + un.name + '!', 3, un.ic), 3200); }   // se abre el escenario siguiente
   if (last && !DUEL) { banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '!', 3, info.ic); winT = 2.5; }
   else banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '! Sigue sobreviviendo…', 3, 'star');
 }

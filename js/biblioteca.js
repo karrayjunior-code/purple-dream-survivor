@@ -257,31 +257,32 @@ const libSilTex = (() => {   // estanterías infinitas con velas y libros flotan
 // ---------- Cambio de escenario ----------
 // El mundo del escenario 1 se monta al cargar; el de la Biblioteca la primera vez que se elige (también hornea sus enemigos).
 const WORLD0 = { grid: solidGrid, chunks: DECO0, ground, sky: skyTex, sil: silTex, fog: HORIZON, moon: moonTex, moonC: 0xffffff, dust: 0xc9b5ff };
-let LIBW = null;
 function buildLibrary() {
   for (const k in LIB_PROC) registerType(k, bakeProc(LIB_PROC[k]));
   const prev = solidGrid; solidGrid = new Map();
   const chunks = buildDecor(DECO_LIB, [['candles', 320, 3], ['pile', 240, 3], ['openBook', 170, 3], ['shelf', 60, 9], ['floatShelf', 80, 4], ['statue', 26, 16]]);
   const g = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), libGroundMat); g.rotation.x = -Math.PI / 2; scene.add(g);
-  LIBW = { grid: solidGrid, chunks, ground: g, sky: libSkyTex, sil: libSilTex, fog: LIB_HORIZON, moon: spiralTex, moonC: 0xffc070, dust: 0xffc860 };
-  solidGrid = prev;
+  const W = { grid: solidGrid, chunks, ground: g, sky: libSkyTex, sil: libSilTex, fog: LIB_HORIZON, moon: spiralTex, moonC: 0xffc070, dust: 0xffc860, dustSz: 0.28 };
+  solidGrid = prev; return W;
 }
+// Mundos de cada escenario (se montan la primera vez que se eligen; el del Pantano lo añade pantano.js)
+const WORLDS = [WORLD0], STAGE_BUILD = [null, buildLibrary];
 function setStage(i) {
-  if (i && !LIBW) buildLibrary();
-  STAGE = DB.stages[i]; WAVES = STAGE.waves; STAGE.rule = i ? squaresRule : null;
-  const W1 = i ? LIBW : WORLD0, W2 = i ? WORLD0 : LIBW;
-  if (W2) { for (const m of W2.chunks) m.visible = false; W2.ground.visible = false; }
-  solidGrid = W1.grid; DECO_CHUNKS.length = 0; DECO_CHUNKS.push(...W1.chunks); for (const m of W1.chunks) m.visible = true; W1.ground.visible = true;
+  if (!WORLDS[i]) WORLDS[i] = STAGE_BUILD[i]();
+  STAGE = DB.stages[i]; WAVES = STAGE.waves;
+  WORLDS.forEach((W, j) => { if (!W) return; for (const m of W.chunks.concat(W.extra || [])) m.visible = j === i; W.ground.visible = j === i; });
+  const W1 = WORLDS[i]; solidGrid = W1.grid; DECO_CHUNKS.length = 0; DECO_CHUNKS.push(...W1.chunks);
   sky.material.map = W1.sky; horizonBand.material.map = W1.sil; scene.fog.color.setHex(W1.fog); scene.background.setHex(W1.fog);
-  moon.material.map = W1.moon; moon.material.color.setHex(W1.moonC); sparkles.material.color.setHex(W1.dust); sparkles.material.size = i ? 0.28 : 0.2;
-  libGroundMat.uniforms.uDanger.value = libGroundMat.uniforms.uBurn.value = 0;
+  moon.material.map = W1.moon; moon.material.color.setHex(W1.moonC); sparkles.material.color.setHex(W1.dust); sparkles.material.size = W1.dustSz || 0.2;
+  libGroundMat.uniforms.uDanger.value = libGroundMat.uniforms.uBurn.value = 0; clearPuddles(); if (P) P.slowK = 1;
   if (!SIM) try { localStorage.setItem('pds_stage', i); } catch (e) {}
   refreshStageBtn();
 }
-const stageOpen = i => i === 0 || TEST_ALL || stat('b_giant') > 0;   // la Biblioteca se abre al vencer al Gigante de Piedra
+const stageOpen = i => i === 0 || TEST_ALL || stat(DB.stages[i].q) > 0;   // cada escenario se abre al vencer al jefe final del anterior (DB.stages[i].q)
 
 // ---------- Regla especial: casillas negras que arden cada 20 s (con 2,5 s de aviso) ----------
 let sqLast = 0, sqTold = false;
+DB.stages[1].rule = squaresRule;
 function squaresRule(dt) {
   const Q = BAL.squares, u = libGroundMat.uniforms, ph = (time + 5) % Q.every;   // la primera, a los 15 s
   u.uTime.value = time; u.uDanger.value = ph > Q.every - Q.warn ? (ph - Q.every + Q.warn) / Q.warn : 0;
@@ -550,7 +551,11 @@ BOSS_AI.mirrormage.cast = (e, school, nx, nz) => {
 
 // ---------- Selector de escenario en el menú ----------
 function refreshStageBtn() {
-  const b = $('stageBtn'); if (!b) return; const open = stageOpen(1);
-  b.disabled = !open; b.innerHTML = icon(STAGE.ic) + STAGE.name + `<small>${open ? (STAGE.mul > 1 ? 'Enemigos ×' + String(STAGE.mul).replace('.', ',') + ' · ' : '') + 'toca para cambiar' : 'Biblioteca Infinita: ' + DB.stages[1].need.toLowerCase()}</small>`;
+  const b = $('stageBtn'); if (!b) return; const nOpen = DB.stages.filter((s, j) => stageOpen(j)).length, lock = DB.stages.find((s, j) => !stageOpen(j));
+  const info = [STAGE.mul > 1 ? 'Enemigos ×' + String(STAGE.mul).replace('.', ',') : '', nOpen > 1 ? 'toca para cambiar' : '', lock ? lock.name + ': ' + lock.need.toLowerCase() : ''].filter(Boolean).join(' · ');
+  b.disabled = nOpen < 2; b.innerHTML = icon(STAGE.ic) + STAGE.name + `<small>${info}</small>`;
 }
-$('stageBtn').onclick = () => { const i = (DB.stages.indexOf(STAGE) + 1) % DB.stages.length; if (stageOpen(i)) { SND.init(); SND.play('chest'); setStage(i); } };
+$('stageBtn').onclick = () => {   // siguiente escenario abierto
+  const n = DB.stages.length, cur = DB.stages.indexOf(STAGE);
+  for (let k = 1; k < n; k++) { const i = (cur + k) % n; if (stageOpen(i)) { SND.init(); SND.play('chest'); setStage(i); return; } }
+};

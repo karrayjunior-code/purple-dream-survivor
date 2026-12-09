@@ -21,7 +21,7 @@ function writeSave() { if (SIM) return; try { STORE.setItem(SAVE_KEY, JSON.strin
 
 // ---------- Contadores ----------
 // Los de STAT_SUM se acumulan entre partidas (P.q lleva lo de la partida en curso); el resto es el mejor valor en una partida.
-const STAT_SUM = ['kills', 'k_goblin', 'k_skeleton', 'k_eye', 'k_hooded', 'gnomes', 'orbs', 'elites', 'bosses', 'b_helioth', 'b_gnomeking', 'b_giant', 'evo', 'fuse', 'chests', 'cursed', 'win0', 'win1', 'win2'];
+const STAT_SUM = ['kills', 'k_goblin', 'k_skeleton', 'k_eye', 'k_hooded', 'gnomes', 'orbs', 'elites', 'bosses', 'b_helioth', 'b_gnomeking', 'b_giant', 'b_librarian', 'evo', 'fuse', 'chests', 'cursed', 'win0', 'win1', 'win2'];
 function runVal(k) {
   if (!P) return 0;
   switch (k) {

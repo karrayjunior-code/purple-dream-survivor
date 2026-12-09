@@ -204,7 +204,7 @@ function showModes() {
   $('playBtn').classList.add('hidden'); box.classList.remove('hidden');
 }
 function startGame(m) {
-  MODE = m; SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner(STAGE.k === 'library' ? 'Entras en la Biblioteca Infinita…' : 'Sobrevive al sueño morado…');
+  MODE = m; SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner(STAGE.intro);
   $('playBtn').classList.remove('hidden'); $('modes').classList.add('hidden');
 }
 $('againBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('over').classList.add('hidden'); state = 'play'; };
@@ -238,8 +238,8 @@ function gameOver() {
 }
 
 // ---------- Modo prueba: duelo 1 vs 1 contra cualquier enemigo o jefe (solo con TEST_ALL) ----------
-const DUEL_N = { goblin: 'Goblin', eye: 'Ojo flotante', gnome: 'Gnomo raro', skeleton: 'Esqueleto', hooded: 'Encapuchado', pawn: 'Peón', book: 'Libro volador', knight: 'Caballo', candle: 'Vela andante', bishop: 'Alfil' };
-const DUEL_I = { goblin: 'skull', eye: 'eye', gnome: 'gnome', skeleton: 'skull', hooded: 'hood', pawn: 'pawn', book: 'book', knight: 'knight', candle: 'candle', bishop: 'bishop' };
+const DUEL_N = { goblin: 'Goblin', eye: 'Ojo flotante', gnome: 'Gnomo raro', skeleton: 'Esqueleto', hooded: 'Encapuchado', pawn: 'Peón', book: 'Libro volador', knight: 'Caballo', candle: 'Vela andante', bishop: 'Alfil', toad: 'Sapo', gmoth: 'Polilla gigante', sporeling: 'Seta andante', slug: 'Babosa', flytrap: 'Planta carnívora' };
+const DUEL_I = { goblin: 'skull', eye: 'eye', gnome: 'gnome', skeleton: 'skull', hooded: 'hood', pawn: 'pawn', book: 'book', knight: 'knight', candle: 'candle', bishop: 'bishop', toad: 'toad', gmoth: 'moths', sporeling: 'shroom', slug: 'slug', flytrap: 'flytrap' };
 let duelT = 0;
 $('duelBtn').classList.toggle('hidden', !TEST_ALL);
 $('duelBtn').onclick = () => {
