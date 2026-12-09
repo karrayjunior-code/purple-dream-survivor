@@ -387,6 +387,22 @@ En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.m
 
 **Partidas simuladas:** modo `?sim` con un bot que se mueve en círculos, elige mejoras al azar y juega a ×10 sin dibujar. Registra minuto de muerte, nivel por minuto, DPS, reparto de daño por poder y tiempo para matar cada jefe. Se crea en la Fase 1; después de cada fase se lanzan 50 partidas y se ajustan los números.
 
+## Pendiente: mejoras visuales de personajes y jefes
+
+Revisado por el dueño con el modo de prueba (diciembre 2026). Problema común: parecen muñecos de bloques con caras planas o tapadas; les falta silueta propia, detalle y la textura de la Guía visual. Objetivo: que cada uno se reconozca solo por la silueta y encaje con el estilo CGI de los 90.
+
+| Personaje / jefe | Qué falla | Qué mejorar |
+| --- | --- | --- |
+| Bruja del Pantano | Cuerpo de conos con pinchos raros en la falda; cara tapada por una esfera oscura | Silueta encorvada, nariz larga, pelo en mechones, túnica raída con bajo irregular, bastón con seta brillante y gotas de ácido |
+| Gnomo Errante | Parece un muñeco genérico; el gorro es un cono liso | Proporciones de gnomo (cabeza grande, barriga, botas gordas), barba grande, nariz bulbosa, gorro con pliegue y farolillo o bastón |
+| Astrónoma | Muñeca de bloques con la cara en negro; solo destaca el anillo | Cara con rasgos, pelo, capa con constelaciones que brillan, telescopio o astrolabio en la mano; mantener el anillo orbital |
+| Hijo del Sol | Cara de sol plana tipo emoji y cuerpo de caja | Máscara de sol esculpida con relieve (mismo cuidado que Helioth), armadura con grietas de lava, capa de llamas |
+| Polilla Nocturna | Alas planas ovaladas y cuerpo de palitos | Tórax peludo, cuerpo segmentado, antenas plumosas, alas con dibujo de ojos y degradado, polvo brillante al moverse |
+| Reina Blanca (jefe) | Pequeña, parece una estatua o un peón | Silueta alta de reina de ajedrez, porcelana blanca con grietas, corona de puntas, vestido que acaba en la base de la pieza, cetro |
+| Mago Espejo (jefe) | Cono azul sin cara clara; solo se leen los fragmentos | Máscara de espejo que refleja, capa con fragmentos incrustados, manos visibles que lanzan los hechizos copiados |
+
+Hacerlo con capturas del modo de prueba a distancia de juego y de cerca, antes y después.
+
 ## Plan por fases
 
 1. **Base de datos, bolitas y simulador:** poderes, reliquias y objetos en tablas de datos; inventario 6 + 6; pausa con tu build; exp en bolitas; curvas de dificultad de la sección Equilibrio y modo `?sim`.
