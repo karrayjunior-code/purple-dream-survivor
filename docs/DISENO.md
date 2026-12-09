@@ -221,12 +221,7 @@ Rareza por color: raro morado, épico oro, legendario rojo. Máximo 3 objetos es
 | Personaje | Poder inicial | Ventaja | Desventaja | Rasgo por nivel | Misión para desbloquear |
 | --- | --- | --- | --- | --- | --- |
 | Mago Estelar | Ojo vigilante | Equilibrado | Ninguna | +1% daño | Disponible al inicio |
-| Bruja del Pantano | Champiñón de ácido | +30% área | −20% vida | +1% duración | Sobrevivir 5 min |
-| Gnomo Errante | Suelo de ajedrez | +25% velocidad, más pequeño | −15% vida | +1% suerte | Matar 500 gnomos |
 | Caballero Hueco | Látigo de sombra | +5 armadura | −15% velocidad | +1 armadura cada 5 niveles | Derrotar a Helioth |
-| Astrónoma | Lluvia de estrellas | +1 proyectil | −40% daño | +1% cadencia | Hacer tu primera evolución |
-| Hijo del Sol | Bola de lava | +40% daño y el doble de vida | Solo se cura con cofres y Dones (las setas curativas no le curan) | +1% daño de fuego | Sobrevivir 10 min |
-| Polilla Nocturna | Mariposas nocturnas | +30% imán y +15% exp | −25% daño | +1% exp | Recoger 10.000 bolitas |
 | Encapuchado Rojo | Calavera aullante | 3% robo de vida | −30% vida máxima | +1% crítico | Derrotar 3 jefes en una partida |
 
 Cada personaje tiene su modelo y color dentro de la paleta. Con maestría 5 (partidas terminadas) desbloquea un aspecto alternativo.
@@ -387,17 +382,12 @@ En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.m
 
 **Partidas simuladas:** modo `?sim` con un bot que se mueve en círculos, elige mejoras al azar y juega a ×10 sin dibujar. Registra minuto de muerte, nivel por minuto, DPS, reparto de daño por poder y tiempo para matar cada jefe. Se crea en la Fase 1; después de cada fase se lanzan 50 partidas y se ajustan los números.
 
-## Pendiente: mejoras visuales de personajes y jefes
+## Pendiente: mejoras visuales de jefes
 
-Revisado por el dueño con el modo de prueba (diciembre 2026). Problema común: parecen muñecos de bloques con caras planas o tapadas; les falta silueta propia, detalle y la textura de la Guía visual. Objetivo: que cada uno se reconozca solo por la silueta y encaje con el estilo CGI de los 90.
+Revisado por el dueño con el modo de prueba (diciembre 2026). Problema común: parecen muñecos de bloques con caras planas o tapadas; les falta silueta propia, detalle y la textura de la Guía visual. Objetivo: que cada uno se reconozca solo por la silueta y encaje con el estilo CGI de los 90. Los 5 personajes por código ya están rehechos (diciembre 2026).
 
 | Personaje / jefe | Qué falla | Qué mejorar |
 | --- | --- | --- |
-| Bruja del Pantano | Cuerpo de conos con pinchos raros en la falda; cara tapada por una esfera oscura | Silueta encorvada, nariz larga, pelo en mechones, túnica raída con bajo irregular, bastón con seta brillante y gotas de ácido |
-| Gnomo Errante | Parece un muñeco genérico; el gorro es un cono liso | Proporciones de gnomo (cabeza grande, barriga, botas gordas), barba grande, nariz bulbosa, gorro con pliegue y farolillo o bastón |
-| Astrónoma | Muñeca de bloques con la cara en negro; solo destaca el anillo | Cara con rasgos, pelo, capa con constelaciones que brillan, telescopio o astrolabio en la mano; mantener el anillo orbital |
-| Hijo del Sol | Cara de sol plana tipo emoji y cuerpo de caja | Máscara de sol esculpida con relieve (mismo cuidado que Helioth), armadura con grietas de lava, capa de llamas |
-| Polilla Nocturna | Alas planas ovaladas y cuerpo de palitos | Tórax peludo, cuerpo segmentado, antenas plumosas, alas con dibujo de ojos y degradado, polvo brillante al moverse |
 | Reina Blanca (jefe) | Pequeña, parece una estatua o un peón | Silueta alta de reina de ajedrez, porcelana blanca con grietas, corona de puntas, vestido que acaba en la base de la pieza, cetro |
 | Mago Espejo (jefe) | Cono azul sin cara clara; solo se leen los fragmentos | Máscara de espejo que refleja, capa con fragmentos incrustados, manos visibles que lanzan los hechizos copiados |
 

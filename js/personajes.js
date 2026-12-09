@@ -73,9 +73,9 @@ function mergeParts(parts) {
   let vo = 0, io = 0;
   for (const p of parts) {
     for (let i = 0; i < p.geo.attributes.position.count; i++) { fx[(vo + i) * 2] = p.fx[0]; fx[(vo + i) * 2 + 1] = p.fx[1]; }
-    const a = p.geo.attributes.position, bb = p.geo.boundingBox, h = bb.max.y - bb.min.y || 1; _c.set(p.color);
+    const a = p.geo.attributes.position, ca = p.geo.attributes.color, bb = p.geo.boundingBox, h = bb.max.y - bb.min.y || 1; _c.set(p.color);
     for (let i = 0; i < a.count; i++) {
-      _v.fromBufferAttribute(a, i); const k = 1 - p.grad * 0.6 + p.grad * (_v.y - bb.min.y) / h;
+      _v.fromBufferAttribute(a, i); const k = (1 - p.grad * 0.6 + p.grad * (_v.y - bb.min.y) / h) * (ca ? ca.getX(i) : 1);   // color de la pieza: sombreado propio (p. ej. cavidades)
       _v.applyMatrix4(p.m); const o = (vo + i) * 3;
       pos[o] = _v.x; pos[o + 1] = _v.y; pos[o + 2] = _v.z; col[o] = _c.r * k; col[o + 1] = _c.g * k; col[o + 2] = _c.b * k;
     }
