@@ -278,7 +278,7 @@ function setStage(i) {
   if (!SIM) try { localStorage.setItem('pds_stage', i); } catch (e) {}
   refreshStageBtn();
 }
-const stageOpen = i => i === 0 || stat('b_giant') > 0;   // la Biblioteca se abre al vencer al Gigante de Piedra
+const stageOpen = i => i === 0 || TEST_ALL || stat('b_giant') > 0;   // la Biblioteca se abre al vencer al Gigante de Piedra
 
 // ---------- Regla especial: casillas negras que arden cada 20 s (con 2,5 s de aviso) ----------
 let sqLast = 0, sqTold = false;

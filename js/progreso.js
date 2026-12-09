@@ -37,9 +37,11 @@ const qAdd = (k, v = 1) => { P.q[k] = (P.q[k] || 0) + v; };
 // ---------- Desbloqueos ----------
 // Poderes y reliquias con misión ('un') bloqueados hasta cumplirla. En el simulador todo está abierto salvo con &locked=1.
 const LOCKS = {}; for (const q of DB.quests) if (q.un) LOCKS[q.un] = q;
-const avail = (kind, k) => { const q = LOCKS[kind + ':' + k]; return !q || (SIM ? !SIM.locked : !!SAVE.quests[q.id]); };
-const questDone = k => !DB.chars[k].q || stat(DB.chars[k].q) >= DB.chars[k].n;   // misión del personaje
-const owned = k => !!SAVE.chars[k];                                                 // comprado con Polvo
+// TEMPORAL para probar: todo desbloqueado (escenarios, dificultades, personajes, poderes y reliquias). Poner a false antes de publicar.
+const TEST_ALL = true;
+const avail = (kind, k) => { const q = LOCKS[kind + ':' + k]; return !q || (SIM ? !SIM.locked : TEST_ALL || !!SAVE.quests[q.id]); };
+const questDone = k => TEST_ALL || !DB.chars[k].q || stat(DB.chars[k].q) >= DB.chars[k].n;   // misión del personaje
+const owned = k => TEST_ALL || !!SAVE.chars[k];                                                 // comprado con Polvo
 const unlockName = u => { const [t, k] = u.split(':'); return t === 'p' ? DB.powers[k].name : DB.relics[k].name; };
 const unlockIc = u => { const [t, k] = u.split(':'); return (t === 'p' ? DB.powers[k] : DB.relics[k]).ic; };
 

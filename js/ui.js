@@ -192,7 +192,7 @@ $('creditsBtn').onclick = () => {
 };
 $('creditsBack').onclick = () => $('credits').classList.add('hidden');
 // Jugar: elegir dificultad (Normal se abre al ganar Fácil y Pesadilla al ganar Normal)
-const getUnlock = () => SAVE.unlock;
+const getUnlock = () => TEST_ALL ? DB.modes.length - 1 : SAVE.unlock;
 function setUnlock(v) { SAVE.unlock = v; writeSave(); }
 function showModes() {
   const box = $('modes'), u = getUnlock(); box.innerHTML = '';
