@@ -220,7 +220,7 @@ DB.stages = [
   // Pantano Ácido: oleadas, mundo, enemigos, jefes y regla (charcos de ácido que frenan) en js/pantano.js. Se abre al vencer al Bibliotecario.
   { k: 'swamp', name: 'Pantano Ácido', ic: 'toad', mul: 1.9, q: 'b_librarian', need: 'Vence al Bibliotecario sin Cara', intro: 'Te hundes en el Pantano Ácido…', summon: ['sporeling', 'toad', 'flytrap'], elites: ['toad', 'gmoth', 'sporeling', 'slug'],
     bosses: [
-      { type: 'mothershroom', hp: 1200,  dmg: 5,  spore: 6, sprout: 7, puff: 4 },
+      { type: 'mothershroom', hp: 1000,  dmg: 4,  spore: 6, sprout: 7, puff: 3 },
       { type: 'crystalsnake', hp: 9000,  dmg: 12, dash: 14, shard: 9, spike: 14 },
       { type: 'livingtree',   hp: 45000, dmg: 14, root: 18, grasp: 22, fruit: 12 } ] } ];
 let STAGE = DB.stages[0];
