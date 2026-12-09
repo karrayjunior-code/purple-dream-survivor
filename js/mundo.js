@@ -180,7 +180,7 @@ function buildDecor(D, list, avoid) {
   const CH = 40, chunks = new Map(), out = [];
   for (const [kind, n, minD] of list) for (let i = 0; i < n; i++) {
     const a = rand(0, TAU), d = Math.sqrt(Math.random()) * (175 - minD) + minD, x = Math.cos(a) * d, z = Math.sin(a) * d;
-    if (avoid && avoid(x, z)) continue;
+    if (x * x + z * z < 64 || avoid && avoid(x, z)) continue;   // origen despejado: ahí empieza la partida y posa el personaje en la selección
     const R = Rig(); R.push(x, 0, z, 0, rand(0, TAU), 0); D[kind](R); R.pop();
     if (R.solid) addSolid(x, z, R.solid);
     const k = Math.floor(x / CH) + ',' + Math.floor(z / CH); if (!chunks.has(k)) chunks.set(k, []); chunks.get(k).push(...R.parts);

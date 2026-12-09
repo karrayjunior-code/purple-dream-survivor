@@ -24,6 +24,7 @@ function showChar(k) {
 }
 function openSelect() {
   state = 'select'; $('start').classList.add('hidden'); $('charsel').classList.remove('hidden');
+  P.pos.set(0, 0, 0); player.position.copy(P.pos);   // en el origen, sin decoración (buildDecor) entre la cámara y el personaje
   const box = $('csList'); box.innerHTML = '';
   for (const k in DB.chars) {
     const b = document.createElement('button'); b.className = 'cschip frame' + (owned(k) ? '' : questDone(k) ? ' buy' : ' locked'); b.dataset.k = k;

@@ -384,14 +384,9 @@ En el código: `bonus(tipo)` en `js/juego.js` suma las reliquias y la lista `P.m
 
 ## Pendiente: mejoras visuales de jefes
 
-Revisado por el dueño con el modo de prueba (diciembre 2026). Problema común: parecen muñecos de bloques con caras planas o tapadas; les falta silueta propia, detalle y la textura de la Guía visual. Objetivo: que cada uno se reconozca solo por la silueta y encaje con el estilo CGI de los 90. Los 5 personajes por código ya están rehechos (diciembre 2026).
+Revisado por el dueño con el modo de prueba (diciembre 2026). Problema común: parecen muñecos de bloques con caras planas o tapadas; les falta silueta propia, detalle y la textura de la Guía visual. Objetivo: que cada uno se reconozca solo por la silueta y encaje con el estilo CGI de los 90. Los 5 personajes por código ya están rehechos (diciembre 2026), y también la Reina Blanca (reina de ajedrez de porcelana agrietada de ≈9 m: base de pieza, vestido que sube estrechándose, gorguera en abanico, corona de puntas con perlas y cetro) y el Mago Espejo (máscara de espejo que refleja el cielo, capa abierta con fragmentos incrustados, hombreras de esquirlas y manos a la vista que brillan con el color de la escuela que copia). Quedan por revisar los demás jefes.
 
-| Personaje / jefe | Qué falla | Qué mejorar |
-| --- | --- | --- |
-| Reina Blanca (jefe) | Pequeña, parece una estatua o un peón | Silueta alta de reina de ajedrez, porcelana blanca con grietas, corona de puntas, vestido que acaba en la base de la pieza, cetro |
-| Mago Espejo (jefe) | Cono azul sin cara clara; solo se leen los fragmentos | Máscara de espejo que refleja, capa con fragmentos incrustados, manos visibles que lanzan los hechizos copiados |
-
-Hacerlo con capturas del modo de prueba a distancia de juego y de cerca, antes y después.
+Hacerlo con capturas del modo de prueba (Duelo 1 vs 1) a distancia de juego y de cerca, antes y después.
 
 ## Plan por fases
 

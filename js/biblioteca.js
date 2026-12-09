@@ -299,80 +299,112 @@ function squaresRule(dt) {
 }
 
 // ---------- Jefes de la Biblioteca: modelos ----------
-// Reina Blanca (≈6,5 m): pieza de marfil con vestido de pliegues, gorguera, máscara con ojos cian, corona de oro con gemas y cetro.
+// Reina Blanca (≈9 m): reina de ajedrez de porcelana agrietada (venas = grietas), base de pieza escalonada en la que acaba el vestido,
+// talle fino, gorguera en abanico, cara de máscara con ojos cian, corona de puntas con perlas y cetro con cristal.
+const porcelainMat = charMat.clone(); porcelainMat.onBeforeCompile = sh => charShader(sh, { rimK: 1.2, vein: 'vec3(0.2, 0.45, 1.4)', veinScale: 0.7 });
 function buildQueen() {
-  const S = 2.3, g = new THREE.Group(), root = joint(g, 0, 0, 0); root.scale.setScalar(S);
-  const IV = 0xeee4ff, IVD = 0xc4b2f0, GOLD = PAL.gold;
+  const S = 2.7, g = new THREE.Group(), root = joint(g, 0, 0, 0); root.scale.setScalar(S);
+  const IV = 0xf6f0ff, IVD = 0xcbbcf2, GOLD = PAL.gold;
   const body = joint(root, 0, 0, 0); let R = Rig();
-  R.fx(0, 1).add(CG.cylT, IVD, 0.75, 0.22, 0.75, 0, 0.11, 0).add(CG.cylT, IV, 0.62, 0.16, 0.62, 0, 0.3, 0).fx(0);
-  R.fx(0.4).add(CG.cylT, GOLD, 0.6, 0.05, 0.6, 0, 0.4, 0).fx(0);
-  R.add(CG.cylT, IV, 0.38, 1.25, 0.38, 0, 1.02, 0, 0, 0, 0, 0.5);
-  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; R.add(CG.box, IVD, 0.07, 1.05, 0.05, Math.sin(a) * 0.33, 0.95, Math.cos(a) * 0.33, -Math.cos(a) * 0.08, a, 0, 0.3); }   // pliegues
-  R.fx(0.45).add(CG.cylT, GOLD, 0.3, 0.07, 0.3, 0, 1.62, 0).fx(0);
-  R.add(CG.sph, IV, 0.3, 0.3, 0.26, 0, 1.84, 0);
-  R.add(CG.cylT, IVD, 0.44, 0.1, 0.44, 0, 2.08, 0, Math.PI, 0, 0, 0.2);                                  // gorguera
-  R.fx(1).add(CG.oct, 0xff2a4a, 0.07, 0.09, 0.05, 0, 1.9, 0.26).fx(0);                                   // broche
-  body.add(rigMesh(R));
+  R.fx(0.3, 1).add(CG.cylT, IVD, 0.9, 0.2, 0.9, 0, 0.1, 0).add(CG.cylT, IV, 0.78, 0.16, 0.78, 0, 0.28, 0);   // base de la pieza
+  R.fx(0.4).add(CG.cylT, GOLD, 0.7, 0.05, 0.7, 0, 0.38, 0).fx(0.3, 1);
+  R.add(CG.cylT, IV, 0.64, 0.55, 0.64, 0, 0.66, 0, 0, 0, 0, 0.3).add(CG.cylT, IV, 0.47, 0.55, 0.47, 0, 1.2, 0, 0, 0, 0, 0.3)   // vestido que sube estrechándose
+   .add(CG.cylT, IV, 0.34, 0.5, 0.34, 0, 1.72, 0, 0, 0, 0, 0.3);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; R.add(CG.box, IVD, 0.06, 1.5, 0.05, Math.sin(a) * 0.43, 1.12, Math.cos(a) * 0.43, -Math.cos(a) * 0.2, a, 0, 0.3); }   // pliegues
+  R.fx(0.45).add(CG.cylT, GOLD, 0.27, 0.07, 0.27, 0, 1.98, 0).fx(0.3, 1);                                    // talle
+  R.add(CG.cylT, IV, 0.36, 0.5, 0.36, 0, 2.25, 0, Math.PI, 0, 0, 0.3);                                     // corpiño que se abre hacia arriba
+  R.add(CG.cylT, IVD, 0.5, 0.08, 0.5, 0, 2.52, 0, Math.PI, 0, 0, 0.2);                                     // disco del cuello (como la pieza)
+  for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.32; R.add(CG.box, IV, 0.13, 0.62, 0.025, Math.sin(a) * 0.3, 2.78, -0.2 - Math.cos(a) * 0.06, -0.35, a, -a * 0.9, 0.4); }   // gorguera en abanico
+  R.fx(1).add(CG.oct, 0xff2a4a, 0.08, 0.1, 0.05, 0, 2.3, 0.34).fx(0);                                     // broche
+  body.add(rigMesh(R, porcelainMat));
   const arms = [];
   for (const s of [-1, 1]) {
-    const A = joint(body, 0.3 * s, 1.98, 0); R = Rig();
-    R.add(CG.cyl, IV, 0.07, 0.62, 0.07, 0, -0.31, 0); R.add(CG.sph, IV, 0.08, 0.08, 0.08, 0, -0.64, 0);
-    if (s > 0) { R.fx(0.4).add(CG.cyl, GOLD, 0.03, 1.0, 0.03, 0, -0.64, 0.12, Math.PI / 2, 0, 0, 0.2).fx(1).add(CG.oct, PAL.cyan, 0.1, 0.14, 0.1, 0, -0.64, 0.66).fx(0); }
-    A.add(rigMesh(R)); A.rotation.z = s * 0.25; arms.push(A);
+    const A = joint(body, 0.36 * s, 2.42, 0); R = Rig();
+    R.fx(0.3, 1).add(CG.cyl, IV, 0.07, 0.7, 0.07, 0, -0.35, 0).add(CG.sph, IV, 0.08, 0.1, 0.07, 0, -0.74, 0);
+    R.fx(0.4).add(CG.cyl, GOLD, 0.085, 0.06, 0.085, 0, -0.6, 0).fx(0);
+    if (s > 0) {   // cetro: vara de oro con corona pequeña y cristal cian
+      R.fx(0.4).add(CG.cyl, GOLD, 0.035, 1.5, 0.035, 0, -0.74, 0.25, Math.PI / 2, 0, 0, 0.2).add(CG.cylT, GOLD, 0.11, 0.12, 0.11, 0, -0.74, 1.0, -Math.PI / 2, 0, 0, 0.1);
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; R.add(CG.cone, GOLD, 0.03, 0.1, 0.03, Math.sin(a) * 0.1, -0.74 + Math.cos(a) * 0.1, 1.1, Math.PI / 2, 0, 0); }
+      R.fx(1).add(CG.oct, PAL.cyan, 0.11, 0.17, 0.11, 0, -0.74, 1.15, Math.PI / 2, 0, 0).fx(0);
+    }
+    A.add(rigMesh(R, porcelainMat)); A.rotation.z = s * 0.25; arms.push(A);
   }
-  const head = joint(body, 0, 2.14, 0); R = Rig();
-  R.add(CG.cyl, IV, 0.08, 0.16, 0.08, 0, 0.05, 0); R.add(CG.sph, IV, 0.22, 0.27, 0.22, 0, 0.32, 0);
-  for (const s of [-1, 1]) { R.add(CG.sph, PAL.deep, 0.075, 0.05, 0.03, 0.08 * s, 0.35, 0.18); R.fx(1).add(CG.sph, PAL.cyan, 0.05, 0.03, 0.03, 0.08 * s, 0.35, 0.2).fx(0); }
-  R.add(CG.box, PAL.blood, 0.07, 0.02, 0.02, 0, 0.2, 0.2, 0, 0, 0, 0);
-  R.fx(0.5).add(CG.cylT, GOLD, 0.24, 0.13, 0.24, 0, 0.6, 0, Math.PI, 0, 0, 0.2);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; R.add(CG.cone, GOLD, 0.045, 0.17, 0.045, Math.sin(a) * 0.23, 0.74, Math.cos(a) * 0.23); }
-  R.fx(1); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + 0.4; R.add(CG.sph, i % 2 ? PAL.cyan : 0xff2a4a, 0.035, 0.035, 0.035, Math.sin(a) * 0.235, 0.6, Math.cos(a) * 0.235); }
-  R.fx(0.5).add(CG.sph, GOLD, 0.07, 0.07, 0.07, 0, 0.9, 0).fx(0);
-  head.add(rigMesh(R));
-  const orb = glowSprite(PAL.cyan, 0.6); orb.position.set(0, -0.64, 0.66); arms[1].add(orb);
+  const head = joint(body, 0, 2.55, 0); R = Rig();
+  R.fx(0.3, 1).add(CG.cyl, IV, 0.09, 0.14, 0.09, 0, 0.05, 0).add(CG.sph, IV, 0.22, 0.28, 0.22, 0, 0.3, 0.02).fx(0);
+  for (const s of [-1, 1]) {
+    R.add(CG.sph, PAL.deep, 0.08, 0.05, 0.03, 0.085 * s, 0.33, 0.21, 0, 0, s * 0.2); R.fx(1).add(CG.sph, PAL.cyan, 0.05, 0.028, 0.03, 0.085 * s, 0.33, 0.23).fx(0);
+    R.add(CG.box, PAL.deep, 0.012, 0.13, 0.01, 0.09 * s, 0.22, 0.215, 0, 0, s * 0.08, 0);                   // lágrima pintada
+  }
+  R.add(CG.box, PAL.blood, 0.07, 0.022, 0.02, 0, 0.17, 0.21, 0, 0, 0, 0);
+  R.fx(0.5).add(CG.cylT, GOLD, 0.28, 0.2, 0.28, 0, 0.62, 0, Math.PI, 0, 0, 0.2);                           // corona: copa con puntas y perlas
+  for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, x = Math.sin(a) * 0.3, z = Math.cos(a) * 0.3; R.add(CG.cone, GOLD, 0.05, 0.3, 0.05, x, 0.86, z, Math.cos(a) * 0.25, 0, -Math.sin(a) * 0.25); R.fx(0.9).add(CG.sph, i % 2 ? 0xffffff : PAL.cyan, 0.04, 0.04, 0.04, x * 1.25, 1.02, z * 1.25).fx(0.5); }
+  R.fx(1); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; R.add(CG.oct, i % 2 ? PAL.cyan : 0xff2a4a, 0.04, 0.05, 0.03, Math.sin(a) * 0.27, 0.62, Math.cos(a) * 0.27); }
+  R.fx(0.6).add(CG.sph, GOLD, 0.09, 0.09, 0.09, 0, 0.88, 0).add(CG.oct, GOLD, 0.05, 0.12, 0.05, 0, 1.03, 0).fx(0);
+  head.add(rigMesh(R, porcelainMat));
+  const orb = glowSprite(PAL.cyan, 0.7); orb.position.set(0, -0.74, 1.15); arms[1].add(orb);
   Object.assign(g.userData, { root, body, head, arms, orb, raise: 0, lean: 0 });
   return g;
 }
 function animQueen(g, e, dt) {
   const u = g.userData; u.body.position.y = Math.sin(time * 2.2) * 0.03 + 0.02;
-  u.body.rotation.x = u.lean * 0.35 + (e.moving ? 0.06 : 0); u.head.rotation.x = -u.raise * 0.25 + Math.sin(time * 1.1) * 0.04;
+  u.body.rotation.x = u.lean * 0.3 + (e.moving ? 0.05 : 0); u.head.rotation.x = -u.raise * 0.25 + Math.sin(time * 1.1) * 0.04;
   u.arms[0].rotation.set(-u.raise * 2.4, 0, -0.25 - u.raise * 0.4); u.arms[1].rotation.set(-u.raise * 2.2 - u.lean * 1.2, 0, 0.25 + u.raise * 0.4);
   u.orb.material.opacity = 0.45 + 0.5 * Math.max(u.raise, u.lean) + 0.1 * Math.sin(time * 6);
 }
-// Mago Espejo (≈5 m): túnica índigo estrellada que flota, capucha y cara de espejo roto que brilla; fragmentos de espejo orbitan.
+// Mago Espejo (≈5,5 m): flota; capucha alta con máscara de espejo que refleja el cielo (envMap), capa abierta por delante
+// con fragmentos de espejo incrustados, hombreras de esquirlas, cuello de puntas y manos a la vista que brillan con el color
+// del hechizo que copia. Fragmentos de espejo orbitan alrededor.
+const mirrorEnv = libSkyTex.clone(); mirrorEnv.mapping = THREE.EquirectangularReflectionMapping; mirrorEnv.needsUpdate = true;
+const mirrorMat = new THREE.MeshBasicMaterial({ vertexColors: true, envMap: mirrorEnv, combine: THREE.AddOperation, reflectivity: 1 });
+const mirrorMesh = R => { const geo = mergeParts(R.parts); geo.computeVertexNormals(); return new THREE.Mesh(geo, mirrorMat); };
 function buildMirrorMage() {
-  const S = 2.4, g = new THREE.Group(), root = joint(g, 0, 0, 0); root.scale.setScalar(S);
-  const ROBE = 0x1c1a6a, ROBE2 = 0x2a2a9a, SILV = 0xc8d8ff;
-  const body = joint(root, 0, 0.25, 0); let R = Rig();
-  R.add(CG.cone, ROBE, 0.62, 1.7, 0.62, 0, 0.8, 0, 0, 0, 0, 0.6);
-  R.fx(0.5).add(CG.cylT, SILV, 0.6, 0.06, 0.6, 0, 0.03, 0).fx(0);
-  for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; R.add(CG.cone, ROBE2, 0.1, 0.3, 0.06, Math.sin(a) * 0.55, -0.08, Math.cos(a) * 0.55, Math.PI, a, 0, 0.2); }   // bajo deshilachado
-  R.fx(1); for (let i = 0; i < 14; i++) { const y = rand(0.1, 1.3), a = rand(0, TAU), rr = 0.62 * (1 - y / 1.7) + 0.01; R.add(CG.oct, pick([PAL.cyan, PAL.gold, 0xffffff]), 0.03, 0.03, 0.03, Math.sin(a) * rr, y, Math.cos(a) * rr); } R.fx(0);
-  R.add(CG.sph, ROBE, 0.32, 0.26, 0.26, 0, 1.45, 0);
-  R.add(CG.cone, ROBE2, 0.36, 0.9, 0.36, 0, 2.05, -0.06, -0.25, 0, 0, 0.5);                             // capucha alta
-  R.add(CG.sph, PAL.deep, 0.22, 0.26, 0.12, 0, 1.75, 0.13);
-  R.fx(0.9).add(CG.sph, 0xbfe8ff, 0.17, 0.21, 0.06, 0, 1.75, 0.2).fx(0);                                 // cara de espejo
-  R.add(CG.box, PAL.deep, 0.012, 0.22, 0.02, 0.03, 1.76, 0.26, 0, 0, 0.45, 0).add(CG.box, PAL.deep, 0.012, 0.14, 0.02, -0.05, 1.7, 0.26, 0, 0, -0.7, 0);   // grietas
-  R.fx(1).add(CG.sph, PAL.violet, 0.035, 0.025, 0.02, -0.06, 1.8, 0.26).add(CG.sph, PAL.violet, 0.035, 0.025, 0.02, 0.06, 1.8, 0.26).fx(0);
-  body.add(rigMesh(R));
-  const arms = [];
-  for (const s of [-1, 1]) {
-    const A = joint(body, 0.3 * s, 1.5, 0); R = Rig();
-    R.add(CG.cone, ROBE2, 0.14, 0.7, 0.14, 0, -0.32, 0, Math.PI, 0, 0, 0.4); R.fx(1).add(CG.sph, PAL.cyan, 0.08, 0.08, 0.08, 0, -0.7, 0).fx(0);
-    A.add(rigMesh(R)); A.rotation.z = s * 0.35; arms.push(A);
+  const S = 2.5, g = new THREE.Group(), root = joint(g, 0, 0, 0); root.scale.setScalar(S);
+  const ROBE = 0x1c1a6a, ROBE2 = 0x2c2aa0, CAPE = 0x120a3a, SILV = 0x7a8ac8, SKIN = 0xc8b4ff;
+  const body = joint(root, 0, 0.25, 0); let R = Rig(), M = Rig();
+  R.add(CG.cone, ROBE, 0.46, 1.6, 0.46, 0, 0.8, 0, 0, 0, 0, 0.6);                                          // túnica
+  R.fx(0.5).add(CG.cylT, SILV, 0.44, 0.05, 0.44, 0, 0.04, 0).fx(0);
+  R.fx(1); for (let i = 0; i < 10; i++) { const y = rand(0.1, 1.2), a = rand(-0.9, 0.9), rr = 0.46 * (1 - y / 1.6) + 0.01; R.add(CG.oct, pick([PAL.cyan, PAL.gold, 0xffffff]), 0.025, 0.025, 0.025, Math.sin(a) * rr, y, Math.cos(a) * rr); } R.fx(0);
+  for (let i = 0; i < 7; i++) {   // capa abierta por delante: paneles que se abren hacia abajo y acaban en punta
+    const a = Math.PI * (0.35 + i / 6 * 1.3), sx = Math.sin(a), sz = Math.cos(a);
+    for (const Q of [R, M]) Q.push(sx * 0.36, 1.55, sz * 0.36, 0, a, 0).push(0, 0, 0, -0.32);
+    R.add(CG.box, i % 2 ? CAPE : ROBE, 0.4, 1.55, 0.04, 0, -0.78, 0, 0, 0, 0, 0.6).add(CG.cone, CAPE, 0.2, 0.35, 0.03, 0, -1.7, 0, Math.PI, 0, 0, 0.3);
+    for (let j = 0; j < 3; j++) M.add(CG.oct, SILV, 0.05 + j * 0.01, 0.09, 0.025, rand(-0.12, 0.12), -0.3 - j * 0.42, 0.03, 0, 0, rand(-0.6, 0.6));   // fragmentos incrustados
+    for (const Q of [R, M]) Q.pop().pop();
   }
-  const ring = joint(body, 0, 1.2, 0); R = Rig();
-  R.fx(0.8); for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; R.add(CG.oct, SILV, 0.08, 0.2, 0.03, Math.sin(a) * 0.95, Math.sin(a * 3) * 0.12, Math.cos(a) * 0.95, 0, a, 0.3, 0.3); }
-  ring.add(rigMesh(R));
-  const glow = glowSprite(PAL.cyan, 0.9); glow.position.set(0, 1.75, 0.3); body.add(glow);
-  Object.assign(g.userData, { root, body, arms, ring, glow, raise: 0 });
+  R.add(CG.sph, ROBE, 0.36, 0.24, 0.28, 0, 1.5, 0);                                                         // hombros
+  for (const s of [-1, 1]) for (let j = 0; j < 3; j++) M.add(CG.oct, SILV, 0.07, 0.2 - j * 0.03, 0.03, s * (0.3 + j * 0.08), 1.62 - j * 0.04, -0.05 + j * 0.06, 0.2, 0, -s * (0.5 + j * 0.35));   // hombreras de esquirlas
+  for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.42; R.add(CG.cone, ROBE2, 0.07, 0.6, 0.05, Math.sin(a) * 0.3, 1.85, -0.18 - Math.cos(a) * 0.05, -0.25, 0, -a * 0.9, 0.5); }   // cuello de puntas
+  R.add(CG.sph, ROBE2, 0.3, 0.32, 0.3, 0, 1.86, -0.04);                                                    // capucha alta
+  R.push(0, 2.05, -0.1, -0.5); R.add(CG.cone, ROBE2, 0.24, 0.75, 0.24, 0, 0.3, 0, 0, 0, 0, 0.5); R.pop();
+  R.add(CG.sph, PAL.deep, 0.24, 0.27, 0.1, 0, 1.82, 0.16);                                                  // sombra de la capucha
+  M.add(CG.sph, SILV, 0.19, 0.24, 0.09, 0, 1.8, 0.22);                                                       // máscara de espejo
+  R.add(CG.box, PAL.deep, 0.012, 0.26, 0.02, 0.04, 1.78, 0.32, 0, 0, 0.45, 0).add(CG.box, PAL.deep, 0.012, 0.16, 0.02, -0.06, 1.7, 0.32, 0, 0, -0.7, 0);   // grietas
+  R.fx(1).add(CG.box, PAL.violet, 0.07, 0.018, 0.02, -0.07, 1.86, 0.315, 0, 0, -0.2).add(CG.box, PAL.violet, 0.07, 0.018, 0.02, 0.07, 1.86, 0.315, 0, 0, 0.2).fx(0);   // ojos rasgados
+  body.add(rigMesh(R)); body.add(mirrorMesh(M));
+  const arms = [], hands = [];
+  for (const s of [-1, 1]) {
+    const A = joint(body, 0.38 * s, 1.55, 0); R = Rig();
+    R.add(CG.cylT, ROBE2, 0.15, 0.62, 0.15, 0, -0.3, 0, Math.PI, 0, 0, 0.4);                                // manga acampanada
+    R.fx(0.5).add(CG.cyl, SILV, 0.12, 0.04, 0.12, 0, -0.6, 0).fx(0);
+    R.push(0, -0.7, 0.02); R.add(CG.sph, SKIN, 0.08, 0.1, 0.05, 0, -0.03, 0);                               // mano abierta: palma y dedos largos
+    for (let f = 0; f < 4; f++) R.add(CG.cyl, SKIN, 0.018, 0.14, 0.018, (f - 1.5) * 0.035, -0.16, 0, 0, 0, (f - 1.5) * 0.22, 0.2);
+    R.add(CG.cyl, SKIN, 0.02, 0.09, 0.02, s * -0.08, -0.07, 0.02, 0, 0, s * 0.9, 0.2); R.pop();
+    A.add(rigMesh(R)); A.rotation.z = s * 0.35; arms.push(A);
+    const h = glowSprite(PAL.cyan, 0.55); h.position.set(0, -0.82, 0.08); A.add(h); hands.push(h);
+  }
+  const ring = joint(body, 0, 1.2, 0); M = Rig();
+  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; M.add(CG.oct, SILV, 0.1, 0.24, 0.03, Math.sin(a) * 1.0, Math.sin(a * 3) * 0.12, Math.cos(a) * 1.0, 0, a, 0.3); }
+  ring.add(mirrorMesh(M));
+  const glow = glowSprite(PAL.violet, 0.8); glow.position.set(0, 1.85, 0.33); body.add(glow);
+  Object.assign(g.userData, { root, body, arms, hands, ring, glow, raise: 0 });
   return g;
 }
 function animMirrorMage(g, e, dt) {
   const u = g.userData; u.body.position.y = 0.25 + Math.sin(time * 2.5) * 0.06; u.ring.rotation.y += dt * (0.8 + u.raise * 3);
   u.body.rotation.x = e.moving ? 0.1 : 0;
   u.arms[0].rotation.set(-u.raise * 2.3, 0, -0.35 - u.raise * 0.6); u.arms[1].rotation.set(-u.raise * 2.3, 0, 0.35 + u.raise * 0.6);
-  u.glow.material.opacity = 0.35 + 0.55 * u.raise + 0.1 * Math.sin(time * 5);
+  u.glow.material.opacity = 0.3 + 0.5 * u.raise + 0.1 * Math.sin(time * 5);
+  for (const h of u.hands) { h.material.opacity = 0.35 + 0.65 * u.raise; h.scale.setScalar(0.55 + 0.5 * u.raise); }
 }
 // Bibliotecario sin Cara (≈7 m): túnica larguísima, cabeza ovalada de marfil sin rasgos, cuatro brazos con libros abiertos
 // y un corro de velas flotando sobre la cabeza.
@@ -509,6 +541,7 @@ BOSS_AI.queen.charge = (e, k, again) => {   // franja hacia ti; al llenarse, la 
 // Pantano = abanico de ácido; Fuego = espiral de fuego
 BOSS_AI.mirrormage.cast = (e, school, nx, nz) => {
   const p = e.g.position, bd = e.bd;
+  for (const h of e.g.userData.hands) h.material.color.setHex({ sueno: PAL.cyan, vacio: PAL.violet, pantano: PAL.acid }[school] || PAL.fire);   // las manos brillan con la escuela copiada
   if (school === 'sueno') { boltRing(p, 16, 6, bd.copy, 'espejo-copia'); setTimeout(() => { if (!e.dead && boss === e) boltRing(p, 16, 6, bd.copy, 'espejo-copia'); }, SIM ? 0 : 450); SND.play('bell'); }
   else if (school === 'vacio') { SND.play('stars'); for (let i = 0; i < 5; i++) { const r = i ? rand(2.5, 7) : 0, an = rand(0, TAU); warnCircle(P.pos.x + Math.cos(an) * r, P.pos.z + Math.sin(an) * r, 2.2, (1.3 + i * 0.1) * e.wk, w => { bossHit(w, bd.copy * 1.5, 'espejo-copia'); shockFx(w.x, w.z, w.r, PAL.violet, PAL.cyan); }, PAL.violet); } }
   else if (school === 'pantano') { const a0 = Math.atan2(nx, nz); for (let i = 0; i < 5; i++) { const an = a0 + (i - 2) * 0.3; warnLine(p.x, p.z, an, 14, 0.8, 0.9 * e.wk, w => { enemyBolt(w.x, w.z, Math.sin(w.ang), Math.cos(w.ang), 10, bd.copy, 1.4, 'espejo-copia'); }, PAL.acid); } }
