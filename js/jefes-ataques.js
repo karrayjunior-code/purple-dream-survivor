@@ -20,7 +20,7 @@ const bossDef = () => STAGE.bosses[bossIdx] && Object.assign({}, STAGE.bosses[bo
 // ---------- Calendario y presentación ----------
 function updateBossSchedule(dt) {
   const d = bossDef();
-  if (!boss && d && time >= d.at) spawnBoss();
+  if (!DUEL && !boss && d && time >= d.at) spawnBoss();
   if (winT > 0 && (winT -= dt) <= 0) showVictory();   // pantalla de victoria poco después de caer el Gigante
 }
 function spawnBoss() {
@@ -55,7 +55,7 @@ function bossDie(e) {
   boss = null; bossIdx++; P.bosses++; qAdd('bosses'); qAdd('b_' + e.type); gainDust(DB.dust.boss); bossLight.intensity = 0; $('bosswrap').style.display = 'none';
   SND.play('bossDie'); SND.music('calm');
   if (e.type === 'giant' && !SIM && stat('b_giant') === 1) setTimeout(() => banner('¡Desbloqueado: Biblioteca Infinita!', 3, 'book'), 3200);   // se abre el escenario 2 (stat b_giant)
-  if (last) { banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '!', 3, info.ic); winT = 2.5; }
+  if (last && !DUEL) { banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '!', 3, info.ic); winT = 2.5; }
   else banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '! Sigue sobreviviendo…', 3, 'star');
 }
 

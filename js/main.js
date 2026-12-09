@@ -44,7 +44,7 @@ function update(dt) {
   { const rg = regen(); if (rg > 0) P.hp = Math.min(P.maxHp, P.hp + rg * dt); }   // regeneración (Cáliz de sangre)
 
   // Aparición de enemigos
-  spawnT -= dt;
+  spawnT -= dt; if (DUEL) { duelTick(dt); spawnT = P.quietT = 9; }   // duelo de prueba: sin oleadas (ui.js)
   if (spawnT <= 0) {
     // Grupos que crecen con el tiempo; el tope de enemigos vivos sigue la curva del diseño (30 → 150 → 300 → 400)
     const t = tEq(), cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * P.capK), n = Math.round((3 + Math.floor(t * 2)) * P.capK);
@@ -58,7 +58,7 @@ function update(dt) {
     if (near < (5 + t) * P.capK) { const cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * P.capK); for (let i = 0; i < (6 + t) * P.capK && enemies.length < cap; i++) spawnEnemy(chooseType()); P.quietT = 5; }
   }
   if ((P.streakT -= dt) <= 0) P.streak = 0;
-  if (STAGE.rule) STAGE.rule(dt);   // regla especial del escenario (casillas negras de la Biblioteca)
+  if (STAGE.rule && !DUEL) STAGE.rule(dt);   // regla especial del escenario (casillas negras de la Biblioteca)
   updateBossSchedule(dt); updateWarns(dt);   // jefes de los minutos 5, 10 y 15 y avisos de sus ataques (jefes-ataques.js)
   updateExtras(dt);   // élites, cofres, altar y setas curativas (cofres.js)
 

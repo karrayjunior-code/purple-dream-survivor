@@ -39,7 +39,7 @@ function eliteDie(e) {
 function updateElites(dt) {
   const E = BAL.elite;
   // en los minutos del diseño; nunca mientras hay un jefe (esperan a que muera) y separados 8 s
-  if (eliteIdx < E.at.length && tEq() * 60 >= E.at[eliteIdx] && !boss && time - eliteLast > 8) { spawnElite(); eliteIdx++; eliteLast = time; }
+  if (!DUEL && eliteIdx < E.at.length && tEq() * 60 >= E.at[eliteIdx] && !boss && time - eliteLast > 8) { spawnElite(); eliteIdx++; eliteLast = time; }
   for (let i = elites.length - 1; i >= 0; i--) {
     const e = elites[i], p = e.g.position, u = e.aura.userData;
     if (e.dead) { scene.remove(e.aura); if (e.warn) scene.remove(e.warn); elites.splice(i, 1); continue; }
@@ -151,7 +151,7 @@ function readyFusion() {
   return null;
 }
 function updateAltar(dt) {
-  if (!altar && time >= 360) spawnAltar();   // si Helioth sigue vivo al minuto 6, el altar sale igualmente
+  if (!DUEL && !altar && time >= 360) spawnAltar();   // si Helioth sigue vivo al minuto 6, el altar sale igualmente
   if (!altar) return;
   // nunca se queda atrás: si te alejas más de 40, reaparece a unos 16 de ti (fuera de pantalla) y lo avisa el indicador
   if (Math.hypot(P.pos.x - altar.x, P.pos.z - altar.z) > 40 && state === 'play') {

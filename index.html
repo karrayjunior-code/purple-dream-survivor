@@ -248,6 +248,7 @@
   .cschip.locked .ico{filter:brightness(0) drop-shadow(0 0 2px #7a1cff)}
   .cschip.on{box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px var(--gold),0 0 12px rgba(255,179,0,.6)}
   #csGo:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+  #duel{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:560px}#duel .btn{font-size:18px;padding:4px 12px 6px}#duel .btn svg{width:20px;height:20px;vertical-align:-4px;margin-right:4px}
   #modes{display:flex;flex-direction:column;align-items:center;gap:10px}
   #modes .btn{min-width:260px;font-size:26px;padding:8px 30px 10px}
   #modes .btn small{display:block;font-family:'Pix',monospace;font-size:17px;color:#e2c4ff;letter-spacing:0}
@@ -380,6 +381,8 @@
     <button class="btn" id="playBtn">Jugar</button>
     <button class="btn btn2" id="stageBtn"></button>
     <div id="modes" class="hidden"></div>
+    <button class="btn btn2 hidden" id="duelBtn">Duelo 1 vs 1 (prueba)</button>
+    <div id="duel" class="hidden"></div>
     <div class="pbtns menurow"><button class="btn btn2" id="treeBtn">Árbol de los Sueños</button><button class="btn btn2" id="questBtn">Misiones</button></div>
     <button class="linkbtn" id="creditsBtn">Créditos</button>
     <button class="linkbtn qbtn" id="qBtn"></button>
@@ -408,7 +411,7 @@
   <h2>Pausa</h2>
   <div class="build frame" id="buildBox"></div>
   <div class="build grim frame hidden" id="grimBox"></div>
-  <div class="pbtns"><button class="btn" id="resumeBtn">Seguir</button><button class="btn btn2" id="grimBtn">Grimorio</button></div>
+  <div class="pbtns"><button class="btn" id="resumeBtn">Seguir</button><button class="btn btn2" id="grimBtn">Grimorio</button><button class="btn btn2 hidden" id="duelMenu">Menú</button></div>
   <button class="linkbtn qbtn" id="qBtn2"></button>
 </div>
 
@@ -474,27 +477,27 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="js/base.js?v=11"></script>
-<script src="js/sonido.js?v=11"></script>
-<script src="js/render.js?v=11"></script>
-<script src="js/personajes.js?v=11"></script>
-<script src="js/jefes.js?v=11"></script>
-<script src="js/mundo.js?v=11"></script>
-<script src="js/particulas.js?v=11"></script>
-<script src="js/enemigos.js?v=11"></script>
-<script src="js/jugador.js?v=11"></script>
-<script src="js/datos.js?v=11"></script>
-<script src="js/juego.js?v=11"></script>
-<script src="js/progreso.js?v=11"></script>
-<script src="js/poderes.js?v=11"></script>
-<script src="js/cofres.js?v=11"></script>
-<script src="js/dones.js?v=11"></script>
-<script src="js/jefes-ataques.js?v=11"></script>
-<script src="js/biblioteca.js?v=11"></script>
-<script src="js/ui.js?v=11"></script>
-<script src="js/seleccion.js?v=11"></script>
-<script src="js/arbol.js?v=11"></script>
-<script src="js/sim.js?v=11"></script>
-<script src="js/main.js?v=11"></script>
+<script src="js/base.js?v=12"></script>
+<script src="js/sonido.js?v=12"></script>
+<script src="js/render.js?v=12"></script>
+<script src="js/personajes.js?v=12"></script>
+<script src="js/jefes.js?v=12"></script>
+<script src="js/mundo.js?v=12"></script>
+<script src="js/particulas.js?v=12"></script>
+<script src="js/enemigos.js?v=12"></script>
+<script src="js/jugador.js?v=12"></script>
+<script src="js/datos.js?v=12"></script>
+<script src="js/juego.js?v=12"></script>
+<script src="js/progreso.js?v=12"></script>
+<script src="js/poderes.js?v=12"></script>
+<script src="js/cofres.js?v=12"></script>
+<script src="js/dones.js?v=12"></script>
+<script src="js/jefes-ataques.js?v=12"></script>
+<script src="js/biblioteca.js?v=12"></script>
+<script src="js/ui.js?v=12"></script>
+<script src="js/seleccion.js?v=12"></script>
+<script src="js/arbol.js?v=12"></script>
+<script src="js/sim.js?v=12"></script>
+<script src="js/main.js?v=12"></script>
 </body>
 </html>

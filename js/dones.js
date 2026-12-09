@@ -118,7 +118,7 @@ function pickItem(i) {
 
 // ---------- Cofre maldito: aparece al azar lejos del jugador si te queda hueco de objeto ----------
 function updateCurse() {
-  if (time >= curseNext && !boss && P.items.length < MAX_ITEMS && !chests.some(c => c.kind === 'cursed')) {
+  if (!DUEL && time >= curseNext && !boss && P.items.length < MAX_ITEMS && !chests.some(c => c.kind === 'cursed')) {
     curseNext = time + rand(BAL.curse.every[0], BAL.curse.every[1]);
     const q = edgePoint(20, 32); dropChest(q.x, q.z, 'cursed', { curse: pick(Object.keys(DB.curses)) });
   }

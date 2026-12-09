@@ -39,6 +39,7 @@ const qAdd = (k, v = 1) => { P.q[k] = (P.q[k] || 0) + v; };
 const LOCKS = {}; for (const q of DB.quests) if (q.un) LOCKS[q.un] = q;
 // TEMPORAL para probar: todo desbloqueado (escenarios, dificultades, personajes, poderes y reliquias). Poner a false antes de publicar.
 const TEST_ALL = true;
+let DUEL = null;   // modo prueba: duelo 1 vs 1 { t: tipo, boss, i } (ui.js); null = partida normal
 const avail = (kind, k) => { const q = LOCKS[kind + ':' + k]; return !q || (SIM ? !SIM.locked : TEST_ALL || !!SAVE.quests[q.id]); };
 const questDone = k => TEST_ALL || !DB.chars[k].q || stat(DB.chars[k].q) >= DB.chars[k].n;   // misión del personaje
 const owned = k => TEST_ALL || !!SAVE.chars[k];                                                 // comprado con Polvo
