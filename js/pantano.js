@@ -439,9 +439,9 @@ function buildLivingTree() {
   R.fx(0.4); for (let i = 0; i < 10; i++) { const a = rand(-1.2, 1.2); R.add(CG.box, PAL.acid, 0.03, rand(0.3, 0.8), 0.03, Math.sin(a) * 0.45, 2.3, Math.cos(a) * 0.45, 0, 0, rand(-0.1, 0.1), 0.6); } R.fx(0);   // musgo
   body.add(rigMesh(R, barkMat));
   const legs = [];
-  for (const s of [-1, 1]) {   // raíces abiertas, agrupadas en dos patas que se alternan
-    const L = joint(root, 0.25 * s, 0, 0); R = Rig();
-    for (let i = 0; i < 4; i++) { const a = s * (0.25 + i * 0.85); R.push(Math.sin(a) * 0.4 - 0.25 * s, 0.25, Math.cos(a) * 0.4, 0, a, 0).push(0, 0, 0, 1.2).fx(0, 1).add(CG.cylT, BK, 0.14, 1.1, 0.14, 0, 0.5, 0, Math.PI, 0, 0).fx(0).pop().pop(); }
+  for (const s of [-1, 1]) {   // dos tronquitos de pie bajo el tronco
+    const L = joint(root, 0.3 * s, 0, 0); R = Rig();
+    R.fx(0, 1).add(CG.cylT, BK2, 0.2, 0.6, 0.2, 0, 0.3, 0, 0, s, 0, 0.4).add(CG.cylT, BK, 0.26, 0.14, 0.3, 0, 0.07, 0.04, 0, s, 0, 0.4).fx(0);
     L.add(rigMesh(R, barkMat)); legs.push(L);
   }
   const arms = [];
@@ -463,7 +463,7 @@ function buildLivingTree() {
 }
 function animLivingTree(g, e, dt) {
   const u = g.userData, w = walkStep(u, e, dt, 3, 0.35, 0.2);
-  u.body.position.y = w * 0.1; u.body.rotation.y = Math.sin(u.wph) * u.wk * 0.12;
+  u.body.position.y = 0.5 + w * 0.1; u.body.rotation.y = Math.sin(u.wph) * u.wk * 0.12;
   u.body.rotation.z = Math.sin(time * 0.8) * 0.04 + Math.sin(u.wph) * u.wk * 0.06; u.body.rotation.x = u.slam * 0.25 + (e.moving ? 0.05 : 0);
   u.crown.rotation.set(Math.sin(time * 0.7) * 0.06, time * 0.1, Math.sin(time * 0.9) * 0.06);
   u.arms.forEach((A, i) => { const s = i ? 1 : -1; A.rotation.set(-u.raise * 2.4 - u.slam * 1.4 + Math.sin(time * 1.5 + i) * 0.1, 0, s * (0.7 + u.raise * 0.6)); });
