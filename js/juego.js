@@ -125,7 +125,7 @@ function enemiesNear(x, z, r) {
 }
 function hurtArea(x, z, r, dmg, src) { for (const e of enemiesNear(x, z, r + 0.3)) hurt(e, dmg, src); }
 function damagePlayer(d, src) {
-  if (src && src.startsWith('helioth') && P.items.includes('dragonScale')) return;   // Escama del Dragón Antiguo: inmune al fuego
+  if (src && /^(helioth|dragón)/.test(src) && P.items.includes('dragonScale')) return;   // Escama del Dragón Antiguo: inmune al fuego
   if (Math.random() < bonus('dodge')) { burst(P.pos.x, 1.2, P.pos.z, 6, 0xe2c4ff, 2, 1, 0.3); return; }   // esquiva (aún sin fuentes)
   d = Math.max(1, d * MODE.dmg * STAGE.mul - armor());   // daño de la dificultad y del escenario   // armadura: resta por golpe, mínimo 1 de daño
   if (src) P.hurtBy[src] = (P.hurtBy[src] || 0) + d; if (SIM && boss) SIM.cur.bossHurt[boss.idx] = (SIM.cur.bossHurt[boss.idx] || 0) + d / P.maxHp;   // vida perdida contra cada jefe

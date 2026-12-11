@@ -68,7 +68,12 @@ function showVictory() {
   const best = Math.max(getBest(), time); setBest(best);
   const mi = DB.modes.indexOf(MODE), unl = mi + 1 < DB.modes.length && getUnlock() <= mi;   // gana una dificultad: se abre la siguiente
   if (unl) setUnlock(mi + 1);
-  const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`;
+  const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`, fin = STAGE.k === 'abyss', lastB = BOSS_INFO[STAGE.bosses[STAGE.bosses.length - 1].type];
+  // El Soñador: pantalla final especial del juego (fondo de galaxia, epílogo y créditos)
+  $('win').classList.toggle('finale', fin); $('winCredits').classList.toggle('hidden', !fin);
+  $('winTitle').textContent = fin ? 'El sueño ha terminado' : '¡Has vencido al sueño!';
+  $('winHint').innerHTML = fin ? 'El Soñador abre por fin los ojos… y todo lo que has recorrido —el prado morado, la biblioteca infinita, el pantano ácido y este abismo— se deshace en estrellas.<br>Ya no eres parte de su sueño: <b>ahora el sueño es tuyo</b>.'
+    : lastB.full + ' ha caído. ¿Te atreves a seguir soñando?';
   $('winStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + dustRow() + dmgRowsHtml() + (unl ? `<span class="rec">¡Desbloqueado: ${DB.modes[mi + 1].name}!</span>` : '');
   refreshMenu();
   $('win').classList.remove('hidden');

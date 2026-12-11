@@ -238,8 +238,8 @@ function gameOver() {
 }
 
 // ---------- Modo prueba: duelo 1 vs 1 contra cualquier enemigo o jefe (solo con TEST_ALL) ----------
-const DUEL_N = { goblin: 'Goblin', eye: 'Ojo flotante', gnome: 'Gnomo raro', skeleton: 'Esqueleto', hooded: 'Encapuchado', pawn: 'Peón', book: 'Libro volador', knight: 'Caballo', candle: 'Vela andante', bishop: 'Alfil', toad: 'Sapo', gmoth: 'Polilla gigante', sporeling: 'Seta andante', slug: 'Babosa', flytrap: 'Planta carnívora' };
-const DUEL_I = { goblin: 'skull', eye: 'eye', gnome: 'gnome', skeleton: 'skull', hooded: 'hood', pawn: 'pawn', book: 'book', knight: 'knight', candle: 'candle', bishop: 'bishop', toad: 'toad', gmoth: 'moths', sporeling: 'shroom', slug: 'slug', flytrap: 'flytrap' };
+const DUEL_N = { goblin: 'Goblin', eye: 'Ojo flotante', gnome: 'Gnomo raro', skeleton: 'Esqueleto', hooded: 'Encapuchado', pawn: 'Peón', book: 'Libro volador', knight: 'Caballo', candle: 'Vela andante', bishop: 'Alfil', toad: 'Sapo', gmoth: 'Polilla gigante', sporeling: 'Seta andante', slug: 'Babosa', flytrap: 'Planta carnívora', sstar: 'Estrella fugaz', vknight: 'Caballero del vacío', jelly: 'Medusa estelar', asteroid: 'Asteroide', manyeye: 'Ojos múltiples' };
+const DUEL_I = { goblin: 'skull', eye: 'eye', gnome: 'gnome', skeleton: 'skull', hooded: 'hood', pawn: 'pawn', book: 'book', knight: 'knight', candle: 'candle', bishop: 'bishop', toad: 'toad', gmoth: 'moths', sporeling: 'shroom', slug: 'slug', flytrap: 'flytrap', sstar: 'sstar', vknight: 'vknight', jelly: 'jelly', asteroid: 'asteroid', manyeye: 'manyeye' };
 let duelT = 0;
 $('duelBtn').classList.toggle('hidden', !TEST_ALL);
 $('duelBtn').onclick = () => {
@@ -265,3 +265,4 @@ function duelTick(dt) {
   duelT = 2;
 }
 $('duelMenu').onclick = () => { SND.pause(false); toMenu(); };
+$('winCredits').onclick = () => $('creditsBtn').onclick();   // pantalla final del juego (El Soñador)

@@ -111,8 +111,11 @@ const SND = (() => {
   // Pantano Ácido (escenario 3): bordón grave en mi frigio, gotas que caen con eco y croar de sapos; jefe con tambores tribales y bajo ácido
   const SWP = { bpm: 66, chords: [[52, 55, 59, 62], [53, 57, 60, 64], [50, 53, 57, 60], [52, 56, 59, 62]] };   // Em7 · Fmaj7 · Dm7 · E7
   const SWPB = { bpm: 132, chords: [[40, 43, 47], [41, 45, 48], [40, 43, 47], [38, 41, 45]] };               // Em · F · Em · Dm
+  // Abismo Estelar (escenario 4): bordón grave, campanas de cristal con mucho eco y barridos cósmicos; jefe con arpegio rápido y coro
+  const ABY = { bpm: 60, chords: [[49, 56, 61, 63], [45, 52, 57, 59], [47, 54, 59, 61], [44, 51, 56, 58]] };   // C#m9 · Amaj9 · Bsus2 · G#m
+  const ABYB = { bpm: 140, chords: [[37, 40, 44], [33, 37, 40], [35, 38, 42], [32, 35, 39]] };               // C#m · A · Bm · G#m
   const stK = () => typeof STAGE === 'undefined' ? 'dream' : STAGE.k;
-  const SONGS = { dream: [CALM, calmStep, BOSS, bossStep], library: [LIB, libStep, LIBB, libBossStep], swamp: [SWP, swampStep, SWPB, swampBossStep] };
+  const SONGS = { dream: [CALM, calmStep, BOSS, bossStep], library: [LIB, libStep, LIBB, libBossStep], swamp: [SWP, swampStep, SWPB, swampBossStep], abyss: [ABY, abyssStep, ABYB, abyssBossStep] };
   let mode = null, step = 0, next = 0;
   function music(m) {
     if (!ctx) return; const t = ctx.currentTime;
@@ -178,6 +181,24 @@ const SND = (() => {
     if (b % 2 === 0) tone({ f: mtof(ch[0] - 12 + (b === 12 ? 3 : 0)), type: 'sawtooth', d: 0.14, v: 0.11, t, out: bossBus });   // bajo
     const ac = [0, 2, 1, 2, 0, 1, 2, 1], m = ch[ac[b % 8]] + 24;
     if (b % 2 === 0) tone({ f: mtof(m), f2: b === 8 ? mtof(m + 5) : undefined, type: 'square', a: 0.003, d: 0.12, v: 0.03, t, out: bossBus, echo: 0.3 });   // línea ácida
+  }
+  function abyssStep(s, t) {
+    const bar = Math.floor(s / 16), ch = ABY.chords[Math.floor(bar / 2) % 4], b = s % 32;
+    if (b === 0) { pad(ch, t, 60 / ABY.bpm * 8, calmBus); tone({ f: mtof(ch[0] - 24), type: 'sine', a: 1.5, d: 6, v: 0.18, t, out: calmBus }); }
+    if (s % 3 === 0 && Math.random() < 0.45) { const m = ch[Math.random() * 4 | 0] + 24 + (Math.random() < 0.3 ? 12 : 0);   // campanas de cristal
+      tone({ f: mtof(m), type: 'sine', a: 0.005, d: 1.6, v: 0.04, t, out: calmBus, echo: 0.75 }); tone({ f: mtof(m) * 2.76, type: 'sine', d: 0.4, v: 0.008, t, out: calmBus }); }
+    if (s % 128 === 64) noise({ type: 'bandpass', f: 300, f2: 3000, q: 4, a: 2, d: 2.5, v: 0.05, t, out: calmBus, echo: 0.6 });   // barrido cósmico
+    if (s % 64 === 40) tone({ f: mtof(ch[2] + 36), f2: mtof(ch[2] + 24), type: 'sine', a: 1, d: 3, v: 0.025, t, out: calmBus, echo: 0.7 });   // estrella que cae
+  }
+  function abyssBossStep(s, t) {
+    const bar = Math.floor(s / 16), ch = ABYB.chords[bar % 4], b = s % 16;
+    if (b % 4 === 0) tone({ f: 150, f2: 38, type: 'sine', d: 0.24, v: 0.5, t, out: bossBus });                                      // bombo
+    if (b === 4 || b === 12) noise({ f: 2200, q: 0.9, d: 0.12, v: 0.2, t, out: bossBus, echo: 0.35 });
+    if (b % 2 === 1) noise({ type: 'highpass', f: 8000, d: 0.025, v: 0.05, t, out: bossBus });
+    if (b % 2 === 0) tone({ f: mtof(ch[0] - 12 + (b === 14 ? 12 : 0)), type: 'sawtooth', d: 0.13, v: 0.1, t, out: bossBus });     // bajo
+    if (b === 0 && bar % 2 === 0) for (const m of ch) tone({ f: mtof(m + 24), type: 'triangle', a: 0.3, d: 1.6, v: 0.035, t, out: bossBus, echo: 0.4 });   // coro
+    const arp = [0, 1, 2, 1], m = ch[arp[b % 4]] + 36 + (b >= 8 ? 12 : 0);
+    tone({ f: mtof(m), type: 'sine', a: 0.002, d: 0.09, v: 0.035, t, out: bossBus, echo: 0.3 });                                    // arpegio de estrellas
   }
   function bossStep(s, t) {
     const bar = Math.floor(s / 16), ch = BOSS.chords[bar % 4], b = s % 16;

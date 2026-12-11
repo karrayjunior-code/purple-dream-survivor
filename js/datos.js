@@ -100,7 +100,9 @@ const DB = {
     queenPiece:    { active: true, ic: 'queen',       name: 'Pieza de la Reina',         desc: 'El Suelo de ajedrez aparece donde mueren élites y jefes.', from: 'Reina Blanca', pool: ['gnomeking', 'queen'], rarity: 'epico' },
     mageMirror:    { active: true, ic: 'magemirror',  name: 'Espejo del Mago',           desc: 'Copia al azar uno de tus poderes al 50%.', from: 'Mago Espejo', pool: ['giant', 'mirrormage'], rarity: 'legendario' },
     motherRoot:    { active: true, ic: 'root',        name: 'Raíz Madre',                desc: 'Regeneras 1% de vida por segundo sobre hierba o musgo.', from: 'Árbol Vivo', pool: ['livingtree'], rarity: 'epico' },
-    dragonScale:   { active: true, ic: 'dragonscale', name: 'Escama del Dragón Antiguo', desc: 'Inmune al fuego; tus poderes de Fuego +30% de daño.', from: 'Dragón', pool: ['helioth'], rarity: 'legendario' },
+    dragonScale:   { active: true, ic: 'dragonscale', name: 'Escama del Dragón Antiguo', desc: 'Inmune al fuego; tus poderes de Fuego +30% de daño.', from: 'Dragón', pool: ['dragon'], rarity: 'legendario' },
+    moonTear:      { active: true, ic: 'moontear',    name: 'Lágrima de Luna',           desc: '+15% duración y +25% imán.', from: 'Luna Durmiente', pool: ['sleepmoon'], rarity: 'epico', mods: { dur: 0.15, magnet: 0.25 } },
+    dreamerEye:    { active: true, ic: 'dreamereye',  name: 'Ojo del Soñador',           desc: '+15% daño y +10% suerte.', from: 'El Soñador', pool: ['dreamer'], rarity: 'legendario', mods: { dmg: 0.15, luck: 0.1 } },
     facelessTome: { active: true, ic: 'tome',        name: 'Libro sin Rostro',          desc: '+20% exp y −8% recarga.', from: 'Bibliotecario sin Cara', pool: ['librarian'], rarity: 'epico', mods: { xp: 0.2, cd: 0.08 } },
     sporeHeart:    { active: true, ic: 'sporeheart',  name: 'Corazón de Espora',         desc: '+12% área y +0,3 vida por segundo.', from: 'Madre Seta', pool: ['mothershroom'], rarity: 'epico', mods: { area: 0.12, regen: 0.3 } },
     crystalScale:  { active: true, ic: 'snakescale',  name: 'Escama de Cristal',         desc: '+2 armadura y +15% velocidad de proyectil.', from: 'Serpiente de Cristal', pool: ['crystalsnake'], rarity: 'epico', mods: { armor: 2, projSpd: 0.15 } },
@@ -182,6 +184,9 @@ const DB = {
     squares: { every: 20, warn: 2.5, dmg: 8, eK: 0.35, size: 3.2 },
     // Pantano: velocidad del jugador dentro de los charcos de ácido (y de los que dejan babosas, esporas y frutos)
     acid: { slow: 0.55 },
+    // Abismo: gravedad hacia el centro del mapa (m/s): k por metro de distancia hasta 'max'; cada 'every' s, 'warn' s de aviso
+    // y una marea de 'tide' s con la gravedad ×tideK
+    gravity: { k: 0.03, max: 2.2, every: 24, warn: 2, tide: 4, tideK: 1.8 },
     hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
     // Setas curativas: cada 30-45 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
     heal: { every: [30, 45], max: 3, pct: 0.2, grow: 2 },
@@ -222,7 +227,13 @@ DB.stages = [
     bosses: [
       { type: 'mothershroom', hp: 1000,  dmg: 4,  spore: 6, sprout: 7, puff: 3 },
       { type: 'crystalsnake', hp: 9000,  dmg: 12, dash: 14, shard: 9, spike: 14 },
-      { type: 'livingtree',   hp: 45000, dmg: 14, root: 18, grasp: 22, fruit: 12 } ] } ];
+      { type: 'livingtree',   hp: 45000, dmg: 14, root: 18, grasp: 22, fruit: 12 } ] },
+  // Abismo Estelar: oleadas, mundo, enemigos, jefes y regla (gravedad hacia el centro) en js/abismo.js. Se abre al vencer al Árbol Vivo.
+  { k: 'abyss', name: 'Abismo Estelar', ic: 'sleepmoon', mul: 2.5, q: 'b_livingtree', need: 'Vence al Árbol Vivo', intro: 'Caes en el Abismo Estelar…', summon: ['sstar', 'vknight', 'manyeye'], elites: ['sstar', 'vknight', 'jelly', 'asteroid'],
+    bosses: [
+      { type: 'sleepmoon', hp: 700,   dmg: 4,  star: 3, dust: 5, cres: 6, eclipse: 8 },
+      { type: 'dragon',    hp: 9000,  dmg: 12, breath: 14, dive: 18, meteor: 10 },
+      { type: 'dreamer',   hp: 45000, dmg: 14, eye: 14, ray: 16, mem: 16, blink: 18 } ] } ];
 let STAGE = DB.stages[0];
 // Personajes (Fase 5): poder inicial, bonus fijos (mods, se suman en bonus() con los topes de DB.caps), rasgo por nivel
 // lv = [tipo, valor por nivel, cada cuántos niveles (opcional)] y misión para desbloquear (q: contador de 'pds_quest', n: meta).
