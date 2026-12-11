@@ -345,8 +345,14 @@ function buildMotherShroom() {
   for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; R.add(CG.cone, STD, 0.12, 0.5, 0.05, Math.sin(a) * 0.42, 1.75, Math.cos(a) * 0.42, Math.PI - Math.cos(a) * 0.35, a, 0, 0.3); }   // faldilla
   for (const s of [-1, 1]) { R.add(CG.sph, PAL.deep, 0.14, 0.17, 0.06, 0.17 * s, 1.35, 0.4, 0, 0, s * 0.25); R.fx(1).add(CG.sph, PAL.acid, 0.09, 0.11, 0.05, 0.17 * s, 1.35, 0.43).fx(0).add(CG.sph, 0x0a0006, 0.03, 0.06, 0.03, 0.17 * s, 1.35, 0.47); R.add(CG.box, 0x3a1a6a, 0.2, 0.04, 0.04, 0.17 * s, 1.55, 0.42, 0, 0, -s * 0.35, 0); }
   R.add(CG.sph, 0x12040a, 0.15, 0.1, 0.06, 0, 1.0, 0.43);
-  for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, x = Math.sin(a) * rand(0.8, 1.2), z = Math.cos(a) * rand(0.8, 1.2), h = rand(0.15, 0.4); R.add(CG.cyl, ST, 0.04, h, 0.04, x, h / 2, z); R.add(CG.half, pick([PAL.violet, PAL.acid, PAL.fire]), h * 0.5, h * 0.35, h * 0.5, x, h, z); }
   body.add(rigMesh(R));
+  const legs = [];
+  for (const s of [-1, 1]) {   // pies de micelio que asoman bajo el pie
+    const L = joint(root, 0.38 * s, 0, 0); R = Rig();
+    R.fx(0, 1).add(CG.half, STD, 0.32, 0.26, 0.5, 0, 0, 0.3, 0, 0, 0, 0.4).fx(0);
+    for (let f = 0; f < 3; f++) R.add(CG.cone, STD, 0.06, 0.22, 0.06, (f - 1) * 0.13, 0.05, 0.8, Math.PI / 2, 0, 0, 0.3);
+    L.add(rigMesh(R)); legs.push(L);
+  }
   const arms = [];
   for (const s of [-1, 1]) {
     const A = joint(body, 0.46 * s, 1.65, 0); R = Rig();
@@ -361,13 +367,20 @@ function buildMotherShroom() {
   R.fx(1); for (let i = 0; i < 22; i++) { const a = i * 2.4, rr = 0.25 + (i % 6) * 0.2; R.add(CG.sph, i % 3 ? PAL.gold : PAL.acid, 0.1, 0.05, 0.1, Math.sin(a) * rr, Math.sqrt(Math.max(0, 1 - (rr / 1.45) ** 2)) * 0.95, Math.cos(a) * rr); } R.fx(0);
   cap.add(rigMesh(R));
   const glow = glowSprite(PAL.acid, 1.6); glow.position.set(0, 1.35, 0.6); body.add(glow);
-  Object.assign(g.userData, { root, body, cap, arms, glow, raise: 0, slam: 0 });
+  Object.assign(g.userData, { root, body, cap, arms, legs, glow, raise: 0, slam: 0, wph: 0, wk: 0 });
   return g;
 }
+// Paso de jefe: alterna u.legs (adelante/atrás y levantar) mientras e.moving; devuelve el rebote 0-1 del cuerpo.
+function walkStep(u, e, dt, sp, stride, lift) {
+  lerpTo(u, 'wk', e.moving ? 1 : 0, dt, 5); if (u.wk > 0.01) u.wph += dt * sp;
+  u.legs.forEach((L, i) => { const ph = u.wph + i * Math.PI; L.position.z = Math.sin(ph) * stride * u.wk; L.position.y = Math.max(0, Math.cos(ph)) * lift * u.wk; L.rotation.x = -Math.cos(ph) * 0.25 * u.wk; });
+  return Math.abs(Math.sin(u.wph)) * u.wk;
+}
 function animMotherShroom(g, e, dt) {
-  const u = g.userData; u.body.position.y = Math.sin(time * 1.8) * 0.04;
+  const u = g.userData, w = walkStep(u, e, dt, 4.5, 0.3, 0.14);
+  u.body.position.y = Math.sin(time * 1.8) * 0.04 + w * 0.08;
   u.cap.scale.set(1 + u.slam * 0.08, 1 + Math.sin(time * 2.2) * 0.04 - u.slam * 0.2 + u.raise * 0.08, 1 + u.slam * 0.08); u.cap.rotation.z = Math.sin(time * 0.9) * 0.05;
-  u.body.rotation.x = e.moving ? 0.06 : 0; u.body.rotation.z = Math.sin(time * 1.5) * 0.03;
+  u.body.rotation.x = e.moving ? 0.06 : 0; u.body.rotation.z = Math.sin(time * 1.5) * 0.03 + Math.sin(u.wph) * u.wk * 0.09;
   u.arms.forEach((A, i) => { const s = i ? 1 : -1; A.rotation.set(-u.raise * 2.2 + u.slam * 0.6 + Math.sin(time * 2 + i) * 0.1, 0, s * (0.45 + u.raise * 0.5)); });
   u.glow.material.opacity = 0.3 + 0.6 * Math.max(u.raise, u.slam);
   if (!SIM && Math.random() < 0.25) emit(g.position.x + rand(-3, 3), rand(4, 7), g.position.z + rand(-3, 3), rand(-0.3, 0.3), -0.3, rand(-0.3, 0.3), pick([PAL.acid, PAL.gold]), 1.4);   // esporas
@@ -416,7 +429,6 @@ function buildLivingTree() {
   const S = 2.2, g = new THREE.Group(), root = joint(g, 0, 0, 0); root.scale.setScalar(S);
   const BK = 0x3a1a40, BK2 = 0x24102c, LEAF = 0x2f7a12, LEAF2 = 0x5a1a9a;
   const body = joint(root, 0, 0, 0); let R = Rig();
-  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; R.push(Math.sin(a) * 0.4, 0.25, Math.cos(a) * 0.4, 0, a, 0).push(0, 0, 0, 1.2).fx(0, 1).add(CG.cylT, BK, 0.14, 1.1, 0.14, 0, 0.5, 0, Math.PI, 0, 0).fx(0).pop().pop(); }
   for (let i = 0; i < 5; i++) R.fx(0, 1).add(CG.cylT, i % 2 ? BK : BK2, 0.6 - i * 0.07, 0.62, 0.6 - i * 0.07, Math.sin(i * 1.7) * 0.04, 0.3 + i * 0.55, 0, 0, i * 0.5, Math.sin(i) * 0.05, 0.4).fx(0);
   for (const s of [-1, 1]) {
     R.add(CG.sph, 0x0a0006, 0.15, 0.11, 0.07, 0.19 * s, 1.85, 0.47); R.fx(1).add(CG.sph, PAL.fire, 0.06, 0.06, 0.04, 0.19 * s, 1.85, 0.51).fx(0);
@@ -426,6 +438,12 @@ function buildLivingTree() {
   for (let i = 0; i < 5; i++) R.add(CG.cone, 0x8a6a4a, 0.03, 0.1, 0.03, (i - 2) * 0.08, 1.43, 0.52, Math.PI, 0, 0, 0);
   R.fx(0.4); for (let i = 0; i < 10; i++) { const a = rand(-1.2, 1.2); R.add(CG.box, PAL.acid, 0.03, rand(0.3, 0.8), 0.03, Math.sin(a) * 0.45, 2.3, Math.cos(a) * 0.45, 0, 0, rand(-0.1, 0.1), 0.6); } R.fx(0);   // musgo
   body.add(rigMesh(R, barkMat));
+  const legs = [];
+  for (const s of [-1, 1]) {   // raíces abiertas, agrupadas en dos patas que se alternan
+    const L = joint(root, 0.25 * s, 0, 0); R = Rig();
+    for (let i = 0; i < 4; i++) { const a = s * (0.25 + i * 0.85); R.push(Math.sin(a) * 0.4 - 0.25 * s, 0.25, Math.cos(a) * 0.4, 0, a, 0).push(0, 0, 0, 1.2).fx(0, 1).add(CG.cylT, BK, 0.14, 1.1, 0.14, 0, 0.5, 0, Math.PI, 0, 0).fx(0).pop().pop(); }
+    L.add(rigMesh(R, barkMat)); legs.push(L);
+  }
   const arms = [];
   for (const s of [-1, 1]) {
     const A = joint(body, 0.5 * s, 2.2, 0); R = Rig();
@@ -440,11 +458,13 @@ function buildLivingTree() {
   R.fx(0.35); for (let i = 0; i < 12; i++) { const a = i * 0.52; R.add(CG.box, 0x6ad012, 0.035, rand(0.4, 1.0), 0.035, Math.sin(a) * 0.9, -0.2, Math.cos(a) * 0.9, 0, 0, 0, 0.6); } R.fx(0);
   crown.add(rigMesh(R, barkMat));
   const glow = glowSprite(PAL.fire, 1.2); glow.position.set(0, 1.85, 0.6); body.add(glow);
-  Object.assign(g.userData, { root, body, arms, crown, glow, raise: 0, slam: 0 });
+  Object.assign(g.userData, { root, body, arms, crown, legs, glow, raise: 0, slam: 0, wph: 0, wk: 0 });
   return g;
 }
 function animLivingTree(g, e, dt) {
-  const u = g.userData; u.body.rotation.z = Math.sin(time * 0.8) * 0.04; u.body.rotation.x = u.slam * 0.25 + (e.moving ? 0.05 : 0);
+  const u = g.userData, w = walkStep(u, e, dt, 3, 0.35, 0.2);
+  u.body.position.y = w * 0.1; u.body.rotation.y = Math.sin(u.wph) * u.wk * 0.12;
+  u.body.rotation.z = Math.sin(time * 0.8) * 0.04 + Math.sin(u.wph) * u.wk * 0.06; u.body.rotation.x = u.slam * 0.25 + (e.moving ? 0.05 : 0);
   u.crown.rotation.set(Math.sin(time * 0.7) * 0.06, time * 0.1, Math.sin(time * 0.9) * 0.06);
   u.arms.forEach((A, i) => { const s = i ? 1 : -1; A.rotation.set(-u.raise * 2.4 - u.slam * 1.4 + Math.sin(time * 1.5 + i) * 0.1, 0, s * (0.7 + u.raise * 0.6)); });
   u.glow.material.opacity = 0.35 + 0.6 * Math.max(u.raise, u.slam);
