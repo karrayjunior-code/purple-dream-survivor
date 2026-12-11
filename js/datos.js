@@ -229,9 +229,9 @@ DB.stages = [
       { type: 'crystalsnake', hp: 9000,  dmg: 12, dash: 14, shard: 9, spike: 14 },
       { type: 'livingtree',   hp: 45000, dmg: 14, root: 18, grasp: 22, fruit: 12 } ] },
   // Abismo Estelar: oleadas, mundo, enemigos, jefes y regla (gravedad hacia el centro) en js/abismo.js. Se abre al vencer al Árbol Vivo.
-  { k: 'abyss', name: 'Abismo Estelar', ic: 'sleepmoon', mul: 2.5, q: 'b_livingtree', need: 'Vence al Árbol Vivo', intro: 'Caes en el Abismo Estelar…', summon: ['sstar', 'vknight', 'manyeye'], elites: ['sstar', 'vknight', 'jelly', 'asteroid'],
+  { k: 'abyss', name: 'Abismo Estelar', ic: 'sleepmoon', mul: 2.5, q: 'b_livingtree', need: 'Vence al Árbol Vivo', intro: 'Caes en el Abismo Estelar…', summon: ['sstar', 'vknight', 'manyeye'], elites: ['vknight', 'jelly', 'asteroid', 'manyeye'],
     bosses: [
-      { type: 'sleepmoon', hp: 700,   dmg: 4,  star: 3, dust: 5, cres: 6, eclipse: 8 },
+      { type: 'sleepmoon', hp: 550,   dmg: 4,  star: 3, dust: 5, cres: 6, eclipse: 8 },
       { type: 'dragon',    hp: 9000,  dmg: 12, breath: 14, dive: 18, meteor: 10 },
       { type: 'dreamer',   hp: 45000, dmg: 14, eye: 14, ray: 16, mem: 16, blink: 18 } ] } ];
 let STAGE = DB.stages[0];
