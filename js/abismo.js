@@ -198,14 +198,14 @@ const abGroundMat = new THREE.ShaderMaterial({
     uniform sampler2D tAb, tBase; uniform float uTime, uTide; varying vec2 vW; varying float vD;
     void main() {
       vec4 z = texture2D(tAb, vW / 400.0 + 0.5);
-      vec2 q = vW * 8.0;   // galaxia fija bajo las plataformas (antes iba con paralaje y giraba)
+      vec2 q = vW + (vW - cameraPosition.xz) * (90.0 / max(cameraPosition.y, 2.0));
       float r = length(q), a = atan(q.y, q.x);
       float dust = texture2D(tBase, q / 90.0).b, dust2 = texture2D(tBase, q / 31.0 + 0.3).g;
-      float arm = pow(0.5 + 0.5 * cos(2.0 * a - log(r + 20.0) * 5.0 + dust * 1.5), 3.0) * exp(-r / 500.0);
+      float arm = pow(0.5 + 0.5 * cos(2.0 * a - log(r + 20.0) * 5.0 + uTime * 0.05 + dust * 1.5), 3.0) * exp(-r / 500.0);
       vec3 gal = vec3(0.025, 0.008, 0.07) + vec3(0.5, 0.14, 1.0) * arm * (0.4 + 1.2 * dust2) + vec3(0.1, 0.5, 1.0) * arm * arm * 0.7 + vec3(0.12, 0.04, 0.3) * dust
                + vec3(1.0, 0.55, 0.2) * exp(-r / 70.0) * 0.35 + vec3(0.6, 0.2, 1.0) * uTide * (0.15 + arm) * 0.6;
-      vec2 sc = floor(q * 0.15); float hs = fract(sin(dot(sc, vec2(12.9898, 78.233))) * 43758.5453);
-      float st = step(0.965, hs) * smoothstep(0.3, 0.0, length(fract(q * 0.15) - 0.5));
+      vec2 sc = floor(q * 0.5); float hs = fract(sin(dot(sc, vec2(12.9898, 78.233))) * 43758.5453);
+      float st = step(0.965, hs) * smoothstep(0.3, 0.0, length(fract(q * 0.5) - 0.5));
       gal += mix(vec3(0.8, 0.85, 1.0), vec3(1.0, 0.75, 0.3), step(0.992, hs)) * st * 1.5;
       vec2 gl = abs(fract(vW / 2.0) - 0.5);
       gal += vec3(0.15, 0.6, 1.0) * smoothstep(0.47, 0.5, max(gl.x, gl.y)) * 0.1;                          // cristal invisible
@@ -317,18 +317,49 @@ const abSilTex = (() => {   // islas flotantes con rocas colgando, torres con ve
 })();
 const eyeTex = canvasTex(128, (g, s) => paintEye(g, s / 2, s / 2, s * 0.8, '#b04aff'));
 // Centro de la gravedad: espiral que gira en el origen (brilla más durante la marea)
+// Agujero negro del centro (adonde tira la gravedad): pozo oscuro en el suelo con espiral y anillo, y otro flotando encima con disco de acreción que se ve de lejos
+const holeTex = canvasTex(256, (g, s) => {
+  const c = s / 2, grd = g.createRadialGradient(c, c, 0, c, c, c);
+  grd.addColorStop(0, 'rgba(3,0,10,1)'); grd.addColorStop(0.3, 'rgba(6,0,18,1)'); grd.addColorStop(0.36, 'rgba(200,120,255,1)'); grd.addColorStop(0.42, 'rgba(122,28,255,0.85)');
+  grd.addColorStop(0.7, 'rgba(40,6,90,0.5)'); grd.addColorStop(1, 'rgba(26,6,56,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, s, s);
+});
+const diskTex = canvasTex(256, (g, s) => {
+  const c = s / 2;
+  for (let i = 0; i < 900; i++) {
+    const r = c * (0.42 + 0.55 * Math.pow(Math.random(), 1.6)), a = rand(0, TAU), l = rand(0.1, 0.5);
+    g.strokeStyle = pick(['rgba(176,74,255,0.5)', 'rgba(62,240,255,0.35)', 'rgba(255,255,255,0.45)', 'rgba(255,179,0,0.25)']); g.lineWidth = rand(0.6, 2);
+    g.beginPath(); g.arc(c, c, r, a, a + l); g.stroke();
+  }
+});
 function abVortex() {
-  const m = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: spiralTex, color: 0xb88aff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
-  m.rotation.x = -Math.PI / 2; m.position.y = 0.06; m.scale.setScalar(7); scene.add(m);
-  m.onBeforeRender = () => { m.material.opacity = 0.22 + 0.5 * abGroundMat.uniforms.uTide.value; };
-  return [m];
+  const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false };
+  const sp = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: spiralTex, color: 0xb04aff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
+  sp.rotation.x = -Math.PI / 2; sp.position.y = 0.05; sp.scale.setScalar(16); sp.frustumCulled = false;   // anima también lo de arriba
+  const pit = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false }));
+  pit.rotation.x = -Math.PI / 2; pit.position.y = 0.07; pit.scale.setScalar(9);
+  const ring = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial(Object.assign({ map: diskTex, color: 0xd0a0ff }, add)));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; ring.scale.setScalar(12);
+  // el que flota: esfera negra, halo violeta y disco inclinado que gira
+  const top = new THREE.Group(); top.position.set(0, 7, 0); top.scale.setScalar(0.75);
+  const core = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0x05000e, fog: false })); core.scale.setScalar(2.4);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: holeTex, color: 0xffffff, transparent: true, depthWrite: false, fog: false })); halo.scale.setScalar(8.5); halo.renderOrder = -1;
+  const disk = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial(Object.assign({ map: diskTex, color: 0xffffff }, add))); disk.scale.setScalar(8); disk.rotation.set(-Math.PI / 2 + 0.45, 0, 0);
+  top.add(halo, disk, core);
+  for (const m of [sp, pit, ring, top]) scene.add(m);
+  sp.onBeforeRender = () => {
+    const t = performance.now() / 1000, k = abGroundMat.uniforms.uTide.value;
+    sp.rotation.z = -t * 0.4; ring.rotation.z = -t * 0.9; disk.rotation.z = -t * 0.7;
+    sp.material.opacity = 0.45 + 0.5 * k; ring.material.opacity = 0.7 + 0.3 * k; top.position.y = 7 + Math.sin(t * 0.8) * 0.4; top.visible = Math.hypot(P.pos.x, P.pos.z) > 14;   // cerca solo se ve el pozo (el de arriba taparía al mago)
+  };
+  return [sp, pit, ring, top];
 }
 function buildAbyss() {
   for (const k in ABY_PROC) registerType(k, bakeProc(ABY_PROC[k]));
   const prev = solidGrid; solidGrid = new Map();
   const chunks = buildDecor(DECO_ABY, [['shards', 260, 3], ['rocks', 220, 4], ['starlamp', 110, 5], ['ruin', 70, 9], ['eyeStalk', 55, 10], ['obelisk', 40, 16]], (x, z) => abAt(x, z, 0) < 0.5 || abAt(x, z, 2) > 0.75);
   const g = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), abGroundMat); g.rotation.x = -Math.PI / 2; scene.add(g);
-
+  g.onBeforeRender = () => { abGroundMat.uniforms.uTime.value = performance.now() / 1000; };
   const W = { grid: solidGrid, chunks, ground: g, extra: abVortex(), sky: abSkyTex, sil: abSilTex, fog: AB_HORIZON, moon: eyeTex, moonC: 0xffffff, dust: 0xbfe8ff, dustSz: 0.24 };
   solidGrid = prev; return W;
 }
