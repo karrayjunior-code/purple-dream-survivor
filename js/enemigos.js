@@ -165,10 +165,10 @@ function updateCorpses(dt) {
 // ---------- Zona de aparición: siempre fuera de la vista (o dentro de la niebla al frente) ----------
 const SPAWN_MIN = 26, SPAWN_MAX = 54, DESPAWN = 72;
 const _frus = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sph = new THREE.Sphere(new THREE.Vector3(), 1.6);
-function spawnPoint() {
+function spawnPoint(min = SPAWN_MIN) {
   camera.updateMatrixWorld(); _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _frus.setFromProjectionMatrix(_pm);
   const a = rand(0, TAU), cx = Math.cos(a), cz = Math.sin(a);
-  let d = SPAWN_MIN;
+  let d = min;
   while (d < SPAWN_MAX) { _sph.center.set(P.pos.x + cx * d, 1, P.pos.z + cz * d); if (!_frus.intersectsSphere(_sph)) break; d += 2; }
   return [P.pos.x + cx * d, P.pos.z + cz * d];
 }

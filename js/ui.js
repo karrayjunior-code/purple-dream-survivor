@@ -219,7 +219,7 @@ function refreshMenu() { const b = getBest(); $('best').innerHTML = (b ? '<span>
 refreshMenu();
 // Volver al menú desde la muerte o la victoria (guarda el progreso en reset)
 function toMenu() {
-  DUEL = null; $('duelMenu').classList.add('hidden'); $('pause').classList.add('hidden'); reset(); for (const id of ['over', 'win', 'hud']) $(id).classList.add('hidden'); SND.music(null); setStage(DB.stages.indexOf(STAGE));   // apaga el aviso de las casillas
+  DUEL = null; $('pause').classList.add('hidden'); reset(); for (const id of ['over', 'win', 'hud']) $(id).classList.add('hidden'); SND.music(null); setStage(DB.stages.indexOf(STAGE));   // apaga el aviso de las casillas
   $('start').classList.remove('hidden'); state = 'start'; refreshMenu();
 }
 $('overMenu').onclick = toMenu; $('winMenu').onclick = toMenu;
@@ -252,7 +252,7 @@ $('duelBtn').onclick = () => {
   });
 };
 function startDuel(d) {
-  setStage(d.si); refreshStageBtn(); DUEL = d; duelT = 1; $('duel').classList.add('hidden'); $('duelMenu').classList.remove('hidden');
+  setStage(d.si); refreshStageBtn(); DUEL = d; duelT = 1; $('duel').classList.add('hidden');
   startGame(DB.modes[1]); banner('Duelo: ' + d.name + ' (pausa → Menú para salir)', 3, d.ic);
 }
 // reaparece 2 s después de morir; los jefes, delante del jugador con su presentación

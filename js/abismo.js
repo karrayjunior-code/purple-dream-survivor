@@ -84,30 +84,30 @@ const ABY_PROC = {
     R.pop();
   },
   vknight(R, anim, t) {   // caballero de armadura azul noche con venas, visera en T cian, capa de vacío estrellada y espada de luz
-    const o = poseOf(anim, t), AR = 0x3a36b0, AR2 = 0x6a5ae8, CAPE = 0x4a0a8a;
+    const o = poseOf(anim, t), AR = 0xc8c0f0, AR2 = 0xf4eeff, CAPE = PAL.blood;
     R.push(0, o.bob, 0, o.lean - o.fall * 1.45);
-    for (const s of [-1, 1]) { R.push(0.13 * s, 0.42, 0, o.leg * s); R.fx(0, 1).add(CG.cyl, AR, 0.09, 0.36, 0.09, 0, -0.18, 0).fx(0); R.add(CG.box, AR2, 0.17, 0.1, 0.27, 0, -0.38, 0.04, 0, 0, 0, 0.2); R.pop(); }
+    for (const s of [-1, 1]) { R.push(0.13 * s, 0.42, 0, o.leg * s); R.fx(0.35, 1).add(CG.cyl, AR, 0.09, 0.36, 0.09, 0, -0.18, 0).fx(0); R.add(CG.box, AR2, 0.17, 0.1, 0.27, 0, -0.38, 0.04, 0, 0, 0, 0.2); R.pop(); }
     R.push(0, 0.42, 0, 0, 0, 0, 1, o.sq, 1);
-    R.fx(0, 1).add(CG.cylT, AR, 0.3, 0.52, 0.24, 0, 0.26, 0, Math.PI, 0, 0, 0.5).fx(0);
+    R.fx(0.35, 1).add(CG.cylT, AR, 0.3, 0.52, 0.24, 0, 0.26, 0, Math.PI, 0, 0, 0.5).fx(0);
     R.add(CG.cylT, PAL.deep, 0.25, 0.07, 0.21, 0, 0.03, 0).fx(1).add(CG.oct, PAL.cyan, 0.06, 0.09, 0.03, 0, 0.33, 0.24).fx(0);
     for (const s of [-1, 1]) R.add(CG.half, AR2, 0.17, 0.13, 0.17, 0.31 * s, 0.48, 0, 0, 0, s * 0.4, 0.3);
     R.add(CG.box, CAPE, 0.48, 0.72, 0.04, 0, 0.12, -0.22, 0.15, 0, 0, 0.6);
     R.fx(1); for (let i = 0; i < 6; i++) R.add(CG.sph, i % 2 ? 0xffffff : PAL.gold, 0.018, 0.018, 0.01, rand(-0.18, 0.18), rand(-0.15, 0.4), -0.245); R.fx(0);
     for (const s of [-1, 1]) {
       R.push(0.32 * s, 0.42, 0, o.arm * s - o.up * (s > 0 ? 1 : 0.3), 0, s * 0.15);
-      R.fx(0, 1).add(CG.cyl, AR, 0.07, 0.32, 0.07, 0, -0.16, 0).fx(0).add(CG.sph, AR2, 0.08, 0.08, 0.08, 0, -0.33, 0);
+      R.fx(0.35, 1).add(CG.cyl, AR, 0.07, 0.32, 0.07, 0, -0.16, 0).fx(0).add(CG.sph, AR2, 0.08, 0.08, 0.08, 0, -0.33, 0);
       if (s > 0) { R.push(0, -0.34, 0.03, 1.25); R.add(CG.box, PAL.gold, 0.16, 0.03, 0.05, 0, 0.04, 0).fx(1).add(CG.box, PAL.cyan, 0.05, 0.7, 0.02, 0, 0.42, 0, 0, 0, 0, 0.6).fx(0); R.pop(); }
       R.pop();
     }
     R.push(0, 0.57, 0.02, o.head);
-    R.fx(0, 1).add(CG.cylT, AR2, 0.2, 0.32, 0.2, 0, 0.15, 0, 0, 0, 0, 0.5).fx(0);
+    R.fx(0.35, 1).add(CG.cylT, AR2, 0.2, 0.32, 0.2, 0, 0.15, 0, 0, 0, 0, 0.5).fx(0);
     R.fx(1).add(CG.box, PAL.cyan, 0.27, 0.045, 0.02, 0, 0.18, 0.19).add(CG.box, PAL.cyan, 0.045, 0.13, 0.02, 0, 0.12, 0.19).fx(0);
     R.add(CG.cone, PAL.violet, 0.05, 0.32, 0.16, 0, 0.44, -0.03, -0.2, 0, 0);
     for (const s of [-1, 1]) R.add(CG.cone, AR2, 0.04, 0.2, 0.04, 0.17 * s, 0.32, 0, 0, 0, -s * 0.7);
     R.pop(); R.pop(); R.pop();
   },
   jelly(R, anim, t) {   // medusa estelar: campana violeta con puntos de luz, borde cian, núcleo que brilla y tentáculos que ondulan
-    const o = poseOf(anim, t), BL = 0x7a2ad0, TE = 0x5ae8ff; let y = 1.7, pulse = 1 + 0.12 * Math.sin(o.p * 2);
+    const o = poseOf(anim, t), BL = PAL.acid, TE = 0x5ae8ff; let y = 1.7, pulse = 1 + 0.12 * Math.sin(o.p * 2);
     if (anim === 'walk') y += Math.sin(o.p * 2) * 0.15;
     if (anim === 'hit') pulse = 1 - 0.2 * Math.sin(t * Math.PI);
     if (anim === 'die') { y = 1.7 - 1.4 * o.fall; pulse = 1 + 0.4 * o.fall; }
@@ -131,7 +131,7 @@ const ABY_PROC = {
     R.pop();
   },
   asteroid(R, anim, t) {   // roca morada que rueda con grietas de lava, cristales y cara enfadada de ojos verde ácido
-    const o = poseOf(anim, t), RK = 0x6a4aa8, RK2 = 0x4a3488, roll = anim === 'walk' ? o.p : 0;
+    const o = poseOf(anim, t), RK = 0xc0642a, RK2 = 0x7a3418, roll = anim === 'walk' ? o.p : 0;
     R.push(0, 0.62 + o.bob * 0.5 - o.fall * 0.35, 0, 0, 0, 0, 1 + o.fall * 0.15, (1 - o.fall * 0.35) * o.sq, 1 + o.fall * 0.15);
     R.push(0, 0, 0, roll);
     R.fx(0, 1).add(CG.sph, RK, 0.62, 0.6, 0.6, 0, 0, 0, 0, 0, 0, 0.5).fx(0);
@@ -147,7 +147,7 @@ const ABY_PROC = {
     R.pop();
   },
   manyeye(R, anim, t) {   // masa morada flotante cubierta de ojos de colores con tentáculos rojos debajo
-    const o = poseOf(anim, t), FL = 0x6a1a9a, FL2 = 0x9a3ad0; let y = 1.6, blink = 0;
+    const o = poseOf(anim, t), FL = PAL.blood, FL2 = 0xff4a3a; let y = 1.6, blink = 0;
     if (anim === 'walk') y += Math.sin(o.p) * 0.12;
     if (anim === 'hit') blink = Math.sin(t * Math.PI);
     if (anim === 'die') { y = 1.6 - 1.3 * o.fall; blink = o.fall; }
@@ -198,14 +198,14 @@ const abGroundMat = new THREE.ShaderMaterial({
     uniform sampler2D tAb, tBase; uniform float uTime, uTide; varying vec2 vW; varying float vD;
     void main() {
       vec4 z = texture2D(tAb, vW / 400.0 + 0.5);
-      vec2 q = vW + (vW - cameraPosition.xz) * (90.0 / max(cameraPosition.y, 2.0));
+      vec2 q = vW * 8.0;   // galaxia fija bajo las plataformas (antes iba con paralaje y giraba)
       float r = length(q), a = atan(q.y, q.x);
       float dust = texture2D(tBase, q / 90.0).b, dust2 = texture2D(tBase, q / 31.0 + 0.3).g;
-      float arm = pow(0.5 + 0.5 * cos(2.0 * a - log(r + 20.0) * 5.0 + uTime * 0.05 + dust * 1.5), 3.0) * exp(-r / 500.0);
+      float arm = pow(0.5 + 0.5 * cos(2.0 * a - log(r + 20.0) * 5.0 + dust * 1.5), 3.0) * exp(-r / 500.0);
       vec3 gal = vec3(0.025, 0.008, 0.07) + vec3(0.5, 0.14, 1.0) * arm * (0.4 + 1.2 * dust2) + vec3(0.1, 0.5, 1.0) * arm * arm * 0.7 + vec3(0.12, 0.04, 0.3) * dust
                + vec3(1.0, 0.55, 0.2) * exp(-r / 70.0) * 0.35 + vec3(0.6, 0.2, 1.0) * uTide * (0.15 + arm) * 0.6;
-      vec2 sc = floor(q * 0.5); float hs = fract(sin(dot(sc, vec2(12.9898, 78.233))) * 43758.5453);
-      float st = step(0.965, hs) * smoothstep(0.3, 0.0, length(fract(q * 0.5) - 0.5));
+      vec2 sc = floor(q * 0.15); float hs = fract(sin(dot(sc, vec2(12.9898, 78.233))) * 43758.5453);
+      float st = step(0.965, hs) * smoothstep(0.3, 0.0, length(fract(q * 0.15) - 0.5));
       gal += mix(vec3(0.8, 0.85, 1.0), vec3(1.0, 0.75, 0.3), step(0.992, hs)) * st * 1.5;
       vec2 gl = abs(fract(vW / 2.0) - 0.5);
       gal += vec3(0.15, 0.6, 1.0) * smoothstep(0.47, 0.5, max(gl.x, gl.y)) * 0.1;                          // cristal invisible
@@ -320,7 +320,7 @@ const eyeTex = canvasTex(128, (g, s) => paintEye(g, s / 2, s / 2, s * 0.8, '#b04
 function abVortex() {
   const m = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: spiralTex, color: 0xb88aff, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.06; m.scale.setScalar(7); scene.add(m);
-  m.onBeforeRender = () => { m.rotation.z = -performance.now() / 1000 * 0.4; m.material.opacity = 0.22 + 0.5 * abGroundMat.uniforms.uTide.value; };
+  m.onBeforeRender = () => { m.material.opacity = 0.22 + 0.5 * abGroundMat.uniforms.uTide.value; };
   return [m];
 }
 function buildAbyss() {
@@ -328,7 +328,7 @@ function buildAbyss() {
   const prev = solidGrid; solidGrid = new Map();
   const chunks = buildDecor(DECO_ABY, [['shards', 260, 3], ['rocks', 220, 4], ['starlamp', 110, 5], ['ruin', 70, 9], ['eyeStalk', 55, 10], ['obelisk', 40, 16]], (x, z) => abAt(x, z, 0) < 0.5 || abAt(x, z, 2) > 0.75);
   const g = new THREE.Mesh(new THREE.PlaneGeometry(WORLD, WORLD), abGroundMat); g.rotation.x = -Math.PI / 2; scene.add(g);
-  g.onBeforeRender = () => { abGroundMat.uniforms.uTime.value = performance.now() / 1000; };
+
   const W = { grid: solidGrid, chunks, ground: g, extra: abVortex(), sky: abSkyTex, sil: abSilTex, fog: AB_HORIZON, moon: eyeTex, moonC: 0xffffff, dust: 0xbfe8ff, dustSz: 0.24 };
   solidGrid = prev; return W;
 }

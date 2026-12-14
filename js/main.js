@@ -48,7 +48,8 @@ function update(dt) {
   if (spawnT <= 0) {
     // Grupos que crecen con el tiempo; el tope de enemigos vivos sigue la curva del diseño (30 → 150 → 300 → 400)
     const t = tEq(), cap = Math.min(MAX_ENEMIES, DB.curve.cap(t) * P.capK), n = Math.round((3 + Math.floor(t * 2)) * P.capK);
-    const [cx, cz] = spawnPoint(), spr = 1.5 + n * 0.3;
+    const [cx, cz] = spawnPoint(time < 25 ? 12 : SPAWN_MIN),   // al empezar, más cerca (justo fuera de la vista) para que lleguen pronto
+          spr = 1.5 + n * 0.3;
     for (let i = 0; i < n && enemies.length < cap; i++) spawnEnemy(chooseType(), cx + rand(-spr, spr), cz + rand(-spr, spr));
     spawnT = Math.max(0.45, 1.2 - t * 0.25);
   }

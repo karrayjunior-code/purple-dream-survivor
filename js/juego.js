@@ -49,7 +49,7 @@ function reset() {
   P.mods.push(treeMods());   // Árbol de los Sueños y Maldición
   P.capK = MODE.cap * (1 + bonus('capK')); P.critOn = !!(CHAR.mods.steal || bonus('crit')); P.rev = bonus('rev'); P.fate = { reroll: bonus('fate'), ban: bonus('fate'), skip: bonus('fate') };
   resetGifts(); P.maxHp = P.hp = maxHpOf();
-  time = 0; spawnT = 0.5; boss = null; waveIdx = 1; pendingLv = 0; resetBosses();
+  time = 0; spawnT = 0; boss = null; waveIdx = 1; pendingLv = 0; resetBosses();
   Object.assign(W, W0);
   bossLight.intensity = 0; $('bosswrap').style.display = 'none';
   player.position.set(0, 0, 0);
