@@ -317,7 +317,7 @@ const abSilTex = (() => {   // islas flotantes con rocas colgando, torres con ve
 })();
 const eyeTex = canvasTex(128, (g, s) => paintEye(g, s / 2, s / 2, s * 0.8, '#b04aff'));
 // Centro de la gravedad: espiral que gira en el origen (brilla más durante la marea)
-// Agujero negro del centro (adonde tira la gravedad): pozo oscuro en el suelo con espiral y anillo, y otro flotando encima con disco de acreción que se ve de lejos
+// Agujero negro del centro (adonde tira la gravedad): pozo oscuro en el suelo con espiral y anillo que gira
 const holeTex = canvasTex(256, (g, s) => {
   const c = s / 2, grd = g.createRadialGradient(c, c, 0, c, c, c);
   grd.addColorStop(0, 'rgba(3,0,10,1)'); grd.addColorStop(0.3, 'rgba(6,0,18,1)'); grd.addColorStop(0.36, 'rgba(200,120,255,1)'); grd.addColorStop(0.42, 'rgba(122,28,255,0.85)');
@@ -335,24 +335,18 @@ const diskTex = canvasTex(256, (g, s) => {
 function abVortex() {
   const add = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false };
   const sp = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: spiralTex, color: 0xb04aff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
-  sp.rotation.x = -Math.PI / 2; sp.position.y = 0.05; sp.scale.setScalar(16); sp.frustumCulled = false;   // anima también lo de arriba
+  sp.rotation.x = -Math.PI / 2; sp.position.y = 0.05; sp.scale.setScalar(16); sp.frustumCulled = false;
   const pit = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial({ map: holeTex, transparent: true, depthWrite: false }));
   pit.rotation.x = -Math.PI / 2; pit.position.y = 0.07; pit.scale.setScalar(9);
   const ring = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial(Object.assign({ map: diskTex, color: 0xd0a0ff }, add)));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.09; ring.scale.setScalar(12);
-  // el que flota: esfera negra, halo violeta y disco inclinado que gira
-  const top = new THREE.Group(); top.position.set(0, 7, 0); top.scale.setScalar(0.75);
-  const core = new THREE.Mesh(G.sph, new THREE.MeshBasicMaterial({ color: 0x05000e, fog: false })); core.scale.setScalar(2.4);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: holeTex, color: 0xffffff, transparent: true, depthWrite: false, fog: false })); halo.scale.setScalar(8.5); halo.renderOrder = -1;
-  const disk = new THREE.Mesh(G.circle, new THREE.MeshBasicMaterial(Object.assign({ map: diskTex, color: 0xffffff }, add))); disk.scale.setScalar(8); disk.rotation.set(-Math.PI / 2 + 0.45, 0, 0);
-  top.add(halo, disk, core);
-  for (const m of [sp, pit, ring, top]) scene.add(m);
+  for (const m of [sp, pit, ring]) scene.add(m);
   sp.onBeforeRender = () => {
     const t = performance.now() / 1000, k = abGroundMat.uniforms.uTide.value;
-    sp.rotation.z = -t * 0.4; ring.rotation.z = -t * 0.9; disk.rotation.z = -t * 0.7;
-    sp.material.opacity = 0.45 + 0.5 * k; ring.material.opacity = 0.7 + 0.3 * k; top.position.y = 7 + Math.sin(t * 0.8) * 0.4; top.visible = Math.hypot(P.pos.x, P.pos.z) > 14;   // cerca solo se ve el pozo (el de arriba taparía al mago)
+    sp.rotation.z = -t * 0.4; ring.rotation.z = -t * 0.9;
+    sp.material.opacity = 0.45 + 0.5 * k; ring.material.opacity = 0.7 + 0.3 * k;
   };
-  return [sp, pit, ring, top];
+  return [sp, pit, ring];
 }
 function buildAbyss() {
   for (const k in ABY_PROC) registerType(k, bakeProc(ABY_PROC[k]));
