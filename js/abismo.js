@@ -366,13 +366,18 @@ function buildAbyss() {
 STAGE_BUILD[3] = buildAbyss;
 
 // ---------- Regla especial: gravedad hacia el centro del mapa, con mareas que tiran más fuerte ----------
-let gvPh = 0, gvTold = false;
+let gvPh = 0, gvTold = false, gvOut = false, gvEdgeT = 0;
 function gravityRule(dt) {
   const Q = BAL.gravity, ph = time % Q.every, t0 = Q.every - Q.tide, warn = ph > t0 - Q.warn && ph < t0, tide = ph >= t0, u = abGroundMat.uniforms;
   if (warn && !(gvPh > t0 - Q.warn && gvPh < t0)) { SND.play('charge'); if (!SIM && !gvTold) { gvTold = true; banner('¡Marea gravitatoria! El centro del Abismo te arrastra', 2.6, 'sleepmoon'); } }
   if (tide && gvPh < t0 && !SIM) SND.play('portal');
   gvPh = ph; u.uTide.value = tide ? 1 : warn ? 0.5 + 0.5 * Math.sin(time * 20) : Math.max(0, u.uTide.value - dt * 2);
   const d = Math.hypot(P.pos.x, P.pos.z); if (d < 0.5) return;
+  // límite: lejos del centro caen estrellas sobre ti (con aviso al cruzarlo)
+  if (d > Q.edge) {
+    if (!gvOut) { gvOut = true; gvEdgeT = 1; if (!SIM) { banner('¡Demasiado lejos del centro! Las estrellas caen sobre ti', 2.8, 'sstar'); SND.play('charge'); } }
+    if ((gvEdgeT -= dt) <= 0) { gvEdgeT = Q.edgeEvery; warnCircle(P.pos.x + rand(-1.5, 1.5), P.pos.z + rand(-1.5, 1.5), 1.8, 0.9, w => { bossHit(w, Q.edgeDmg, 'estrellas del límite'); shockFx(w.x, w.z, w.r, PAL.gold, 0xffffff); }, PAL.gold); }
+  } else if (d < Q.edge - 6) gvOut = false;
   const gv = Math.min(Q.max, d * Q.k) * (tide ? Q.tideK : 1), nx = -P.pos.x / d, nz = -P.pos.z / d;
   P.pos.x += nx * gv * dt; P.pos.z += nz * gv * dt; pushOut(P.pos, 0.45);
   if (!SIM && Math.random() < (tide ? 0.9 : 0.12)) { const a = rand(0, TAU), r = rand(2, 6); emit(P.pos.x + Math.cos(a) * r, rand(0.2, 1.5), P.pos.z + Math.sin(a) * r, nx * 5, 0, nz * 5, pick([PAL.violet, PAL.cyan, 0xffffff]), 0.6); }

@@ -186,7 +186,7 @@ const DB = {
     acid: { slow: 0.55 },
     // Abismo: gravedad hacia el centro del mapa (m/s): k por metro de distancia hasta 'max'; cada 'every' s, 'warn' s de aviso
     // y una marea de 'tide' s con la gravedad ×tideK
-    gravity: { k: 0.03, max: 2.2, every: 24, warn: 2, tide: 4, tideK: 1.8 },
+    gravity: { k: 0.03, max: 2.2, every: 24, warn: 2, tide: 4, tideK: 1.8, edge: 100, edgeEvery: 1.2, edgeDmg: 6 },   // edge: a más de 100 m del centro caen estrellas
     hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
     // Setas curativas: cada 30-45 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
     heal: { every: [30, 45], max: 3, pct: 0.2, grow: 2 },
