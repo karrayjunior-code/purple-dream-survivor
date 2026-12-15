@@ -23,7 +23,7 @@ Object.assign(ICONS, {
 function aiStar(e, dt, nx, nz) {
   const l = Math.hypot(AIV.x, AIV.z);
   if (e.cT === undefined || (e.cT -= dt) <= 0) { e.cT = rand(1.4, 2); e.cx = nx; e.cz = nz; }
-  AIV.x = e.cx * l * 1.6; AIV.z = e.cz * l * 1.6;
+  AIV.x = e.cx * l * 1.15; AIV.z = e.cz * l * 1.15;
   if (!SIM && l > 0 && Math.random() < 0.5) { const p = e.g.position; emit(p.x, 1.3, p.z, -e.cx * 2, 0.2, -e.cz * 2, pick([PAL.gold, PAL.fire, PAL.cyan]), 0.5); }
 }
 // Caballero del vacío: anda y, cuando te tiene cerca, se agacha y embiste muy rápido
@@ -49,7 +49,7 @@ function aiKeep(e, dt, nx, nz, d) {
   AIV.x = (nx * ra - nz * dir * 0.7) * l; AIV.z = (nz * ra + nx * dir * 0.7) * l;
 }
 Object.assign(ETYPES, {
-  sstar:    { hp: 3.5, speed: 3.0, dmg: 1.2, r: 0.5,  xp: 1, sc: 1.5, color: 0xffb300, fly: true, ai: aiStar },
+  sstar:    { hp: 3.5, speed: 2.4, dmg: 0.9, max: 15, r: 0.5,  xp: 1, sc: 1.5, color: 0xffb300, fly: true, ai: aiStar },
   vknight:  { hp: 7,  speed: 1.8, dmg: 2, r: 0.55, xp: 2, sc: 1.2, color: 0x1e5bff, ai: aiVoid },
   jelly:    { hp: 9,  speed: 1.4, dmg: 2, r: 0.6, xp: 2, sc: 1.1, color: 0x3ef0ff, fly: true, ai: aiJelly },
   asteroid: { hp: 18, speed: 1.0, dmg: 3, r: 0.65, xp: 3, sc: 1.1, color: 0xff5a00, ai: aiRock },
@@ -59,8 +59,8 @@ Object.assign(ETYPES, {
   dreamer:   { hp: 900, speed: 1.6, dmg: 25, r: 2.4, xp: 0, sc: 1, color: 0xb04aff, boss: true, fly: true },
 });
 DB.stages[3].waves = [
-  { t: 0, type: 'sstar', w: 4 },
-  { t: 30, type: 'vknight', w: 3, ic: 'vknight', msg: 'Los caballeros del vacío desenvainan…' },
+  { t: 0, type: 'sstar', w: 2.5 },
+  { t: 0, type: 'vknight', w: 3 },
   { t: 60, type: 'jelly', w: 2.5, ic: 'jelly', msg: 'Las medusas estelares flotan hacia ti…' },
   { t: 120, type: 'asteroid', w: 2, ic: 'asteroid', msg: 'Los asteroides empiezan a rodar…' },
   { t: 240, type: 'manyeye', w: 1, ic: 'manyeye', msg: 'Los ojos múltiples te vigilan…' },

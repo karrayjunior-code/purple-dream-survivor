@@ -71,7 +71,9 @@ function spawnEnemy(type, x, z) {
 }
 function chooseType() {
   const ww = w => w.w * (w.type === 'gnome' && P.gifts.gnomePact ? 3 : 1);   // Pacto con el Gnomo: el triple de gnomos
-  const pool = WAVES.filter(w => tEq() * 60 >= w.t); let tot = pool.reduce((s, w) => s + ww(w), 0), r = Math.random() * tot;
+  const open = WAVES.filter(w => tEq() * 60 >= w.t), full = w => ETYPES[w.type].max && enemies.filter(e => !e.dead && e.type === w.type).length >= ETYPES[w.type].max;   // max: tope de ese tipo a la vez (estrellas fugaces)
+  let pool = open.filter(w => !full(w)); if (!pool.length) pool = open;
+  let tot = pool.reduce((s, w) => s + ww(w), 0), r = Math.random() * tot;
   for (const w of pool) { r -= ww(w); if (r <= 0) return w.type; } return 'goblin';
 }
 // Golpe a un enemigo. Los dos poderes de una fusión hacen +50% de daño.

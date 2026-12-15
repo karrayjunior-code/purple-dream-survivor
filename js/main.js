@@ -23,7 +23,7 @@
 function update(dt) {
   dt *= introStep(dt);   // presentación de un jefe: 2 s a cámara lenta
   time += dt;
-  while (waveIdx < WAVES.length && tEq() * 60 >= WAVES[waveIdx].t) { banner(WAVES[waveIdx].msg, 2.5, WAVES[waveIdx].ic); waveIdx++; }
+  while (waveIdx < WAVES.length && tEq() * 60 >= WAVES[waveIdx].t) { if (WAVES[waveIdx].msg) banner(WAVES[waveIdx].msg, 2.5, WAVES[waveIdx].ic); waveIdx++; }
 
   // Movimiento
   let mx = 0, mz = 0;
