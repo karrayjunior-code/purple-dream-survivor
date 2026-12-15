@@ -7,7 +7,6 @@
 // ---------- Iconos propios (pixel art 12×12 con ICON_PAL) ----------
 Object.assign(ICONS, {
   vknight: ['....kkkk....', '...kvbbvk...', '..kbnnnnbk..', '..kbnnnnbk..', '..kkcccckk..', '..kbkkkkbk..', '...kbnnbk...', '.kkbbnnbbkk.', 'kdbbbvvbbbdk', 'kdbbvbbvbbdk', '.kdbbbbbbdk.', '..kkkkkkkk..'],
-  sstar: ['.......kk...', '......kyyk..', '...kkkyYykkk', '...kyyYwYyyk', '....kyYYYyk.', '...okyykyyk.', '..ookyk.kyk.', '.oocokk..kk.', 'oocco.......', 'occo........', 'oo..........', '............'],
   manyeye: ['...kkkkkk...', '.kkvvpvvvkk.', 'kvwwvpvwwwvk', 'kvwgkvvwgkvk', 'kpvwvpppvvpk', 'kppvwwwvpppk', 'kpvwggkwvppk', '.kpvwwwvppk.', '..kkpppkkk..', '..kr.kr.rk..', '.kr..kr..rk.', '.k...k....k.'],
   jelly: ['...kkkkkk...', '..kvlllvvk..', '.kvlcwlcvvk.', '.kvccvvccvk.', 'kvvvcvvcvvvk', 'kkkkkkkkkkkk', '.kc.kc.kc.k.', '.c..c..c..c.', '..c..c.c.c..', '.c..c...c.c.', '..c..c.c..c.', '............'],
   asteroid: ['...kkkkkk...', '..kddpdddk..', '.kdpdoddpdk.', 'kddddoyddddk', 'kdpddooddpdk', 'kdgkddddgkdk', 'kddddoddddpk', 'kdpdoyoddddk', '.kdddoddpdk.', '..kddpdddk..', '...kkkkkk...', '............'],
@@ -19,13 +18,6 @@ Object.assign(ICONS, {
 });
 
 // ---------- Enemigos: datos, oleadas y forma de moverse (ai: ver biblioteca.js) ----------
-// Estrella fugaz: vuela en línea recta hacia donde estabas, se pasa de largo y vuelve a apuntar (estela de chispas)
-function aiStar(e, dt, nx, nz) {
-  const l = Math.hypot(AIV.x, AIV.z);
-  if (e.cT === undefined || (e.cT -= dt) <= 0) { e.cT = rand(1.4, 2); e.cx = nx; e.cz = nz; }
-  AIV.x = e.cx * l * 1.15; AIV.z = e.cz * l * 1.15;
-  if (!SIM && l > 0 && Math.random() < 0.5) { const p = e.g.position; emit(p.x, 1.3, p.z, -e.cx * 2, 0.2, -e.cz * 2, pick([PAL.gold, PAL.fire, PAL.cyan]), 0.5); }
-}
 // Caballero del vacío: anda y, cuando te tiene cerca, se agacha y embiste muy rápido
 function aiVoid(e, dt, nx, nz, d) {
   if (e.dT === undefined) e.dT = rand(1, 3);
@@ -49,7 +41,6 @@ function aiKeep(e, dt, nx, nz, d) {
   AIV.x = (nx * ra - nz * dir * 0.7) * l; AIV.z = (nz * ra + nx * dir * 0.7) * l;
 }
 Object.assign(ETYPES, {
-  sstar:    { hp: 3.5, speed: 2.4, dmg: 0.9, max: 15, r: 0.5,  xp: 1, sc: 1.5, color: 0xffb300, fly: true, ai: aiStar },
   vknight:  { hp: 7,  speed: 1.8, dmg: 2, r: 0.55, xp: 2, sc: 1.2, color: 0x1e5bff, ai: aiVoid },
   jelly:    { hp: 9,  speed: 1.4, dmg: 2, r: 0.6, xp: 2, sc: 1.1, color: 0x3ef0ff, fly: true, ai: aiJelly },
   asteroid: { hp: 18, speed: 1.0, dmg: 3, r: 0.65, xp: 3, sc: 1.1, color: 0xff5a00, ai: aiRock },
@@ -59,7 +50,6 @@ Object.assign(ETYPES, {
   dreamer:   { hp: 900, speed: 1.6, dmg: 25, r: 2.4, xp: 0, sc: 1, color: 0xb04aff, boss: true, fly: true },
 });
 DB.stages[3].waves = [
-  { t: 0, type: 'sstar', w: 2.5 },
   { t: 0, type: 'vknight', w: 3 },
   { t: 60, type: 'jelly', w: 2.5, ic: 'jelly', msg: 'Las medusas estelares flotan hacia ti…' },
   { t: 120, type: 'asteroid', w: 2, ic: 'asteroid', msg: 'Los asteroides empiezan a rodar…' },
@@ -68,21 +58,6 @@ DB.stages[3].waves = [
 
 // ---------- Modelos de los enemigos (por código; se hornean la primera vez que se elige el escenario) ----------
 const ABY_PROC = {
-  sstar(R, anim, t) {   // estrella de cinco puntas dorada que gira, con cara y núcleo blanco (la estela son chispas)
-    const o = poseOf(anim, t); let y = 1.3, spin = o.p;
-    if (anim === 'walk') y += Math.sin(o.p * 2) * 0.1;
-    if (anim === 'hit') spin = Math.sin(t * Math.PI) * 0.8;
-    if (anim === 'die') { y = 1.3 - 1.1 * o.fall; spin = o.fall * 4; }
-    R.push(0, y, 0, -o.fall * 1.2, 0, 0, 1, o.sq, 1);
-    R.push(0, 0, 0, 0, 0, spin);
-    R.fx(0.75); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; R.add(CG.cone, i % 2 ? PAL.gold : 0xffd040, 0.17, 0.44, 0.11, Math.sin(a) * 0.32, Math.cos(a) * 0.32, 0, 0, 0, -a, 0.3); }
-    R.pop();
-    R.fx(0.6).add(CG.sph, 0xfff08a, 0.27, 0.27, 0.17, 0, 0, 0, 0, 0, 0, 0.2).fx(0);
-    for (const s of [-1, 1]) R.add(CG.sph, 0x1a0638, 0.045, 0.07, 0.03, 0.09 * s, 0.05, 0.15, 0, 0, 0, 0);
-    R.add(CG.sph, PAL.blood, 0.05, 0.04, 0.03, 0, -0.08, 0.15, 0, 0, 0, 0);
-    R.fx(1).add(CG.sph, 0xffffff, 0.1, 0.1, 0.1, 0, 0, -0.05).fx(0);
-    R.pop();
-  },
   vknight(R, anim, t) {   // caballero de armadura azul noche con venas, visera en T cian, capa de vacío estrellada y espada de luz
     const o = poseOf(anim, t), AR = 0xc8c0f0, AR2 = 0xf4eeff, CAPE = PAL.blood;
     R.push(0, o.bob, 0, o.lean - o.fall * 1.45);
@@ -360,18 +335,13 @@ function buildAbyss() {
 STAGE_BUILD[3] = buildAbyss;
 
 // ---------- Regla especial: gravedad hacia el centro del mapa, con mareas que tiran más fuerte ----------
-let gvPh = 0, gvTold = false, gvOut = false, gvEdgeT = 0;
+let gvPh = 0, gvTold = false;
 function gravityRule(dt) {
   const Q = BAL.gravity, ph = time % Q.every, t0 = Q.every - Q.tide, warn = ph > t0 - Q.warn && ph < t0, tide = ph >= t0, u = abGroundMat.uniforms;
   if (warn && !(gvPh > t0 - Q.warn && gvPh < t0)) { SND.play('charge'); if (!SIM && !gvTold) { gvTold = true; banner('¡Marea gravitatoria! El centro del Abismo te arrastra', 2.6, 'sleepmoon'); } }
   if (tide && gvPh < t0 && !SIM) SND.play('portal');
   gvPh = ph; u.uTide.value = tide ? 1 : warn ? 0.5 + 0.5 * Math.sin(time * 20) : Math.max(0, u.uTide.value - dt * 2);
   const d = Math.hypot(P.pos.x, P.pos.z); if (d < 0.5) return;
-  // límite: lejos del centro caen estrellas sobre ti (con aviso al cruzarlo)
-  if (d > Q.edge) {
-    if (!gvOut) { gvOut = true; gvEdgeT = 1; if (!SIM) { banner('¡Demasiado lejos del centro! Las estrellas caen sobre ti', 2.8, 'sstar'); SND.play('charge'); } }
-    if ((gvEdgeT -= dt) <= 0) { gvEdgeT = Q.edgeEvery; warnCircle(P.pos.x + rand(-1.5, 1.5), P.pos.z + rand(-1.5, 1.5), 1.8, 0.9, w => { bossHit(w, Q.edgeDmg, 'estrellas del límite'); shockFx(w.x, w.z, w.r, PAL.gold, 0xffffff); }, PAL.gold); }
-  } else if (d < Q.edge - 6) gvOut = false;
   const gv = Math.min(Q.max, d * Q.k) * (tide ? Q.tideK : 1), nx = -P.pos.x / d, nz = -P.pos.z / d;
   P.pos.x += nx * gv * dt; P.pos.z += nz * gv * dt; pushOut(P.pos, 0.45);
   if (!SIM && Math.random() < (tide ? 0.9 : 0.12)) { const a = rand(0, TAU), r = rand(2, 6); emit(P.pos.x + Math.cos(a) * r, rand(0.2, 1.5), P.pos.z + Math.sin(a) * r, nx * 5, 0, nz * 5, pick([PAL.violet, PAL.cyan, 0xffffff]), 0.6); }

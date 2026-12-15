@@ -186,7 +186,7 @@ const DB = {
     acid: { slow: 0.55 },
     // Abismo: gravedad hacia el centro del mapa (m/s): k por metro de distancia hasta 'max'; cada 'every' s, 'warn' s de aviso
     // y una marea de 'tide' s con la gravedad ×tideK
-    gravity: { k: 0.03, max: 2.2, every: 24, warn: 2, tide: 4, tideK: 1.8, edge: 100, edgeEvery: 1.2, edgeDmg: 6 },   // edge: a más de 100 m del centro caen estrellas
+    gravity: { k: 0.03, max: 2.2, every: 24, warn: 2, tide: 4, tideK: 1.8 },
     hoodBolt: 5, hoodEvery: [4, 6], hoodRange: 12, hoodSpeed: 6, hoodGap: 0,
     // Setas curativas: cada 30-45 s (÷ (1 + suerte)) crece una cerca del jugador; como mucho 3; curan el 20% de la vida máxima
     heal: { every: [30, 45], max: 3, pct: 0.2, grow: 2 },
@@ -229,7 +229,7 @@ DB.stages = [
       { type: 'crystalsnake', hp: 9000,  dmg: 12, dash: 14, shard: 9, spike: 14 },
       { type: 'livingtree',   hp: 45000, dmg: 14, root: 18, grasp: 22, fruit: 12 } ] },
   // Abismo Estelar: oleadas, mundo, enemigos, jefes y regla (gravedad hacia el centro) en js/abismo.js. Se abre al vencer al Árbol Vivo.
-  { k: 'abyss', name: 'Abismo Estelar', ic: 'sleepmoon', mul: 2.5, q: 'b_livingtree', need: 'Vence al Árbol Vivo', intro: 'Caes en el Abismo Estelar…', summon: ['sstar', 'vknight', 'manyeye'], elites: ['vknight', 'jelly', 'asteroid', 'manyeye'],
+  { k: 'abyss', name: 'Abismo Estelar', ic: 'sleepmoon', mul: 2.5, q: 'b_livingtree', need: 'Vence al Árbol Vivo', intro: 'Caes en el Abismo Estelar…', summon: ['vknight', 'manyeye'], elites: ['vknight', 'jelly', 'asteroid', 'manyeye'],
     bosses: [
       { type: 'sleepmoon', hp: 550,   dmg: 4,  star: 3, dust: 5, cres: 6, eclipse: 8 },
       { type: 'dragon',    hp: 9000,  dmg: 12, breath: 14, dive: 18, meteor: 10 },
