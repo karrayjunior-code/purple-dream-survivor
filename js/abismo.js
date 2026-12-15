@@ -542,7 +542,7 @@ Object.assign(BOSS_AI, {
     lerpTo(u, 'raise', e.casting ? 1 : 0, dt, 5);
     if (e.ring2 > 0 && (e.ring2 -= dt) <= 0) boltRing(p, 14, 5, bd.star, 'luna-nana', e.ringOff + Math.PI / 14);
     castStep(e, dt); if ((e.atkT -= dt) > 0 || e.casting) return;
-    e.atkT = fast ? 2.3 : 3.3;
+    e.atkT = fast ? 2.8 : 3.8;   // Luna: ataques algo más espaciados
     const a = nextAtk(e, fast ? ['lullaby', 'dust', 'crescent', 'eclipse'] : ['lullaby', 'dust', 'crescent']);
     if (a === 'lullaby') { e.casting = 'lullaby'; e.castT = 0.9; SND.play('bell'); e.ringOff = rand(0, TAU); boltRing(p, 14, 5, bd.star, 'luna-nana', e.ringOff); e.ring2 = 0.55; }
     else if (a === 'dust') {
