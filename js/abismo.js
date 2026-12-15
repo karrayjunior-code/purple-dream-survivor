@@ -6,6 +6,7 @@
 
 // ---------- Iconos propios (pixel art 12×12 con ICON_PAL) ----------
 Object.assign(ICONS, {
+  sstar: ['.......kk...', '......kyyk..', '...kkkyYykkk', '...kyyYwYyyk', '....kyYYYyk.', '...okyykyyk.', '..ookyk.kyk.', '.oocokk..kk.', 'oocco.......', 'occo........', 'oo..........', '............'],
   vknight: ['....kkkk....', '...kvbbvk...', '..kbnnnnbk..', '..kbnnnnbk..', '..kkcccckk..', '..kbkkkkbk..', '...kbnnbk...', '.kkbbnnbbkk.', 'kdbbbvvbbbdk', 'kdbbvbbvbbdk', '.kdbbbbbbdk.', '..kkkkkkkk..'],
   manyeye: ['...kkkkkk...', '.kkvvpvvvkk.', 'kvwwvpvwwwvk', 'kvwgkvvwgkvk', 'kpvwvpppvvpk', 'kppvwwwvpppk', 'kpvwggkwvppk', '.kpvwwwvppk.', '..kkpppkkk..', '..kr.kr.rk..', '.kr..kr..rk.', '.k...k....k.'],
   jelly: ['...kkkkkk...', '..kvlllvvk..', '.kvlcwlcvvk.', '.kvccvvccvk.', 'kvvvcvvcvvvk', 'kkkkkkkkkkkk', '.kc.kc.kc.k.', '.c..c..c..c.', '..c..c.c.c..', '.c..c...c.c.', '..c..c.c..c.', '............'],
@@ -41,6 +42,7 @@ function aiKeep(e, dt, nx, nz, d) {
   AIV.x = (nx * ra - nz * dir * 0.7) * l; AIV.z = (nz * ra + nx * dir * 0.7) * l;
 }
 Object.assign(ETYPES, {
+  sstar:    { hp: 3.5, speed: 2.0, dmg: 1, r: 0.5,  xp: 1, sc: 1.5, color: 0xffb300, fly: true },   // estrella errante: sin ai propia, va recta hacia ti
   vknight:  { hp: 7,  speed: 1.8, dmg: 2, r: 0.55, xp: 2, sc: 1.2, color: 0x1e5bff, ai: aiVoid },
   jelly:    { hp: 9,  speed: 1.4, dmg: 2, r: 0.6, xp: 2, sc: 1.1, color: 0x3ef0ff, fly: true, ai: aiJelly },
   asteroid: { hp: 18, speed: 1.0, dmg: 3, r: 0.65, xp: 3, sc: 1.1, color: 0xff5a00, ai: aiRock },
@@ -51,6 +53,7 @@ Object.assign(ETYPES, {
 });
 DB.stages[3].waves = [
   { t: 0, type: 'vknight', w: 3 },
+  { t: 0, type: 'sstar', w: 2 },
   { t: 60, type: 'jelly', w: 2.5, ic: 'jelly', msg: 'Las medusas estelares flotan hacia ti…' },
   { t: 120, type: 'asteroid', w: 2, ic: 'asteroid', msg: 'Los asteroides empiezan a rodar…' },
   { t: 240, type: 'manyeye', w: 1, ic: 'manyeye', msg: 'Los ojos múltiples te vigilan…' },
@@ -58,6 +61,21 @@ DB.stages[3].waves = [
 
 // ---------- Modelos de los enemigos (por código; se hornean la primera vez que se elige el escenario) ----------
 const ABY_PROC = {
+  sstar(R, anim, t) {   // estrella de cinco puntas dorada que gira, con cara y núcleo blanco (anda flotando hacia ti como un enemigo normal)
+    const o = poseOf(anim, t); let y = 1.3, spin = o.p;
+    if (anim === 'walk') y += Math.sin(o.p * 2) * 0.1;
+    if (anim === 'hit') spin = Math.sin(t * Math.PI) * 0.8;
+    if (anim === 'die') { y = 1.3 - 1.1 * o.fall; spin = o.fall * 4; }
+    R.push(0, y, 0, -o.fall * 1.2, 0, 0, 1, o.sq, 1);
+    R.push(0, 0, 0, 0, 0, spin);
+    R.fx(0.75); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; R.add(CG.cone, i % 2 ? PAL.gold : 0xffd040, 0.17, 0.44, 0.11, Math.sin(a) * 0.32, Math.cos(a) * 0.32, 0, 0, 0, -a, 0.3); }
+    R.pop();
+    R.fx(0.6).add(CG.sph, 0xfff08a, 0.27, 0.27, 0.17, 0, 0, 0, 0, 0, 0, 0.2).fx(0);
+    for (const s of [-1, 1]) R.add(CG.sph, 0x1a0638, 0.045, 0.07, 0.03, 0.09 * s, 0.05, 0.15, 0, 0, 0, 0);
+    R.add(CG.sph, PAL.blood, 0.05, 0.04, 0.03, 0, -0.08, 0.15, 0, 0, 0, 0);
+    R.fx(1).add(CG.sph, 0xffffff, 0.1, 0.1, 0.1, 0, 0, -0.05).fx(0);
+    R.pop();
+  },
   vknight(R, anim, t) {   // caballero de armadura azul noche con venas, visera en T cian, capa de vacío estrellada y espada de luz
     const o = poseOf(anim, t), AR = 0xc8c0f0, AR2 = 0xf4eeff, CAPE = PAL.blood;
     R.push(0, o.bob, 0, o.lean - o.fall * 1.45);
