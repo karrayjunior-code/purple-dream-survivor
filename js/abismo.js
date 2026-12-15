@@ -53,7 +53,7 @@ Object.assign(ETYPES, {
 });
 DB.stages[3].waves = [
   { t: 0, type: 'vknight', w: 3 },
-  { t: 0, type: 'sstar', w: 2 },
+  { t: 30, type: 'sstar', w: 2, ic: 'sstar', msg: 'Las estrellas errantes bajan del cielo…' },
   { t: 60, type: 'jelly', w: 2.5, ic: 'jelly', msg: 'Las medusas estelares flotan hacia ti…' },
   { t: 120, type: 'asteroid', w: 2, ic: 'asteroid', msg: 'Los asteroides empiezan a rodar…' },
   { t: 240, type: 'manyeye', w: 1, ic: 'manyeye', msg: 'Los ojos múltiples te vigilan…' },
