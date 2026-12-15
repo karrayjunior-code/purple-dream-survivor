@@ -64,11 +64,13 @@ function spawnEnemy(type, x, z) {
   if (x === undefined) [x, z] = spawnPoint();
   if (!def.boss) { const q = { x, z }; pushOut(q, def.r * 0.8); x = q.x; z = q.z; }   // nunca dentro de un obstáculo
   g.position.set(x, 0, z); if (!rk) scene.add(g);
-  const t = tEq(), hpMul = (def.boss ? bossDef().hp / def.hp : DB.curve.hp(t) * enemyHpK() * MODE.hp) * STAGE.mul, dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
+  const t = tEq(), hpMul = (def.boss ? bossDef().hp / def.hp : DB.curve.hp(t) * enemyHpK() * MODE.hp) * stageMul(def.boss), dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
   const e = { big: !!def.boss, fear: 0, bleedT: 0, bleedD: 0, rootCd: 0, hold: 0, type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? bossDef().dmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1, side: 1, sideT: 0, stun: 0, tslow: 0, tslowK: 1, burnT: 0, burnD: 0, burnTick: 0 };
   if (!def.boss && time > 20 && Math.random() < BAL.rare.p) { e.rare = true; e.hp = e.maxHp = e.hp * BAL.rare.hp; }   // variante rara: dorada, más vida y Polvo extra
   enemies.push(e); return e;
 }
+// multiplicador del escenario; con ramp, empieza en ×1 y llega al completo en 'ramp' minutos equivalentes (los jefes, siempre completo)
+const stageMul = boss => !STAGE.ramp || boss ? STAGE.mul : 1 + (STAGE.mul - 1) * Math.min(1, tEq() / STAGE.ramp);
 function chooseType() {
   const ww = w => w.w * (w.type === 'gnome' && P.gifts.gnomePact ? 3 : 1);   // Pacto con el Gnomo: el triple de gnomos
   const pool = WAVES.filter(w => tEq() * 60 >= w.t); let tot = pool.reduce((s, w) => s + ww(w), 0), r = Math.random() * tot;
@@ -127,7 +129,7 @@ function hurtArea(x, z, r, dmg, src) { for (const e of enemiesNear(x, z, r + 0.3
 function damagePlayer(d, src) {
   if (src && /^(helioth|dragón)/.test(src) && P.items.includes('dragonScale')) return;   // Escama del Dragón Antiguo: inmune al fuego
   if (Math.random() < bonus('dodge')) { burst(P.pos.x, 1.2, P.pos.z, 6, 0xe2c4ff, 2, 1, 0.3); return; }   // esquiva (aún sin fuentes)
-  d = Math.max(1, d * MODE.dmg * STAGE.mul - armor());   // daño de la dificultad y del escenario   // armadura: resta por golpe, mínimo 1 de daño
+  d = Math.max(1, d * MODE.dmg * stageMul() - armor());   // daño de la dificultad y del escenario   // armadura: resta por golpe, mínimo 1 de daño
   if (src) P.hurtBy[src] = (P.hurtBy[src] || 0) + d; if (SIM && boss) SIM.cur.bossHurt[boss.idx] = (SIM.cur.bossHurt[boss.idx] || 0) + d / P.maxHp;   // vida perdida contra cada jefe
   P.hp -= d; P.inv = BAL.invuln; mageUpper('hit'); SND.play('hurt'); onHurt();   // Espejismo (dones.js)
   const f = $('dmgflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; });
