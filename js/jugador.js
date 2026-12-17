@@ -24,6 +24,8 @@ function setupMage(gltf) {
   const mk = skinning => { const mt = new THREE.MeshPhongMaterial({ map: tex, flatShading: true, skinning, shininess: 22, specular: 0x4a2a88 }); mt.onBeforeCompile = sh => charShader(sh, { mage: true, scale: s }); return mt; };
   const mS = mk(true), mR = mk(false);
   m.traverse(o => { if (o.isMesh) { o.material = o.isSkinnedMesh ? mS : mR; o.frustumCulled = false; } });
+  mage.mats = [mS, mR];   // aspecto alternativo: mismos materiales con el tono girado (los crea setHero la primera vez)
+  mage.altMats = () => mage.alt || (mage.alt = [true, false].map(sk => { const mt = new THREE.MeshPhongMaterial({ map: tex, flatShading: true, skinning: sk, shininess: 22, specular: 0x4a2a88 }); mt.onBeforeCompile = sh => charShader(sh, { mage: true, scale: s, hue: DB.skins.mage.hue }); return mt; }));
   player.add(m); mage.root = m;
   const mixer = new THREE.AnimationMixer(m), clip = n => gltf.animations.find(a => a.name === n);
   const UP = /spine|chest|neck|head|shoulder|arm|wrist|hand|finger|thumb/i;
@@ -85,9 +87,14 @@ function addHero(k, F, h, cyc = 1.8) {
   player.add(m); HEROES[k] = { m, F, y: m.position.y, cyc };
 }
 // Cambia el modelo del jugador (sil: en silueta oscura, para los bloqueados de la pantalla de selección)
+// Aspecto alternativo (Fase 8): material con el tono girado (DB.skins), uno por personaje, creado la primera vez
+const heroAlt = {};
+const altMat = k => heroAlt[k] || (heroAlt[k] = Object.assign(heroMat.clone(), { onBeforeCompile: sh => charShader(sh, { rimK: 2.2, hue: DB.skins[k].hue }) }));
 function setHero(k, sil) {
   heroK = HEROES[k] ? k : 'mage'; if (mage.root) mage.root.visible = heroK === 'mage';
-  for (const h in HEROES) { HEROES[h].m.visible = h === heroK; HEROES[h].m.material = sil ? SIL : heroMat; }
+  const alt = !sil && skinOn(heroK);
+  for (const h in HEROES) { HEROES[h].m.visible = h === heroK; HEROES[h].m.material = sil ? SIL : h === heroK && alt ? altMat(h) : heroMat; }
+  if (mage.root && mage.mats) { const [mS, mR] = alt && heroK === 'mage' ? mage.altMats() : mage.mats; mage.root.traverse(o => { if (o.isMesh) o.material = o.isSkinnedMesh ? mS : mR; }); }
   mageReset();
 }
 function heroAnim(dt, moving) {

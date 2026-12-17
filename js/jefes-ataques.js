@@ -64,7 +64,7 @@ function showVictory() {
   winT = -1;
   if (SIM) { SIM.win = true; return; }
   const mi0 = DB.modes.indexOf(MODE); qAdd('win' + mi0); if (!SAVE.winChars.includes(CHAR.k)) SAVE.winChars.push(CHAR.k);   // misiones de victoria
-  state = 'win'; hideJoy(); SND.play('victory'); saveQuest(); $('banner').style.opacity = 0; bannerT = 0;
+  state = 'win'; hideJoy(); SND.play('victory'); masteryAdd(); saveQuest(); $('banner').style.opacity = 0; bannerT = 0;
   const best = Math.max(getBest(), time); setBest(best);
   const mi = DB.modes.indexOf(MODE), unl = mi + 1 < DB.modes.length && getUnlock() <= mi;   // gana una dificultad: se abre la siguiente
   if (unl) setUnlock(mi + 1);

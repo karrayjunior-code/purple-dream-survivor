@@ -230,7 +230,7 @@ const dustRow = () => `<span class="k">${icon('dust')}Polvo de Sueño</span><b>+
 
 function gameOver() {
   if (SIM) return simEnd('muerte');
-  state = 'over'; hideJoy(); player.visible = true; mageDie(); saveQuest(); SND.music(null); SND.play('over');
+  state = 'over'; hideJoy(); player.visible = true; mageDie(); masteryAdd(); saveQuest(); SND.music(null); SND.play('over');
   const best = Math.max(getBest(), time); setBest(best);
   const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`;
   $('overStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + row('star', 'Mejor sueño', fmt(best)) + dustRow()

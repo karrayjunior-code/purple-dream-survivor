@@ -380,7 +380,8 @@ function buildMirrorMage() {
   R.add(CG.sph, PAL.deep, 0.24, 0.27, 0.1, 0, 1.82, 0.16);                                                  // sombra de la capucha
   M.add(CG.sph, SILV, 0.19, 0.24, 0.09, 0, 1.8, 0.22);                                                       // máscara de espejo
   R.add(CG.box, PAL.deep, 0.012, 0.26, 0.02, 0.04, 1.78, 0.32, 0, 0, 0.45, 0).add(CG.box, PAL.deep, 0.012, 0.16, 0.02, -0.06, 1.7, 0.32, 0, 0, -0.7, 0);   // grietas
-  R.fx(1).add(CG.box, PAL.violet, 0.07, 0.018, 0.02, -0.07, 1.86, 0.315, 0, 0, -0.2).add(CG.box, PAL.violet, 0.07, 0.018, 0.02, 0.07, 1.86, 0.315, 0, 0, 0.2).fx(0);   // ojos rasgados
+  R.fx(1).add(CG.box, PAL.cyan, 0.075, 0.024, 0.02, -0.07, 1.86, 0.315, 0, 0, -0.35).add(CG.box, PAL.cyan, 0.075, 0.024, 0.02, 0.07, 1.86, 0.315, 0, 0, 0.35).fx(0);   // ojos rasgados, caídos hacia dentro (expresión dura)
+  R.add(CG.box, PAL.deep, 0.06, 0.014, 0.02, -0.028, 1.685, 0.31, 0, 0, 0.3).add(CG.box, PAL.deep, 0.06, 0.014, 0.02, 0.028, 1.685, 0.31, 0, 0, -0.3);   // boca fina con las comisuras hacia abajo
   body.add(rigMesh(R)); body.add(mirrorMesh(M));
   const arms = [], hands = [];
   for (const s of [-1, 1]) {

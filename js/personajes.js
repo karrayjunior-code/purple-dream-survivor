@@ -22,7 +22,9 @@ function charShader(sh, o = {}) {
       ${o.grain ? 'diffuseColor.rgb *= 0.78 + 0.22 * n3(vRest * 38.0) + 0.18 * n3(vRest * 9.0);' : ''}
       ${o.decor ? '' : `float mot = n3(vRest * 11.0) * 0.55 + n3(vRest * 29.0) * 0.45;
       diffuseColor.rgb *= mix(1.0, 0.4 + 1.1 * mot, 1.0 - vFx.x);`}
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.96, 1.0), vFl * 0.8);`)
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.96, 1.0), vFl * 0.8);
+      ${o.hue ? `{ const vec3 hk = vec3(0.57735); float ca = cos(${o.hue.toFixed(3)}), sa = sin(${o.hue.toFixed(3)});
+        diffuseColor.rgb = max(diffuseColor.rgb * ca + cross(hk, diffuseColor.rgb) * sa + hk * dot(hk, diffuseColor.rgb) * (1.0 - ca), 0.0); }` : ''}`)   // o.hue: aspecto alternativo (giro de tono)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.4);
       totalEmissiveRadiance += RIM_COLOR * rim;

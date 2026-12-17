@@ -208,28 +208,28 @@ const BAL = DB.balance;
 // estiran o encogen a la duración de la dificultad (élites y oleadas también). Normal se desbloquea al ganar Fácil y
 // Pesadilla al ganar Normal (localStorage 'pds_unlock').
 DB.modes = [
-  { name: 'Fácil',     dur: 10, at: [180, 360, 600],  hp: 1.15, dmg: 1.15, cap: 1.1,  dust: 1,   bossHp: [0.45, 0.7, 1.1] },
-  { name: 'Normal',    dur: 15, at: [300, 600, 900],  hp: 1.5,  dmg: 1.5,  cap: 1.4,  dust: 1.5, bossHp: [1.3, 4, 1.2] },
-  { name: 'Pesadilla', dur: 20, at: [360, 780, 1200], hp: 2.6,  dmg: 2.6,  cap: 1.8,  dust: 2.5, bossHp: [1.6, 10, 9] } ];
+  { name: 'Fácil',     dur: 10, at: [180, 360, 600],  hp: 1.25, dmg: 1.2, cap: 1.1,  dust: 1,   bossHp: [0.45, 0.7, 1.1] },
+  { name: 'Normal',    dur: 15, at: [300, 600, 900],  hp: 1.9,  dmg: 1.7,  cap: 1.4,  dust: 1.5, bossHp: [1.5, 5.5, 2] },
+  { name: 'Pesadilla', dur: 20, at: [360, 780, 1200], hp: 2.8,  dmg: 2.7,  cap: 1.8,  dust: 2.5, bossHp: [1.6, 10, 9] } ];
 let MODE = DB.modes[0];
 // Escenarios (Fase 7): mul = multiplicador de vida y daño de los enemigos (y jefes); bosses = vida base, daño por contacto y de
 // cada ataque (como BAL.bosses); summon = qué sale de los portales de cada jefe; elites = tipos que pueden ser élite.
 // waves de la Biblioteca y su mundo, enemigos, jefes y regla (casillas negras) en js/biblioteca.js. Se abre al vencer al Gigante.
 DB.stages = [
   { k: 'dream', name: 'Sueño Morado', ic: 'giant', mul: 1, intro: 'Sobrevive al sueño morado…', waves: WAVES0, bosses: BAL.bosses, summon: ['eye', 'gnome', 'skeleton'], elites: ['goblin', 'eye', 'gnome', 'skeleton'] },
-  { k: 'library', name: 'Biblioteca Infinita', ic: 'book', mul: 1.4, q: 'b_giant', need: 'Vence al Gigante de Piedra', intro: 'Entras en la Biblioteca Infinita…', summon: ['pawn', 'book', 'bishop'], elites: ['pawn', 'book', 'knight', 'candle'],
+  { k: 'library', name: 'Biblioteca Infinita', ic: 'book', mul: 1.2, q: 'b_giant', need: 'Vence al Gigante de Piedra', intro: 'Entras en la Biblioteca Infinita…', summon: ['pawn', 'book', 'bishop'], elites: ['pawn', 'book', 'knight', 'candle'],
     bosses: [
       { type: 'queen',      hp: 1600,  dmg: 6,  line: 9,  square: 7  },
       { type: 'mirrormage', hp: 10000, dmg: 12, copy: 9, blink: 18 },
       { type: 'librarian',  hp: 50000, dmg: 14, shelf: 22, page: 10, tome: 24 } ] },
   // Pantano Ácido: oleadas, mundo, enemigos, jefes y regla (charcos de ácido que frenan) en js/pantano.js. Se abre al vencer al Bibliotecario.
-  { k: 'swamp', name: 'Pantano Ácido', ic: 'toad', mul: 1.9, q: 'b_librarian', need: 'Vence al Bibliotecario sin Cara', intro: 'Te hundes en el Pantano Ácido…', summon: ['sporeling', 'toad', 'flytrap'], elites: ['toad', 'gmoth', 'sporeling', 'slug'],
+  { k: 'swamp', name: 'Pantano Ácido', ic: 'toad', mul: 1.3, q: 'b_librarian', need: 'Vence al Bibliotecario sin Cara', intro: 'Te hundes en el Pantano Ácido…', summon: ['sporeling', 'toad', 'flytrap'], elites: ['toad', 'gmoth', 'sporeling', 'slug'],
     bosses: [
       { type: 'mothershroom', hp: 1000,  dmg: 4,  spore: 6, sprout: 7, puff: 3 },
       { type: 'crystalsnake', hp: 9000,  dmg: 12, dash: 14, shard: 9, spike: 14 },
       { type: 'livingtree',   hp: 45000, dmg: 14, root: 18, grasp: 22, fruit: 12 } ] },
   // Abismo Estelar: oleadas, mundo, enemigos, jefes y regla (gravedad hacia el centro) en js/abismo.js. Se abre al vencer al Árbol Vivo.
-  { k: 'abyss', name: 'Abismo Estelar', ic: 'sleepmoon', mul: 2.5, ramp: 5, q: 'b_livingtree', need: 'Vence al Árbol Vivo', intro: 'Caes en el Abismo Estelar…', summon: ['sstar', 'vknight', 'manyeye'], elites: ['vknight', 'jelly', 'asteroid', 'manyeye'],
+  { k: 'abyss', name: 'Abismo Estelar', ic: 'sleepmoon', mul: 1.7, ramp: 5, q: 'b_livingtree', need: 'Vence al Árbol Vivo', intro: 'Caes en el Abismo Estelar…', summon: ['sstar', 'vknight', 'manyeye'], elites: ['vknight', 'jelly', 'asteroid', 'manyeye'],
     bosses: [
       { type: 'sleepmoon', hp: 550,   dmg: 3,  star: 2, dust: 3.5, cres: 4, eclipse: 6 },   // suavizada: -30% de daño
       { type: 'dragon',    hp: 9000,  dmg: 12, breath: 14, dive: 18, meteor: 10 },
@@ -249,6 +249,11 @@ DB.chars = {
   hooded: { cost: 1000, name: 'Encapuchado Rojo',  power: 'skull',  mods: { steal: 0.03, hp: -0.3 },   lv: ['crit', 0.01],  pro: '3% robo de vida',          con: '−30% vida máxima',           trait: '+1% crítico por nivel',         q: 'bossesRun', n: 3, quest: 'Derrota 3 jefes en una partida' },
 };
 for (const k in DB.chars) DB.chars[k].k = k;
+// Aspecto alternativo (Fase 8): se abre con maestría 5 (partidas terminadas con ese personaje, muerte o victoria).
+// hue = giro del tono de todo el modelo (radianes) en charShader: misma forma, otra paleta.
+DB.masteryN = 5;
+DB.skins = { mage: { name: 'Mago Esmeralda', hue: -1.2 }, witch: { name: 'Bruja de Ceniza', hue: -2.2 }, gnome: { name: 'Gnomo Amatista', hue: 2.2 }, knight: { name: 'Caballero del Musgo', hue: 2.6 },
+  astro: { name: 'Astrónoma Boreal', hue: -1.6 }, sun: { name: 'Hijo de la Luna', hue: 3.1 }, moth: { name: 'Polilla Lunar', hue: 1.5 }, hooded: { name: 'Encapuchado Abisal', hue: 2.3 } };
 // ---------- Fase 6: Polvo de Sueño, Árbol de los Sueños y misiones (lógica en js/progreso.js) ----------
 // Polvo: bolsita en 1 de cada 'bagEvery' enemigos (valor 'bag') y en todos los élites ('eliteBag'), 'perMin' por minuto,
 // 'boss' por jefe y 'bossChest' en su cofre; todo × Polvo de la dificultad × (1 + árbol Polvo + Maldición) × 2 en el sueño sin fin.

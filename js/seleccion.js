@@ -15,10 +15,13 @@ function showChar(k) {
   $('csName').textContent = c.name;
   const row = (cls, t, v) => `<div class="csrow ${cls}"><span>${t}</span><b>${v}</b></div>`;
   const buy = !ok && qd ? `<div class="csbuy">${icon('dust')}Cuesta <b>${fmtN(c.cost)}</b> de Polvo · tienes <b>${fmtN(SAVE.dust)}</b></div>` : '';
+  const ms = Math.min(DB.masteryN, SAVE.mastery[k] || 0), sk = DB.skins[k];
+  const skin = !ok ? '' : masteryOk(k) ? `<button class="linkbtn" id="csSkin">Aspecto: ${SAVE.skin[k] ? sk.name : 'Normal'}</button>` : `<div class="csrow"><span>Maestría ${ms}/${DB.masteryN}</span><b>${sk.name}</b></div>`;   // aspecto alternativo
   $('csInfo').innerHTML = qd
-    ? buy + `<div class="cspow">${icon(pw.ic)}<div><small>Poder inicial</small><b>${pw.name}</b></div></div>` + row('pro', 'Ventaja', c.pro) + row('con', 'Desventaja', c.con) + row('trait', 'Rasgo', c.trait)
+    ? buy + skin + `<div class="cspow">${icon(pw.ic)}<div><small>Poder inicial</small><b>${pw.name}</b></div></div>` + row('pro', 'Ventaja', c.pro) + row('con', 'Desventaja', c.con) + row('trait', 'Rasgo', c.trait)
     : `<div class="cslock"><small>Bloqueado</small><b>${c.quest}</b><div class="bar2"><div style="width:${qProg(c) / c.n * 100}%"></div></div><span>${c.q === 'time' ? fmt(qProg(c)) + ' / ' + fmt(c.n) : fmtN(qProg(c)) + ' / ' + fmtN(c.n)}</span></div>`;
   for (const b of $('csList').children) b.classList.toggle('on', b.dataset.k === k);
+  if ($('csSkin')) $('csSkin').onclick = () => { SAVE.skin[k] = SAVE.skin[k] ? 0 : 1; writeSave(); showChar(k); };
   $('csGo').textContent = ok ? 'Elegir' : qd ? 'Comprar' : 'Elegir';
   $('csGo').disabled = !ok && !(qd && SAVE.dust >= c.cost);
 }

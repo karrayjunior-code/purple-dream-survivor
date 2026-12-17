@@ -6,7 +6,7 @@
 // Todo el progreso va en un solo JSON con versión ('pds_save'). STORE tiene la misma API (getItem/setItem) que
 // window.CrazyGames.SDK.data: para pasarlo a la nube en la Fase 9 basta con cambiar esta línea.
 const STORE = localStorage, SAVE_KEY = 'pds_save', SAVE_V = 1;
-const SAVE0 = () => ({ v: SAVE_V, dust: 0, best: 0, unlock: 0, stats: {}, quests: {}, chars: { mage: 1 }, tree: {}, winChars: [] });
+const SAVE0 = () => ({ v: SAVE_V, dust: 0, best: 0, unlock: 0, stats: {}, quests: {}, chars: { mage: 1 }, tree: {}, winChars: [], mastery: {}, skin: {} });
 let SAVE = SAVE0();
 try { const s = JSON.parse(STORE.getItem(SAVE_KEY)); if (s && s.v) SAVE = Object.assign(SAVE0(), s); else migrateSave(); } catch (e) {}
 // v0 (Fases 1-5): claves sueltas pds_quest / pds_best / pds_unlock. Los personajes ya desbloqueados se conservan gratis.
@@ -66,6 +66,14 @@ function saveQuest() {
   checkQuests(); writeSave();
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && state !== 'start') saveQuest(); });
+// Maestría (Fase 8): partidas terminadas (muerte o victoria, una vez por partida) con cada personaje; con DB.masteryN abre su aspecto alternativo
+function masteryAdd() {
+  if (SIM || DUEL || P.mastered) return; P.mastered = true; const k = CHAR.k, m = (SAVE.mastery[k] || 0) + 1; SAVE.mastery[k] = m;
+  if (m === DB.masteryN) setTimeout(() => banner('Aspecto alternativo: ' + DB.skins[k].name, 3.5, 'star'), 600);
+  writeSave();
+}
+const masteryOk = k => TEST_ALL || (SAVE.mastery[k] || 0) >= DB.masteryN;
+const skinOn = k => !SIM && !!SAVE.skin[k] && masteryOk(k);
 
 // ---------- Árbol de los Sueños ----------
 const TREE_NODES = Object.values(DB.tree).flatMap(b => b.nodes);
