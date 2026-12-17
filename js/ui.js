@@ -80,9 +80,19 @@ function renderFate() {
     box.appendChild(b);
   }
 }
+let chosing = false;
 function choose(i) {
-  const o = curOpts[i]; if (!o) return;
+  const o = curOpts[i]; if (!o || chosing) return;
   if (banning) { if (o.kind === 'heal') return; P.banned.push(o.key); P.fate.ban--; return openLevelUp(true); }
+  // la carta elegida brilla en oro y se hunde en el libro; las demás caen (0,6 s con el juego aún en pausa)
+  const cs = $('cards').children;
+  if (!SIM && state === 'levelup' && cs[i]) {
+    chosing = true; $('levelup').classList.add('eligiendo'); [...cs].forEach((c, j) => c.classList.add(j === i ? 'elegida' : 'fuera'));
+    return setTimeout(() => { chosing = false; $('levelup').classList.remove('eligiendo'); applyChoice(o); }, 600);
+  }
+  applyChoice(o);
+}
+function applyChoice(o) {
   if (o.kind === 'power') P.powers[o.key] = o.lvl;
   else if (o.kind === 'passive') { P.passives[o.key] = o.lvl; if (o.key === 'vit') { P.maxHp = maxHpOf(); P.hp = P.maxHp; } }
   else P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.3 * healK());
