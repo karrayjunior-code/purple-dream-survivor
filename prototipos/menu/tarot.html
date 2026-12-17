@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Prototipo 2 - Tarot onírico</title>
+<style>
+@font-face{font-family:'Uncial';src:url(../../fonts/uncial-antiqua.woff2) format('woff2')}
+@font-face{font-family:'Pira';src:url(../../fonts/pirata-one.woff2) format('woff2')}
+@font-face{font-family:'Pix';src:url(../../fonts/vt323.woff2) format('woff2')}
+:root{--ink:#12041f;--gold:#ffb300;--goldl:#fff08a;--oro:#c8902a;--oroD:#6b4512;--lilac:#e2c4ff;--violet:#b04aff;--cyan:#3ef0ff;--acid:#8cff1a;--fire:#ff5a00}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--lilac);font-family:'Pix',monospace;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+.ico{width:1em;height:1em;image-rendering:pixelated;vertical-align:-.15em}
+.vin{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(110% 80% at 45% 45%,transparent 45%,rgba(18,4,31,.8)),linear-gradient(0deg,rgba(18,4,31,.7),transparent 35%)}
+
+/* título y placa */
+.cab{position:fixed;z-index:3;left:5vw;top:6vh;animation:cae 1s cubic-bezier(.2,.9,.3,1) .1s both}
+@keyframes cae{from{transform:translateY(-24px);opacity:0;filter:blur(8px)}}
+.titulo{font-family:'Uncial';line-height:.92;color:var(--goldl);text-shadow:0 3px 0 var(--ink),0 0 22px rgba(176,74,255,.8);font-size:clamp(22px,2.6vw,40px)}
+.titulo b{display:block;font-weight:400;font-size:1.45em}
+.titulo b+b{font-size:1.9em;color:#fff;margin-left:.5em}
+.datos{display:flex;gap:1.2em;margin:.7em 0 0 .3em;font-size:clamp(17px,1.4vw,22px);color:#c9a8f5}
+.datos span{display:flex;align-items:center;gap:.35em}
+.datos .ico{width:1.1em;height:1.1em}
+.creditos{margin:.5em 0 0 .3em;font-size:clamp(15px,1.2vw,19px);color:#b494e0;border-bottom:1px dashed #6a4aa0}
+.moneda{position:fixed;z-index:3;right:3vw;top:4vh;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;animation:cae .8s .4s both;
+  background:radial-gradient(circle at 35% 30%,var(--goldl),var(--gold) 40%,var(--oroD) 90%);box-shadow:0 0 0 3px var(--ink),inset 0 0 0 4px rgba(107,69,18,.6),0 6px 14px rgba(0,0,0,.6)}
+.moneda .ico{width:26px;height:26px}
+.moneda:active{transform:scale(.9)}
+
+/* ---------- Cartas ---------- */
+.pos{position:fixed;z-index:2;perspective:1200px;animation:reparte .9s cubic-bezier(.2,.85,.3,1.05) var(--d) both}
+@keyframes reparte{from{transform:translate(var(--fx),var(--fy)) rotate(calc(var(--r) + 40deg));opacity:0}to{transform:rotate(var(--r))}}
+.pos{transform:rotate(var(--r))}
+.carta{position:relative;display:block;width:100%;aspect-ratio:.58;transform-style:preserve-3d;transition:transform .35s cubic-bezier(.3,1.4,.5,1),filter .3s}
+.gira{position:absolute;inset:0;transform-style:preserve-3d;animation:voltea .7s cubic-bezier(.4,.1,.3,1) calc(var(--d) + .55s) both}
+@keyframes voltea{from{transform:rotateY(180deg)}}
+.cara,.dorso{position:absolute;inset:0;border-radius:4.5%/2.6%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+/* marco: canto dorado + doble filete + fondo de terciopelo */
+.cara{background:linear-gradient(170deg,#3d1474,#1d0638);
+  box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 5px var(--oro),inset 0 0 0 6px var(--oroD),inset 0 0 0 9px #2a0a52,inset 0 0 0 10px rgba(255,179,0,.6),0 18px 40px rgba(0,0,0,.6)}
+.dorso{transform:rotateY(180deg);background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M12 2l3 10-3 10-3-10z' fill='%23b04aff' opacity='.35'/%3E%3C/svg%3E"),linear-gradient(160deg,#4a1690,#1d0638);
+  box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 5px var(--oro),inset 0 0 0 9px #1d0638,inset 0 0 0 10px var(--oro)}
+.dorso svg{position:absolute;inset:25% 20%;width:60%;height:50%}
+.ilu{position:absolute;left:9%;right:9%;top:11%;bottom:22%;border-radius:50% 50% 4px 4px/30% 30% 4px 4px;overflow:hidden;box-shadow:0 0 0 2px var(--oroD),0 0 0 3px var(--oro),inset 0 0 18px rgba(18,4,31,.9)}
+.ilu svg{width:100%;height:100%;display:block}
+.num{position:absolute;top:3.6%;left:0;right:0;text-align:center;font-family:'Pira';font-size:.95em;color:var(--oro);letter-spacing:2px}
+.nom{position:absolute;left:6%;right:6%;bottom:5%;height:13%;display:grid;place-items:center;font-family:'Pira';color:var(--goldl);text-shadow:0 2px 0 var(--ink);line-height:1;
+  background:linear-gradient(180deg,#5b2a9a,#2a0a52);clip-path:polygon(0 50%,5% 0,95% 0,100% 50%,95% 100%,5% 100%);box-shadow:inset 0 0 0 2px var(--oro)}
+.esq{position:absolute;width:15%;aspect-ratio:1;color:var(--oro)}
+.esq.a{left:4%;top:2.4%}.esq.b{right:4%;top:2.4%;transform:scaleX(-1)}
+/* brillo que cruza la carta */
+.cara::after{content:'';position:absolute;inset:-20%;background:linear-gradient(105deg,transparent 40%,rgba(255,240,138,.32) 50%,transparent 60%);transform:translateX(-80%);pointer-events:none}
+.grande .cara::after{animation:brilla 5s ease-in-out 2.4s infinite}
+@keyframes brilla{0%,60%{transform:translateX(-80%)}100%{transform:translateX(80%)}}
+@media (hover:hover){
+  .carta:hover{transform:translateY(-18px) rotate(calc(var(--r) * -1)) scale(1.05);filter:drop-shadow(0 0 18px rgba(255,179,0,.55))}
+  .carta:hover .cara::after{transition:transform .6s;transform:translateX(80%)}
+}
+.carta:focus-visible{outline:2px dashed var(--gold);outline-offset:6px}
+.carta:active{transform:translateY(-6px) scale(.97)}
+.hit .cara{animation:destello .45s ease-out}
+@keyframes destello{30%{filter:brightness(1.7) saturate(1.3)}}
+
+/* principal: más grande, levitando, con halo */
+.grande{font-size:clamp(28px,3vw,46px)}
+.grande .nom{font-size:1.15em;height:14%;background:linear-gradient(180deg,#ff8a2a,#b0001e);color:#fff6e8;text-shadow:0 2px 0 #5a0010,0 0 10px rgba(255,240,138,.7)}
+.halo{position:absolute;inset:-12%;z-index:-1;background:radial-gradient(closest-side,rgba(255,179,0,.38),rgba(176,74,255,.22) 55%,transparent);animation:late 3s ease-in-out infinite}
+@keyframes late{50%{transform:scale(1.08);opacity:.7}}
+.levita{animation:levita 5s ease-in-out 2s infinite}
+@keyframes levita{50%{transform:translateY(-10px)}}
+.media{font-size:clamp(15px,1.5vw,23px)}
+.peq{font-size:clamp(15px,1.3vw,21px)}
+.peq .num{display:none}.peq .nom{top:4%;bottom:auto;height:11%}.peq .ilu{top:17%;bottom:6%}
+.media .nom{font-size:.8em}
+.flechas{position:absolute;left:0;right:0;bottom:-17%;display:flex;gap:12px;padding:0 6%}
+.flechas button{width:38px;height:38px;display:grid;place-items:center;color:var(--goldl);border-radius:50%;background:rgba(18,4,31,.7);box-shadow:0 0 0 2px var(--oro)}
+.flechas button:active{transform:scale(.88)}
+.flechas svg{width:16px;height:16px}
+.sello{position:absolute;right:-6%;top:-3%;width:26%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-family:'Pix';font-size:1.1em;color:#fff;
+  background:radial-gradient(circle at 35% 30%,#ff5a6e,#b0001e 55%,#5a0010);box-shadow:0 0 0 2px var(--ink),0 0 10px rgba(255,42,74,.8);transform:translateZ(1px);animation:late 2s ease-in-out infinite}
+/* volteo al cambiar de escenario */
+.cambia .gira{animation:cambia .5s cubic-bezier(.4,.1,.3,1)}
+@keyframes cambia{50%{transform:rotateY(90deg)}}
+body[data-esc="1"] #esc .ilu svg{filter:hue-rotate(160deg) saturate(.8)}
+body[data-esc="2"] #esc .ilu svg{filter:hue-rotate(250deg) saturate(1.3)}
+body[data-esc="3"] #esc .ilu svg{filter:hue-rotate(40deg) brightness(.8)}
+
+/* posiciones PC */
+#jugar{right:12vw;top:50%;margin-top:-19vw;width:22vw;max-width:340px;--r:4deg;--d:.5s;--fx:-30vw;--fy:60vh}
+#esc{right:36vw;top:50%;margin-top:-6vw;width:12.5vw;--r:-9deg;--d:.35s;--fx:-10vw;--fy:60vh}
+#arbol{left:4vw;bottom:-7vh;width:12vw;--r:-11deg;--d:.65s;--fx:30vw;--fy:30vh}
+#mis{left:14vw;bottom:-9vh;width:12vw;--r:5deg;--d:.8s;--fx:20vw;--fy:30vh}
+@media (min-aspect-ratio:1/1) and (max-width:1100px){#jugar{margin-top:-20vw}}
+
+/* ---------- Móvil vertical ---------- */
+@media (max-aspect-ratio:1/1){
+  .cab{left:6vw;top:4.5vh}
+  .titulo{font-size:5.6vw}
+  .datos{font-size:4.6vw}.creditos{font-size:4vw}
+  .moneda{top:3vh}
+  #jugar{right:5vw;top:auto;bottom:13vh;margin:0;width:48vw;--r:5deg}
+  .grande{font-size:8.6vw}
+  #esc{right:auto;left:7vw;top:auto;bottom:30vh;margin:0;width:31vw;--r:-8deg}
+  .media{font-size:4.4vw}
+  #arbol{left:-2vw;bottom:-6vh;width:27vw;--r:-14deg}
+  #mis{left:20vw;bottom:-8vh;width:27vw;--r:-3deg}
+  .peq{font-size:4.2vw}
+  .flechas{bottom:-24%}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body>
+<div class="vin"></div>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="esq" viewBox="0 0 60 60"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 50V14Q4 4 14 4H50" stroke-width="3"/><path d="M14 14c14 0 18 6 14 13-3 5-10 3-9-2 1-4 6-3 6 0" stroke-width="2"/><path d="M14 14c0 14 6 18 13 14" stroke-width="2"/></g><circle cx="14" cy="14" r="4" fill="currentColor"/></symbol>
+  <symbol id="chev" viewBox="0 0 10 10"><path d="M6.5 1.5L3 5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+  <symbol id="ojo" viewBox="0 0 60 40"><path d="M2 20Q30-8 58 20Q30 48 2 20z" fill="#e2c4ff" stroke="#12041f" stroke-width="3"/><circle cx="30" cy="20" r="11" fill="#8cff1a"/><circle cx="30" cy="20" r="5" fill="#12041f"/><circle cx="26" cy="16" r="2.5" fill="#fff"/></symbol>
+</svg>
+
+<div class="cab">
+  <div class="titulo"><b>Purple Dream</b><b>Survivor</b></div>
+  <div class="datos"><span><i data-ico="star"></i>12:34</span><span><i data-ico="dust"></i>1.240</span></div>
+  <button class="creditos" data-s="press">Créditos</button>
+</div>
+<button class="moneda" id="mute" data-s="press" aria-label="Silenciar"><i data-ico="sound"></i></button>
+
+<!-- Escenario: carta media, se voltea al cambiar -->
+<div class="pos" id="esc">
+  <button class="carta media" data-s="card" id="next">
+    <div class="gira">
+      <div class="cara">
+        <svg class="esq a"><use href="#esq"/></svg><svg class="esq b"><use href="#esq"/></svg>
+        <div class="num">XVI</div>
+        <div class="ilu"><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice">
+          <defs><linearGradient id="cE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a0638"/><stop offset=".7" stop-color="#7a1cff"/><stop offset="1" stop-color="#ff5a00"/></linearGradient></defs>
+          <rect width="100" height="130" fill="url(#cE)"/>
+          <circle cx="78" cy="26" r="11" fill="#e2c4ff"/><circle cx="83" cy="22" r="10" fill="#3d1474"/>
+          <path d="M0 108l20-14 18 8 22-16 22 12 18-8v40H0z" fill="#2a0a52"/>
+          <path d="M38 118V52h22v66z" fill="#12041f"/><path d="M34 54l15-26 15 26z" fill="#b0001e"/>
+          <g fill="#ffb300"><rect x="44" y="62" width="4" height="7"/><rect x="51" y="76" width="4" height="7"/><rect x="44" y="92" width="4" height="7"/></g>
+          <path d="M42 70l6 8-4 6 8 10M56 60l-4 9 5 7" fill="none" stroke="#1e5bff" stroke-width="1.6"/>
+          <path d="M0 118h100v12H0z" fill="#1a0638"/><g fill="#7a1cff"><rect x="0" y="118" width="10" height="6"/><rect x="20" y="118" width="10" height="6"/><rect x="40" y="118" width="10" height="6"/><rect x="60" y="118" width="10" height="6"/><rect x="80" y="118" width="10" height="6"/><rect x="10" y="124" width="10" height="6"/><rect x="30" y="124" width="10" height="6"/><rect x="50" y="124" width="10" height="6"/><rect x="70" y="124" width="10" height="6"/><rect x="90" y="124" width="10" height="6"/></g>
+        </svg></div>
+        <div class="nom" id="escen">Sueño Morado</div>
+      </div>
+      <div class="dorso"><svg viewBox="0 0 60 40"><use href="#ojo"/></svg></div>
+    </div>
+  </button>
+  <div class="flechas"><button id="prev" data-s="card" aria-label="Escenario anterior"><svg><use href="#chev"/></svg></button><button id="next2" data-s="card" aria-label="Escenario siguiente"><svg style="transform:scaleX(-1)"><use href="#chev"/></svg></button></div>
+</div>
+
+<!-- Acción principal -->
+<div class="pos" id="jugar"><div class="levita">
+  <div class="halo"></div>
+  <button class="carta grande" data-s="play">
+    <div class="gira">
+      <div class="cara">
+        <svg class="esq a"><use href="#esq"/></svg><svg class="esq b"><use href="#esq"/></svg>
+        <div class="num">0</div>
+        <div class="ilu"><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice">
+          <defs><radialGradient id="cJ" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="#b04aff"/><stop offset=".5" stop-color="#3d1474"/><stop offset="1" stop-color="#12041f"/></radialGradient>
+            <radialGradient id="sol" cx=".45" cy=".4"><stop offset="0" stop-color="#fff08a"/><stop offset=".55" stop-color="#ffb300"/><stop offset="1" stop-color="#ff5a00"/></radialGradient></defs>
+          <rect width="100" height="130" fill="url(#cJ)"/>
+          <g fill="none" stroke="#3ef0ff" stroke-width=".8" opacity=".55"><path d="M50 46c-30 0-30-30 0-30s32 34-4 36-30-44 8-42"/></g>
+          <g transform="translate(50 46)"><g fill="#ff5a00"><path d="M0-36l5 12h-10zM0 36l5-12h-10zM-36 0l12 5v-10zM36 0l-12 5v-10zM-25-25l12 4-8 8zM25 25l-12-4 8-8zM25-25l-4 12-8-8zM-25 25l4-12 8 8z"/></g>
+            <circle r="22" fill="url(#sol)" stroke="#b0001e" stroke-width="1.2"/>
+            <path d="M-13-6q5-4 10 0M3-6q5-4 10 0" stroke="#3a1200" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            <path d="M-12-1q4 3 8 0M4-1q4 3 8 0" stroke="#3a1200" stroke-width="1.6" fill="none"/>
+            <path d="M0-2v8l-3 2" stroke="#b0401e" stroke-width="1.6" fill="none"/>
+            <path d="M-7 13q7-3 14 0" stroke="#8a2a00" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+          <path d="M0 104q50-14 100 0v26H0z" fill="#1a0638"/>
+          <path d="M44 104l6-30 4 14 10 4-9 3z" fill="#1e2a80"/><path d="M38 106q12-7 26 0z" fill="#1e2a80"/><path d="M41 104q9-5 18 0" stroke="#ffb300" stroke-width="1.5" fill="none"/>
+          <circle cx="50" cy="108" r="12" fill="none" stroke="#3ef0ff" stroke-width=".8" opacity=".7"/>
+          <g fill="#fff6e8"><circle cx="12" cy="20" r="1"/><circle cx="86" cy="14" r="1.2"/><circle cx="90" cy="70" r=".8"/><circle cx="10" cy="80" r=".9"/><circle cx="20" cy="56" r=".7"/></g>
+        </svg></div>
+        <div class="nom">Jugar</div>
+      </div>
+      <div class="dorso"><svg viewBox="0 0 60 40"><use href="#ojo"/></svg></div>
+    </div>
+  </button>
+</div></div>
+
+<!-- Secundarias: mano de cartas abajo -->
+<div class="pos" id="arbol">
+  <button class="carta peq" data-s="press">
+    <div class="gira"><div class="cara">
+      <div class="num">III</div>
+      <div class="ilu"><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice">
+        <rect width="100" height="130" fill="#2a0a52"/><circle cx="50" cy="50" r="40" fill="#7a1cff" opacity=".35"/>
+        <path d="M46 128V80q-2-14-16-22M54 128V78q4-16 20-24M50 90q0-18 0-30" stroke="#12041f" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <g fill="#8cff1a"><circle cx="28" cy="56" r="6"/><circle cx="74" cy="52" r="6"/><circle cx="50" cy="56" r="7"/></g>
+        <g fill="#12041f"><circle cx="28" cy="56" r="2.5"/><circle cx="74" cy="52" r="2.5"/><circle cx="50" cy="56" r="3"/></g>
+        <path d="M30 128h40" stroke="#b04aff" stroke-width="4"/></svg></div>
+      <div class="nom">Árbol</div>
+    </div><div class="dorso"><svg viewBox="0 0 60 40"><use href="#ojo"/></svg></div></div>
+  </button>
+</div>
+<div class="pos" id="mis">
+  <button class="carta peq" data-s="press">
+    <div class="gira"><div class="cara">
+      <div class="num">IX</div>
+      <div class="ilu"><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice">
+        <rect width="100" height="130" fill="#1a0638"/>
+        <g stroke="#ffb300" stroke-width="2" opacity=".7"><path d="M50 58L50 10M50 58L90 30M50 58L10 30M50 58L96 70M50 58L4 70"/></g>
+        <svg x="14" y="36" width="72" height="48" viewBox="0 0 60 40"><use href="#ojo"/></svg>
+        <path d="M24 100h52v22H24z" fill="#e2c4ff"/><path d="M30 106h40M30 112h30" stroke="#7a1cff" stroke-width="2"/>
+        <circle cx="24" cy="111" r="5" fill="#b04aff"/><circle cx="76" cy="111" r="5" fill="#b04aff"/></svg></div>
+      <div class="nom">Misiones</div>
+    </div><div class="dorso"><svg viewBox="0 0 60 40"><use href="#ojo"/></svg></div></div>
+    <div class="sello">2</div>
+  </button>
+</div>
+
+<script src="comun.js"></script>
+<script src="escenarios.js"></script>
+<script>
+document.getElementById('next2').addEventListener('click', e => { e.stopPropagation(); setEsc(1); });
+// el escenario se voltea al cambiar
+['prev', 'next', 'next2'].forEach(id => document.getElementById(id).addEventListener('click', () => { const c = document.getElementById('esc'); c.classList.remove('cambia'); void c.offsetWidth; c.classList.add('cambia'); }));
+</script>
+</body>
+</html>
