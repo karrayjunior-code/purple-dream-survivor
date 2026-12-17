@@ -1,9 +1,9 @@
 // Prototipos de menú: utilidades comunes (NO forman parte del juego).
 // Fondo = el juego real en un iframe con su interfaz oculta; iconos = los del juego (icon() de base.js).
-const PROTO = {};
-PROTO.mundo = () => new Promise(ok => {
+const PROTO = {}, PROTO_SRC = document.currentScript.src;
+PROTO.mundo = () => PROTO._m || (PROTO._m = new Promise(ok => {
   const f = document.createElement('iframe');
-  f.src = '../../index.html'; f.id = 'mundo'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+  f.src = new URL('../../index.html', PROTO_SRC).href; f.id = 'mundo'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
   f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none;z-index:0';
   f.onload = () => {
     const w = f.contentWindow, s = w.document.createElement('style');
@@ -12,7 +12,7 @@ PROTO.mundo = () => new Promise(ok => {
     ok(w);
   };
   document.body.prepend(f);
-});
+}));
 // Sonidos de interfaz sintetizados (como SND del juego: sin archivos)
 PROTO.sfx = (() => {
   let ac, out, muted = false;
@@ -38,6 +38,8 @@ PROTO.sfx = (() => {
     press: () => { tone(220, 110, .25, 'triangle', .25); tone(660, 330, .18, 'square', .05); noise(.12, 900, .12); },
     play: () => { [392, 494, 587, 784].forEach((f, i) => tone(f, f * 1.01, .9, 'triangle', .14, i * .07)); noise(.6, 2400, .08); },
     open: () => { noise(.5, 500, .18); tone(160, 320, .5, 'sine', .12); },
+    tick: () => tone(2400, 1800, .04, 'square', .03),
+    pick: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .5, 'triangle', .12, i * .05)); tone(1568, 2093, .6, 'sine', .06, .2); noise(.4, 4000, .06); },
     card: () => { noise(.18, 3200, .12); tone(880, 1320, .08, 'sine', .05); },
     toggle: () => { muted = !muted; return muted; },
     get muted() { return muted; }

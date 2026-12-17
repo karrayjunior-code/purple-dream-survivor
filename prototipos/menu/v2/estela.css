@@ -1,0 +1,25 @@
+/* Estela v2: estilos comunes (prototipo) */
+@font-face{font-family:'Uncial';src:url(../../../fonts/uncial-antiqua.woff2) format('woff2')}
+@font-face{font-family:'Pira';src:url(../../../fonts/pirata-one.woff2) format('woff2')}
+@font-face{font-family:'Pix';src:url(../../../fonts/vt323.woff2) format('woff2')}
+:root{--ink:#12041f;--elec:#1e5bff;--cyan:#3ef0ff;--gold:#ffb300;--goldl:#fff08a;--lilac:#e2c4ff;--talla:#f3e6ff;--violet:#b04aff;--acid:#8cff1a;--fire:#ff5a00}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--lilac);font-family:'Pix',monospace;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
+.ico{width:1em;height:1em;image-rendering:pixelated;vertical-align:-.15em}
+.vin{position:fixed;inset:0;pointer-events:none;z-index:1}
+.roca,.venas{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.venas{animation:latido 2.2s ease-in-out infinite;filter:drop-shadow(0 0 6px rgba(30,91,255,.9))}
+@keyframes latido{0%,40%,100%{opacity:.55}8%{opacity:1}16%{opacity:.7}24%{opacity:.95}}
+.piedra{position:relative}
+.piedra>:not(.roca):not(.venas){position:relative}
+/* texto tallado: claro, con sombra de corte y brillo */
+.talla{color:var(--talla);text-shadow:0 -2px 0 #05000c,0 2px 0 rgba(176,74,255,.55),0 0 12px rgba(18,4,31,.95),0 0 3px #05000c}
+.brilla{transition:color .2s,text-shadow .2s,transform .2s}
+@media (hover:hover){.brilla:hover{color:#fff;text-shadow:0 -2px 0 #05000c,0 0 8px var(--cyan),0 0 18px var(--elec);transform:translateX(3px)}}
+.brilla:focus-visible{outline:2px dashed var(--cyan);outline-offset:4px}
+.brilla:active{transform:scale(.96);color:var(--cyan)}
+body.chispa .venas{animation:chispa .45s steps(3)}
+@keyframes chispa{0%,100%{opacity:1;filter:drop-shadow(0 0 14px #fff) brightness(2)}50%{opacity:.6}}
+@keyframes emerge{0%{transform:translateY(var(--desde,110vh))}70%{transform:translateY(-1.5%)}76%{transform:translate(-4px,0)}82%{transform:translate(4px,-.4%)}88%{transform:translate(-2px,0)}100%{transform:none}}
+@keyframes aparece{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}

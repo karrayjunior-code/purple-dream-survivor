@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Estela v2 - Subida de nivel</title>
+<link rel="stylesheet" href="estela.css">
+<style>
+.vin{background:radial-gradient(90% 80% at 50% 55%,rgba(18,4,31,.35),rgba(18,4,31,.9));animation:aparece .4s both}
+.zona{position:fixed;inset:0;z-index:2;display:grid;grid-template-rows:auto 1fr auto;padding:5vh 6vw 4vh;font-size:clamp(14px,1.25vw,19px)}
+.cab{justify-self:start;display:flex;align-items:center;gap:.7em;padding:1em 2.2em 1em 1.4em;--desde:-40vh;animation:emerge .9s cubic-bezier(.25,.9,.3,1) both}
+.cab .num{font-family:'Uncial';font-size:3.4em;line-height:1;color:#c8fbff;text-shadow:0 -2px 0 #05000c,0 0 14px var(--elec),0 0 4px var(--cyan)}
+.cab .t{font-family:'Pira';font-size:2.2em;line-height:1}
+.cab .t small{display:block;font-family:'Pix';font-size:.55em;opacity:.9}
+.tablas{display:flex;justify-content:center;align-items:flex-end;gap:2.6vw;padding-bottom:4vh}
+.pos{animation:emerge 1s cubic-bezier(.25,.9,.3,1) var(--d) both}
+.tabla{width:min(19vw,290px);min-height:min(27vw,400px);padding:2.2em 1.8em 1.8em;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;text-align:center;
+  transform:translateY(var(--y,0));transition:transform .35s cubic-bezier(.3,1.4,.5,1),filter .3s,opacity .5s}
+.tabla .venas{opacity:.35;animation:none;transition:opacity .3s}
+.circ{position:relative;width:6.4em;height:6.4em;display:grid;place-items:center}
+.circ svg.r{position:absolute;inset:0;width:100%;height:100%;animation:gira 16s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.circ .ico{width:54%;height:54%;filter:drop-shadow(0 0 6px rgba(62,240,255,.6))}
+.nom{margin-top:.6em;font-family:'Pira';font-size:2.05em;line-height:1}
+.mues{display:flex;gap:.3em;margin:.7em 0}
+.mues i{width:.45em;height:1.1em;background:#0a0118;box-shadow:inset 0 2px 0 #000,0 1px 0 rgba(176,74,255,.5)}
+.mues i.f{background:var(--cyan);box-shadow:0 0 6px var(--elec)}
+.mues i.n{background:var(--acid);box-shadow:0 0 8px var(--acid);animation:late 1s ease-in-out infinite}
+@keyframes late{50%{opacity:.4}}
+.ds{font-size:1.45em;line-height:1.1}
+.piedra>.nuevo{position:absolute!important;top:-.9em;left:50%;transform:translateX(-50%);padding:.15em .7em .25em;font-family:'Pira';font-size:1.15em;color:var(--ink);background:var(--acid);clip-path:polygon(8% 0,92% 0,100% 50%,92% 100%,8% 100%,0 50%);box-shadow:0 0 10px var(--acid);z-index:2}
+@media (hover:hover){.tabla:hover{transform:translateY(calc(var(--y,0px) - 1em)) scale(1.03)}.tabla:hover .venas{opacity:1;animation:latido 1.1s ease-in-out infinite}.tabla:hover .nom{color:#fff;text-shadow:0 -2px 0 #05000c,0 0 10px var(--cyan)}}
+.tabla:focus-visible{outline:2px dashed var(--cyan);outline-offset:6px}
+.tabla:active{transform:translateY(var(--y,0)) scale(.97)}
+.tabla.elegida{transform:translateY(calc(var(--y,0px) - 1.4em)) scale(1.06);filter:drop-shadow(0 0 1.2em var(--cyan)) brightness(1.2)}
+.tabla.elegida .venas{opacity:1;animation:chispa .5s steps(3) 2}
+.tabla.fuera{transform:translateY(80vh);opacity:.3;transition:transform .8s cubic-bezier(.6,0,.9,.5),opacity .8s}
+.pie{justify-self:end;display:flex;gap:1em;animation:aparece .5s 1.5s both}
+.btn{display:flex;align-items:center;gap:.45em;padding:.7em 1.3em;font-family:'Pira';font-size:1.55em}
+.btn svg.i{width:1em;height:1em;color:var(--cyan)}
+.btn b{font-family:'Pix';font-weight:400;color:var(--acid)}
+
+@media (max-aspect-ratio:1/1){
+  .zona{padding:4vh 5vw 3vh;font-size:3.8vw}
+  .tablas{flex-direction:column;align-items:stretch;gap:2.6vh;padding:0;justify-content:center}
+  .tabla{width:auto;min-height:0;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto auto;column-gap:1em;text-align:left;align-items:start;padding:1.5em 1.6em}
+  .circ{grid-row:1/4;align-self:center;width:5.6em;height:5.6em}
+  .nom{margin:0}.mues{margin:.45em 0}
+  .pos:nth-child(1) .tabla{margin-right:4vw}.pos:nth-child(3) .tabla{margin-left:4vw}
+  .piedra>.nuevo{left:auto;right:1.2em;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="vin"></div>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="circ" viewBox="-50 -50 100 100"><g fill="none" stroke-linecap="round"><circle r="46" stroke="#1e5bff" stroke-width="3"/><circle r="40" stroke="#3ef0ff" stroke-width="1.2" stroke-dasharray="5 4"/>
+    <g stroke="#3ef0ff" stroke-width="2"><path d="M0-46v8M0 46v-8M-46 0h8M46 0h-8M-32-32l6 6M32 32l-6-6M32-32l-6 6M-32 32l6-6"/></g></g><circle r="34" fill="#0a0118" opacity=".7"/></symbol>
+  <symbol id="r-tira" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 12a6.5 6.5 0 0 1 12-5"/><path d="M16 3v4h-4"/><path d="M16 8a6.5 6.5 0 0 1-12 5"/><path d="M4 17v-4h4"/></g></symbol>
+  <symbol id="r-salta" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5l6 5-6 5M11 5l6 5-6 5"/></g></symbol>
+</svg>
+<div class="zona">
+  <div class="cab piedra" id="cab"><span class="num">12</span><span class="t talla">Nivel<small>elige un hechizo</small></span></div>
+  <div class="tablas" id="tablas"></div>
+  <div class="pie">
+    <button class="btn piedra talla brilla" data-s="card"><svg class="i"><use href="#r-tira"/></svg><span>Volver a tirar <b>2</b></span></button>
+    <button class="btn piedra talla brilla" data-s="press"><svg class="i"><use href="#r-salta"/></svg><span>Saltar</span></button>
+  </div>
+</div>
+<script src="../comun.js"></script>
+<script src="estela.js"></script>
+<script>
+const POD = [['eye', 'Ojo vigilante', 4, 'Un rayo más y +15% de daño', '0px'], ['moons', 'Lunas orbitales', 1, 'Dos lunas giran a tu alrededor', '-3vh'], ['lava', 'Bola de lava', 2, 'Rebota una vez más y quema', '1.5vh']];
+const ts = document.getElementById('tablas');
+ts.innerHTML = POD.map(([ic, n, lv, d, y], i) => `<div class="pos" style="--d:${.3 + i * .18}s"><button class="tabla piedra" style="--y:${y}">
+  ${lv === 1 ? '<span class="nuevo">Nuevo</span>' : ''}<span class="circ"><svg class="r"><use href="#circ"/></svg><i data-ico="${ic}"></i></span>
+  <span class="nom talla">${n}</span><span class="mues">${Array.from({ length: 7 }, (_, k) => `<i class="${k < lv - 1 ? 'f' : k === lv - 1 ? 'n' : ''}"></i>`).join('')}</span>
+  <span class="ds talla">${d}</span></button></div>`).join('');
+PROTO.mundo().then(w => document.querySelectorAll('[data-ico]').forEach(el => el.outerHTML = w.icon(el.dataset.ico)));
+PROTO.wire(document);
+piedra(document.getElementById('cab'), { seed: 5, rotas: [.4, .8, .3, .3], venas: 0 });
+document.querySelectorAll('.btn').forEach((b, i) => piedra(b, { seed: 20 + i, rotas: [.2, .2, .2, .2], venas: 0 }));
+const tablas = [...ts.querySelectorAll('.tabla')];
+tablas.forEach((t, i) => {
+  piedra(t, { seed: 11 + i * 7, rotas: [.9, .4, .2, .4], venas: 1 });
+  t.addEventListener('pointerenter', e => e.pointerType === 'mouse' && PROTO.sfx.hover());
+  t.addEventListener('click', () => {
+    PROTO.sfx.pick(); tablas.forEach(o => o.classList.add(o === t ? 'elegida' : 'fuera'));
+    setTimeout(() => tablas.forEach(o => o.classList.remove('elegida', 'fuera')), 2200); // prototipo: vuelven a salir
+  });
+});
+addEventListener('pointerdown', () => PROTO.sfx.open(), { once: true });
+</script>
+</body>
+</html>
