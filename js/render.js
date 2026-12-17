@@ -128,19 +128,21 @@ function canvasTex(size, draw, rep, hi = 2) {
   return t;
 }
 // Textura del suelo sin costuras: todo se pinta también desplazado ±tamaño para que los bordes casen al repetirse
-const groundTex = canvasTex(256, (g, s) => {
+// Suelo base con manchas; con venas = líneas lilas (las usan los escenarios 2-4 como ruido). El escenario 1 va sin ellas.
+const baseGroundTex = venas => canvasTex(256, (g, s) => {
   const OFF = [-s, 0, s], wrap = fn => { for (const dx of OFF) for (const dy of OFF) { g.save(); g.translate(dx, dy); fn(); g.restore(); } };
   g.fillStyle = '#2a1450'; g.fillRect(0, 0, s, s);
   const blob = (fill, r0, r1) => { const x = rand(0, s), y = rand(0, s), r = rand(r0, r1); g.fillStyle = fill; wrap(() => { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }); };
   for (let i = 0; i < 260; i++) blob(`rgba(${rand(20,60)|0},${rand(60,110)|0},${rand(30,60)|0},0.22)`, 4, 18);
   for (let i = 0; i < 160; i++) blob('rgba(100,40,170,0.22)', 4, 16);
   g.strokeStyle = '#8a7bff'; g.lineWidth = 2; g.shadowColor = '#b9abff'; g.shadowBlur = 6;
-  for (let v = 0; v < 12; v++) {
+  for (let v = 0; v < (venas ? 12 : 0); v++) {
     let x = rand(0, s), y = rand(0, s), a = rand(0, TAU); const pts = [[x, y]];
     for (let k = 0; k < 28; k++) { a += rand(-0.8, 0.8); x += Math.cos(a) * 6; y += Math.sin(a) * 6; pts.push([x, y]); }
     wrap(() => { g.beginPath(); g.moveTo(...pts[0]); for (const q of pts) g.lineTo(...q); g.stroke(); });
   }
 }, 30, 4);
+const groundTex = baseGroundTex(true);
 const starTex = canvasTex(128, (g, s) => {
   g.fillStyle = '#1d1f7a'; g.fillRect(0, 0, s, s);
   for (let i = 0; i < 45; i++) { g.fillStyle = pick(['#ffe66b', '#ffffff', '#b9a3ff']); const x = rand(0,s), y = rand(0,s), r = rand(1,3); g.fillRect(x - r, y - 0.6, r * 2, 1.2); g.fillRect(x - 0.6, y - r, 1.2, r * 2); }

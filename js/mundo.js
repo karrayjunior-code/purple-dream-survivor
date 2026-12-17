@@ -60,9 +60,22 @@ const grassTex = canvasTex(128, (g, s) => {
     for (const dx of [0, -s, s]) for (const dy of [0, s]) { g.beginPath(); g.moveTo(x + dx, y + dy); g.lineTo(x + dx + rand(-2, 2), y + dy - h); g.stroke(); }
   }
 }, 0, 4);
-for (const t of [stoneTex, grassTex]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+// Motas de musgo luminoso (sustituyen a las líneas lilas del suelo): puntos suaves sueltos; el shader las hace latir
+const sporeTex = canvasTex(128, (g, s) => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 26; i++) {
+    const x = rand(0, s), y = rand(0, s), r = rand(1.2, 2.6), ph = rand(0, 1);
+    for (const dx of [0, -s, s]) for (const dy of [0, -s, s]) {
+      const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r * 2.2);
+      gr.addColorStop(0, `rgb(255,${ph * 255 | 0},0)`); gr.addColorStop(0.45, `rgba(255,${ph * 255 | 0},0,0.5)`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x + dx - r * 3, y + dy - r * 3, r * 6, r * 6);
+    }
+  }
+}, 0, 4);
+const groundTex1 = baseGroundTex(false);
+for (const t of [stoneTex, grassTex, sporeTex, groundTex1]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
 const groundMat = new THREE.ShaderMaterial({
-  uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { tZone: { value: zoneTex }, tBase: { value: groundTex }, tStone: { value: stoneTex }, tGrass: { value: grassTex }, uTime: { value: 0 } }),
+  uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), { tZone: { value: zoneTex }, tBase: { value: groundTex1 }, tStone: { value: stoneTex }, tGrass: { value: grassTex }, tSpore: { value: sporeTex }, uTime: { value: 0 } }),
   vertexShader: `#include <fog_pars_vertex>
     varying vec2 vW; varying float vD;
     void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xz; vec4 mvPosition = viewMatrix * wp; vD = -mvPosition.z; gl_Position = projectionMatrix * mvPosition;
@@ -70,7 +83,7 @@ const groundMat = new THREE.ShaderMaterial({
     }`,
   fragmentShader: `#include <common>
     #include <fog_pars_fragment>
-    uniform sampler2D tZone, tBase, tStone, tGrass; uniform float uTime; varying vec2 vW; varying float vD;
+    uniform sampler2D tZone, tBase, tStone, tGrass, tSpore; uniform float uTime; varying vec2 vW; varying float vD;
     void main() {
       vec4 z = texture2D(tZone, vW / 400.0 + 0.5);
       vec3 base = texture2D(tBase, vW / 13.333).rgb;
@@ -85,6 +98,9 @@ const groundMat = new THREE.ShaderMaterial({
       float caus = texture2D(tBase, vW / 9.0 + vec2(uTime * 0.03, uTime * 0.017)).b;
       vec3 water = vec3(0.1, 0.62, 1.0) * (0.55 + 0.9 * caus) + vec3(0.6, 1.0, 1.0) * pd * (1.0 - pd) * 3.0;
       col = mix(col, water, pd);
+      vec2 sp = texture2D(tSpore, vW / 7.0).rg;   // musgo luminoso verde ácido (sin cian, para no confundirlo con las bolitas de exp); cada mota late a su ritmo
+      float pulse = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * 1.6 + sp.g * 6.283), 2.0);
+      col += mix(vec3(0.55, 1.0, 0.1), vec3(0.85, 1.0, 0.3), sp.g) * sp.r * pulse * 0.75 * (1.0 - pm) * (1.0 - pd) * (1.0 - smoothstep(0.2, 0.7, z.r) * 0.7);
       gl_FragColor = vec4(col, 1.0);
       #include <fog_fragment>
     }`,

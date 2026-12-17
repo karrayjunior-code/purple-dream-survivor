@@ -220,9 +220,12 @@ function loop(now) {
   if (state === 'play' || state === 'start' || state === 'over' || state === 'select') mageAnim(dt, state === 'start' || (state === 'play' && P.moving));
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('banner').style.opacity = 0; }
   if (state === 'start') {   // cámara de cine lenta alrededor del mago
-    const b = now * 0.00012, r = portrait ? 10 : 8.5;
+    const b = now * 0.00012, r = portrait ? 11.5 : 10.5;
     camera.position.set(P.pos.x + Math.sin(b) * r, portrait ? 5 : 4.2, P.pos.z + Math.cos(b) * r);
     camera.lookAt(P.pos.x, 1.5, P.pos.z);
+    // mago fuera del centro para que no lo tape el menú: arriba en vertical, a la izquierda en horizontal
+    const th = Math.tan(camera.fov / 2 * Math.PI / 180);
+    camera.rotateY(Math.atan((portrait ? 0 : -0.42) * th * camera.aspect)); camera.rotateX(-Math.atan((portrait ? 0.3 : -0.08) * th));
   } else if (state === 'select') {   // de frente, cerca, con el personaje en el tercio de arriba (los datos van abajo)
     const th = Math.tan(camera.fov / 2 * Math.PI / 180), visH = 2.8 / (portrait ? 0.3 : 0.4), d = visH / (2 * th);
     camera.position.set(P.pos.x, 1.7, P.pos.z + d); camera.lookAt(P.pos.x, 1.35 - visH * (portrait ? 0.24 : 0.17), P.pos.z);
