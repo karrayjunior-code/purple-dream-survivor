@@ -342,7 +342,7 @@ function upText(k, lv) {
   if (b.push > a.push) out.push('empuja más');
   if (b.wave > a.wave) out.push('onda al golpear');
   if (b.spin > a.spin) out.push('giran más rápido');
-  return out.join(' · ');
+  return out.join(', ');
 }
 const POWERS = Object.fromEntries(Object.entries(DB.powers).filter(([, d]) => d.active));
 const PASSIVES = Object.fromEntries(Object.entries(DB.relics).filter(([, d]) => d.active));

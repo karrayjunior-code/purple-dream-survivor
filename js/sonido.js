@@ -42,6 +42,8 @@ const SND = (() => {
   }
   // --- efectos ---
   const FX = {
+    ui: v => { noise({ f: 2400, q: 1.5, d: 0.03, v: 0.09 * v }); tone({ f: 540, f2: 380, type: 'triangle', d: 0.05, v: 0.04 * v }); },   // tocar papel/tinta
+    page: v => { noise({ f: 800, f2: 3000, q: 0.8, a: 0.06, d: 0.24, v: 0.14 * v }); noise({ type: 'highpass', f: 4000, a: 0.08, d: 0.12, v: 0.05 * v, t: ctx.currentTime + 0.1 }); },   // pasar página
     eye: v => { tone({ f: 1300, f2: 420, type: 'triangle', d: 0.09, v: 0.16 * v, echo: 0.3 }); tone({ f: 2600, f2: 900, type: 'sine', d: 0.05, v: 0.05 * v }); },
     moon: v => { const f = pick([1046, 1175, 1318, 1568]); tone({ f, type: 'sine', d: 0.35, v: 0.1 * v, echo: 0.5 }); tone({ f: f * 2.76, type: 'sine', d: 0.12, v: 0.03 * v }); },
     chess: v => { tone({ f: 330, type: 'square', d: 0.07, v: 0.06 * v }); tone({ f: 494, type: 'square', d: 0.07, v: 0.06 * v, t: ctx.currentTime + 0.08 }); noise({ type: 'highpass', f: 5000, d: 0.04, v: 0.12 * v }); },
@@ -90,7 +92,7 @@ const SND = (() => {
     over: v => { [69, 65, 62, 57, 53].forEach((m, i) => { tone({ f: mtof(m), type: 'triangle', a: 0.05, d: 1.1, v: 0.13 * v, t: ctx.currentTime + i * 0.28, echo: 0.6 }); tone({ f: mtof(m - 12), type: 'sine', a: 0.05, d: 1.2, v: 0.08 * v, t: ctx.currentTime + i * 0.28 }); }); },
   };
   // Límite de voces: cuántos sonidos iguales a la vez, separación mínima y volumen menor si se repiten
-  const LIMIT = { eye: [3, 0.05], moon: [3, 0.07], hit: [3, 0.045], die: [4, 0.04], gem: [3, 0.035], eshot: [2, 0.12], chess: [1, 0.2], portal: [2, 0.2], storm: [2, 0.08], shroom: [3, 0.08],
+  const LIMIT = { ui: [2, 0.04], page: [1, 0.15], eye: [3, 0.05], moon: [3, 0.07], hit: [3, 0.045], die: [4, 0.04], gem: [3, 0.035], eshot: [2, 0.12], chess: [1, 0.2], portal: [2, 0.2], storm: [2, 0.08], shroom: [3, 0.08],
     bell: [1, 0.3], stars: [2, 0.2], meteor: [3, 0.08], mirror: [2, 0.1], ivy: [1, 0.25], moth: [3, 0.06], skull: [2, 0.2], lava: [2, 0.15], sizzle: [2, 0.08], lantern: [1, 0.3], whip: [2, 0.1], clock: [1, 0.4],
     chest: [1, 0.5], evolve: [1, 0.5], elite: [1, 1], slam: [2, 0.1], eat: [1, 0.2], sprout: [1, 0.5], checkmate: [3, 0.05], nova: [1, 0.5], jump: [1, 0.3], summon: [1, 0.5], beam: [1, 0.3], charge: [2, 0.2], victory: [1, 2] };
   let gemN = 0, gemT = 0; const lastStart = {};
@@ -219,7 +221,14 @@ const SND = (() => {
   };
 })();
 // Botones de silencio (menú y partida), recuerdan la elección
-function refreshMute() { for (const id of ['muteBtn', 'muteBtn2']) { const b = $(id); b.innerHTML = icon(SND.muted ? 'mute' : 'sound'); b.setAttribute('aria-label', SND.muted ? 'Activar sonido' : 'Silenciar'); } }
+function refreshMute() {   // muteBtn2 es la vela del libro del menú: apagada = silencio
+  for (const id of ['muteBtn', 'muteBtn2']) { const b = $(id); if (id === 'muteBtn') b.innerHTML = icon(SND.muted ? 'mute' : 'sound'); else b.classList.toggle('apagada', SND.muted); b.setAttribute('aria-label', SND.muted ? 'Activar sonido' : 'Silenciar'); }
+}
 for (const id of ['muteBtn', 'muteBtn2']) $(id).onclick = e => { e.stopPropagation(); SND.setMuted(!SND.muted); refreshMute(); };
 refreshMute();
 addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { SND.setMuted(!SND.muted); refreshMute(); } });
+
+// Sonidos de la interfaz: papel al tocar un botón y página al abrir una pantalla (el cofre ya tiene el suyo)
+document.addEventListener('click', e => { if (!e.target.closest('button')) return; if (state === 'start' || state === 'select') SND.init(); SND.play('ui'); }, true);   // en la pausa el audio sigue suspendido
+const pageMO = new MutationObserver(ms => { for (const m of ms) if (!m.target.classList.contains('hidden') && m.oldValue.includes('hidden') && m.target.id !== 'reveal') SND.play('page', 0.8); });
+document.querySelectorAll('.overlay').forEach(o => pageMO.observe(o, { attributes: true, attributeFilter: ['class'], attributeOldValue: true }));

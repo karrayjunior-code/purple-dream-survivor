@@ -13,7 +13,7 @@ const treeCenter = { k: 'root', name: 'El Soñador', ic: 'star', max: 0 };
 let tSel = treeCenter, tConfirm = false;
 const perTxt = (n, r) => Object.entries(n.per).filter(([t]) => t !== 'capK').map(([t, v]) => {
   const x = v * r; return t === 'hpAdd' ? `+${x} vida` : t === 'armor' ? `+${x} armadura` : t === 'regen' ? `+${String(+x.toFixed(1)).replace('.', ',')} vida/s` : t === 'proj' ? `+${x} proyectil` : t === 'rev' ? `${x} resurrección` : t === 'fate' ? `${x} de cada` : `+${Math.round(x * 100)}% ${{ dmg: 'daño', cd: 'cadencia', area: 'área', crit: 'crítico', speed: 'velocidad', xp: 'exp', magnet: 'imán', luck: 'suerte', dust: 'Polvo' }[t]}`;
-}).join(' · ') + (n.per.capK ? ` · +${Math.round(n.per.capK * r * 100)}% enemigos` : '');
+}).join(', ') + (n.per.capK ? `, +${Math.round(n.per.capK * r * 100)}% enemigos` : '');
 function renderTree() {
   $('tDust').innerHTML = icon('dust') + fmtN(SAVE.dust) + '<small>Polvo de Sueño</small>';
   const st = $('tStage'); st.querySelectorAll('.tnode').forEach(b => b.remove());
@@ -42,11 +42,11 @@ function renderTree() {
   const n = tSel, r = treeRank(n.k);
   if (n === treeCenter) {
     const all = TREE_NODES.reduce((s, x) => s + x.max, 0);
-    $('tInfo').innerHTML = `<div class="tname">${icon('star')}El Soñador</div><div class="tds">Rangos comprados: <b>${treeBought()} / ${all}</b> · gastado <b>${fmtN(SAVE.treeSpent || 0)}</b> de Polvo.<br>Cada compra encarece el resto un 10%. Toca un nodo para verlo; los de fuera piden el de dentro.</div>`;
+    $('tInfo').innerHTML = `<div class="tname">${icon('star')}El Soñador</div><div class="tds">Rangos comprados: <b>${treeBought()} / ${all}</b>, gastado <b>${fmtN(SAVE.treeSpent || 0)}</b> de Polvo.<br>Cada compra encarece el resto un 10%. Toca un nodo para verlo; los de fuera piden el de dentro.</div>`;
   } else {
     const br = Object.values(DB.tree).find(b => b.nodes.includes(n)), prev = br && br.nodes[br.nodes.indexOf(n) - 1], price = nodePrice(n);
     const st2 = r >= n.max ? '<b class="tmax">Completo</b>' : !nodeOpen(n) ? `<span class="tneed">Necesita ${prev.name}</span>` : `<button class="btn tbuy" id="tBuy"${SAVE.dust < price ? ' disabled' : ''}>${icon('dust')}${fmtN(price)}</button>`;
-    $('tInfo').innerHTML = `<div class="tname">${icon(n.ic)}${n.name}<small>${br ? br.name : 'Opcional'} · rango ${r}/${n.max}</small></div>`
+    $('tInfo').innerHTML = `<div class="tname">${icon(n.ic)}${n.name}<small>${br ? br.name : 'Opcional'}, rango ${r}/${n.max}</small></div>`
       + `<div class="tds">${n.txt}${n.max > 1 ? ' por rango' : ''}.${r ? ` Ahora: <b>${perTxt(n, r)}</b>.` : ''}</div><div class="tbuyrow">${st2}</div>`;
     if ($('tBuy')) $('tBuy').onclick = () => { if (buyNode(n)) { SND.play('evolve'); renderTree(); } };
   }
@@ -61,7 +61,7 @@ $('tReset').onclick = () => { if (!tConfirm) { tConfirm = true; return renderTre
 // ---------- Misiones ----------
 function renderQuests() {
   const done = DB.quests.filter(q => SAVE.quests[q.id]).length;
-  $('qHint').textContent = `${done} de ${DB.quests.length} cumplidas · los poderes y reliquias bloqueados no salen en partida`;
+  $('qHint').textContent = `${done} de ${DB.quests.length} misiones cumplidas`;
   const rows = DB.quests.slice().sort((a, b) => !!SAVE.quests[a.id] - !!SAVE.quests[b.id]);
   $('qList').innerHTML = rows.map(q => {
     const ok = !!SAVE.quests[q.id], v = Math.min(q.n, stat(q.q)), f = q.q === 'time' || q.q === 'endless' ? fmt : fmtN;

@@ -100,7 +100,7 @@ const groundMat = new THREE.ShaderMaterial({
       col = mix(col, water, pd);
       vec2 sp = texture2D(tSpore, vW / 7.0).rg;   // musgo luminoso verde ácido (sin cian, para no confundirlo con las bolitas de exp); cada mota late a su ritmo
       float pulse = 0.35 + 0.65 * pow(0.5 + 0.5 * sin(uTime * 1.6 + sp.g * 6.283), 2.0);
-      col += mix(vec3(0.55, 1.0, 0.1), vec3(0.85, 1.0, 0.3), sp.g) * sp.r * pulse * 0.75 * (1.0 - pm) * (1.0 - pd) * (1.0 - smoothstep(0.2, 0.7, z.r) * 0.7);
+      col += mix(vec3(0.55, 1.0, 0.1), vec3(0.85, 1.0, 0.3), sp.g) * sp.r * pulse * 0.5 * (1.0 - pm) * (1.0 - pd) * (1.0 - smoothstep(0.2, 0.7, z.r) * 0.7);
       gl_FragColor = vec4(col, 1.0);
       #include <fog_fragment>
     }`,

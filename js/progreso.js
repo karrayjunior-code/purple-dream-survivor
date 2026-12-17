@@ -52,7 +52,7 @@ function checkQuests() {
   if (SIM) return; let ch = false;
   for (const q of DB.quests) if (!SAVE.quests[q.id] && stat(q.q) >= q.n) {
     SAVE.quests[q.id] = 1; SAVE.dust += q.dust; ch = true;
-    banner('Misión: ' + q.txt + (q.un ? ' · ' + unlockName(q.un) : '') + ' · +' + q.dust, 3.5, q.un ? unlockIc(q.un) : 'dust');
+    banner('Misión: ' + q.txt + (q.un ? ', ' + unlockName(q.un) : '') + ', +' + q.dust, 3.5, q.un ? unlockIc(q.un) : 'dust');
   }
   for (const k in DB.chars) if (!charReady.includes(k) && questDone(k)) { charReady.push(k); banner(DB.chars[k].name + ': ya se puede comprar', 3, DB.powers[DB.chars[k].power].ic); }
   if (ch) writeSave();

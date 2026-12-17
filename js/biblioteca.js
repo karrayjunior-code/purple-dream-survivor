@@ -550,13 +550,18 @@ BOSS_AI.mirrormage.cast = (e, school, nx, nz) => {
   else { e.spiral = { t: 2.2, k: 0, a: rand(0, TAU) }; SND.play('lava'); }
 };
 
-// ---------- Selector de escenario en el menú ----------
+// ---------- Selector de escenario en el menú: pestañas en el canto del libro ----------
+const TAB_C = ['#5a1aa8', '#7a2a1a', '#2f6a0c', '#1e2a80'];
+let tabT = 0;
 function refreshStageBtn() {
-  const b = $('stageBtn'); if (!b) return; const nOpen = DB.stages.filter((s, j) => stageOpen(j)).length, lock = DB.stages.find((s, j) => !stageOpen(j));
-  const info = [STAGE.mul > 1 ? 'Enemigos ×' + String(STAGE.mul).replace('.', ',') : '', nOpen > 1 ? 'toca para cambiar' : '', lock ? lock.name + ': ' + lock.need.toLowerCase() : ''].filter(Boolean).join(' · ');
-  b.disabled = nOpen < 2; b.innerHTML = icon(STAGE.ic) + STAGE.name + `<small>${info}</small>`;
+  const box = $('stageTabs'); if (!box) return; const cur = DB.stages.indexOf(STAGE);
+  box.innerHTML = DB.stages.map((s, j) => `<button class="tab${j === cur ? ' on' : ''}${stageOpen(j) ? '' : ' lock'}" style="--c:${TAB_C[j]}" data-i="${j}" aria-label="${s.name}">${icon(s.ic)}<span class="tabn">${s.name}${stageOpen(j) ? '' : '<small>' + s.need + '</small>'}</span></button>`).join('');
+  $('stageName').innerHTML = STAGE.name + (STAGE.mul > 1 ? ` <small>enemigos x${String(STAGE.mul).replace('.', ',')}</small>` : '');
 }
-$('stageBtn').onclick = () => {   // siguiente escenario abierto
-  const n = DB.stages.length, cur = DB.stages.indexOf(STAGE);
-  for (let k = 1; k < n; k++) { const i = (cur + k) % n; if (stageOpen(i)) { SND.init(); SND.play('chest'); setStage(i); return; } }
+$('stageTabs').onclick = e => {
+  const b = e.target.closest('.tab'); if (!b) return; const i = +b.dataset.i;
+  for (const t of $('stageTabs').children) t.classList.remove('show'); b.classList.add('show'); clearTimeout(tabT); tabT = setTimeout(() => b.classList.remove('show'), 1600);   // nombre al pulsar (móvil)
+  if (!stageOpen(i) || STAGE === DB.stages[i]) return;
+  SND.init(); SND.play('page'); setStage(i);
+  const nb = $('stageTabs').children[i]; nb.classList.add('show'); tabT = setTimeout(() => nb.classList.remove('show'), 1600);
 };

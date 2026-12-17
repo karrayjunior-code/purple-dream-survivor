@@ -343,6 +343,7 @@
   .qrow.ok{box-shadow:0 0 0 1px var(--gold),0 0 8px rgba(255,179,0,.3);opacity:.7}.qrow.ok .qmid span{color:var(--acid)}
   .qrow.ok .tile{box-shadow:0 0 0 2px var(--ink),0 0 0 3px var(--gold)}
 </style>
+<link rel="stylesheet" href="css/grimorio.css?v=32">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -378,26 +379,70 @@
 <div id="freeze"></div><div id="moonnight"></div><div id="curseTag"></div>
 <div id="lvflash"></div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="g-cant" viewBox="0 0 40 40"><path d="M0 0h40l-6 6H12q-6 0-6 6v22l-6 6z" fill="currentColor"/><path d="M6 6h22q-12 2-14 8t-8 14z" fill="#6b4512"/><circle cx="9" cy="9" r="2.6" fill="#fff08a"/></symbol>
+  <symbol id="g-raya" viewBox="0 0 200 14" preserveAspectRatio="none"><g fill="none" stroke="currentColor" stroke-linecap="round"><path d="M4 8q40-6 86-1M196 8q-40-6-86-1" stroke-width="1.6"/><path d="M90 7q10-9 20 0-10 9-20 0z" stroke-width="1.4"/><circle cx="100" cy="7" r="1.8" fill="currentColor"/></g></symbol>
+  <symbol id="g-arbol" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M10 19V9M10 14l-4-3M10 12l4-4M5 19h10"/><path d="M10 2c4 0 6 3 5 6-2 2-8 2-10 0-1-3 1-6 5-6z"/></g></symbol>
+  <symbol id="g-perg" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M5 3h10v13a2 2 0 0 1-2 2H4a2 2 0 0 1 0-4h9"/><path d="M8 7h4M8 10h4"/></g></symbol>
+  <symbol id="g-espada" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 17L15 5l2-2v3l-2 2L5 19zM6 12l2 2M2 14l4 4"/></g></symbol>
+</svg>
 <div id="start" class="overlay">
-  <button id="muteBtn2" class="frame iconbtn" aria-label="Silenciar"></button>
-  <div class="title">
-    <h1><span class="l1">Purple Dream</span><span class="l2">Survivor</span></h1>
-    <div class="orn"><span></span></div>
-    <div class="tag">un sueño del que no se despierta</div>
+  <div class="cartela" role="heading" aria-level="1" aria-label="Purple Dream Survivor">
+    <svg class="cfondo" viewBox="0 0 400 150" aria-hidden="true">
+      <defs><linearGradient id="g-cuero" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1aa8"/><stop offset=".55" stop-color="#2a0a52"/><stop offset="1" stop-color="#16031f"/></linearGradient>
+        <linearGradient id="g-oro" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff08a"/><stop offset=".5" stop-color="#c8902a"/><stop offset="1" stop-color="#6b4512"/></linearGradient></defs>
+      <g fill="none" stroke="url(#g-oro)" stroke-width="5" stroke-linecap="round">
+        <path d="M58 75C30 75 14 58 22 44c8-12 26-6 22 6-3 8-12 6-11 0"/><path d="M342 75c28 0 44-17 36-31-8-12-26-6-22 6 3 8 12 6 11 0"/>
+        <path d="M58 82C34 86 22 102 30 114c8 10 22 4 18-5"/><path d="M342 82c24 4 36 20 28 32-8 10-22 4-18-5"/></g>
+      <path d="M70 18h260q4 16 22 18v78q-18 2-22 18H70q-4-16-22-18V36q18-2 22-18z" fill="url(#g-cuero)" stroke="#12041f" stroke-width="4"/>
+      <path d="M70 18h260q4 16 22 18v78q-18 2-22 18H70q-4-16-22-18V36q18-2 22-18z" fill="none" stroke="url(#g-oro)" stroke-width="3"/>
+      <path d="M76 26h248q5 13 20 16v66q-15 3-20 16H76q-5-13-20-16V42q15-3 20-16z" fill="none" stroke="#c8902a" stroke-width="1.2" opacity=".7"/>
+      <path d="M170 19q30-22 60 0" fill="#2a0a52" stroke="url(#g-oro)" stroke-width="3"/><path d="M186 12q14-9 28 0-14 9-28 0z" fill="#12041f" stroke="#c8902a" stroke-width="1.5"/><circle cx="200" cy="12" r="3.2" fill="#8cff1a"/>
+      <path d="M182 131q18 16 36 0" fill="#2a0a52" stroke="url(#g-oro)" stroke-width="3"/><circle cx="200" cy="137" r="3" fill="#ffb300"/>
+    </svg>
+    <div class="ctxt"><span>Purple <svg class="D" viewBox="0 0 74 100" aria-hidden="true"><path fill-rule="evenodd" d="M2 6h30q42 2 42 44t-42 44H2l6-8V14zM26 20v60q32-2 32-30t-32-30z"/></svg>ream</span><b>Survivor</b></div>
   </div>
-  <div class="startfoot">
-    <button class="btn" id="playBtn">Jugar</button>
-    <button class="btn btn2" id="stageBtn"></button>
-    <div id="modes" class="hidden"></div>
-    <button class="btn btn2 hidden" id="duelBtn">Duelo 1 vs 1 (prueba)</button>
-    <div id="duel" class="hidden"></div>
-    <div class="pbtns menurow"><button class="btn btn2" id="treeBtn">Árbol de los Sueños</button><button class="btn btn2" id="questBtn">Misiones</button></div>
-    <button class="linkbtn" id="creditsBtn">Créditos</button>
-    <button class="linkbtn qbtn" id="qBtn"></button>
-    <div id="best"></div>
-    <div class="hint">Muévete con WASD, flechas o arrastrando el dedo</div>
+  <div class="libro">
+    <div class="tapa"></div>
+    <svg class="cant a"><use href="#g-cant"/></svg><svg class="cant b"><use href="#g-cant"/></svg><svg class="cant c"><use href="#g-cant"/></svg><svg class="cant d"><use href="#g-cant"/></svg>
+    <div class="lomo"></div>
+    <div class="pag i papel"><div class="c">
+      <div class="lema">un sueño del que<br>no se despierta</div>
+      <svg class="boceto" viewBox="0 0 120 80"><g fill="none" stroke="#3a1250" stroke-width="1.1" stroke-linecap="round">
+        <circle cx="60" cy="40" r="30"/><circle cx="60" cy="40" r="22" stroke-dasharray="2 3"/>
+        <path d="M60 10l8 22 22 8-22 8-8 22-8-22-22-8 22-8z"/><path d="M38 40q22-16 44 0-22 16-44 0z"/><circle cx="60" cy="40" r="5"/>
+        <path d="M92 18l18-8M94 60l16 10M28 18L10 8M26 62L8 72"/><path d="M104 8h12M104 72h12M2 8h10M2 72h10" stroke-width="2"/></g></svg>
+      <div class="hint">Muévete con WASD, flechas o arrastrando el dedo</div>
+    </div></div>
+    <div class="pag d papel"><div class="c">
+      <div class="sello"><svg class="runas" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="47" class="r0"/><g class="r1" id="runas1"></g><circle r="38" class="r2"/></svg><button class="jugar" id="playBtn">Jugar</button></div>
+      <div class="escen" id="stageName"></div>
+      <div id="modes" class="hidden"></div>
+      <svg class="raya"><use href="#g-raya"/></svg>
+      <div class="ops">
+        <button class="tinta" id="treeBtn"><svg class="i"><use href="#g-arbol"/></svg>Árbol de los Sueños</button>
+        <button class="tinta" id="questBtn"><svg class="i"><use href="#g-perg"/></svg>Misiones</button>
+        <button class="tinta hidden" id="duelBtn"><svg class="i"><use href="#g-espada"/></svg>Duelo (prueba)</button>
+      </div>
+      <div id="duel" class="hidden"></div>
+      <div class="pie"><div id="best"></div><button class="linkbtn qbtn" id="qBtn"></button></div>
+    </div></div>
+    <div class="pliegue"></div>
+    <div class="tabs" id="stageTabs"></div>
+    <button class="cinta" id="creditsBtn">Créditos</button>
+    <button class="vela" id="muteBtn2" aria-label="Silenciar"><svg viewBox="0 0 40 96">
+      <defs><radialGradient id="g-h"><stop offset="0" stop-color="#ffb300" stop-opacity=".7"/><stop offset="1" stop-color="#ff5a00" stop-opacity="0"/></radialGradient>
+        <linearGradient id="g-fl" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1e5bff"/><stop offset=".25" stop-color="#ff5a00"/><stop offset=".6" stop-color="#ffb300"/><stop offset="1" stop-color="#fff6c0"/></linearGradient></defs>
+      <circle class="halo" cx="20" cy="22" r="30" fill="url(#g-h)"/>
+      <path class="humo" d="M20 30q-4-8 2-14t-2-14" fill="none" stroke="#e2c4ff" stroke-width="2"/>
+      <path class="llama" d="M20 6q8 12 5 20-2 6-5 6t-5-6q-3-8 5-20z" fill="url(#g-fl)"/>
+      <path d="M18 32h4v6h-4z" fill="#12041f"/>
+      <path d="M8 38h24v50H8z" fill="#3a1270"/><path d="M8 38h24v6q-3 0-3 8-2-8-5-8t-4 14q-2-14-6-14t-6 0z" fill="#7a4ad8"/><path d="M26 44v40" stroke="#24093f" stroke-width="3"/>
+      <path d="M2 88h36l-4 6H6z" fill="#c8902a"/></svg></button>
+    <div class="portada"><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26" fill="none" stroke="#c8902a" stroke-width="2.5"/><path d="M8 30q22-22 44 0-22 22-44 0z" fill="#12041f" stroke="#c8902a" stroke-width="2"/><circle cx="30" cy="30" r="7" fill="#8cff1a"/><circle cx="30" cy="30" r="3" fill="#12041f"/></svg></div>
   </div>
 </div>
+<div id="mesa" aria-hidden="true"><div class="lib"><div class="tapa"></div><div class="lomo"></div><div class="pag i papel"></div><div class="pag d papel"></div><div class="pliegue"></div></div></div>
 
 <div id="charsel" class="overlay hidden">
   <h2 id="csName"></h2>
@@ -487,30 +532,30 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="js/base.js?v=31"></script>
-<script src="js/sonido.js?v=31"></script>
-<script src="js/render.js?v=31"></script>
-<script src="js/personajes.js?v=31"></script>
-<script src="js/jefes.js?v=31"></script>
-<script src="js/mundo.js?v=31"></script>
-<script src="js/particulas.js?v=31"></script>
-<script src="js/efectos.js?v=31"></script>
-<script src="js/enemigos.js?v=31"></script>
-<script src="js/jugador.js?v=31"></script>
-<script src="js/datos.js?v=31"></script>
-<script src="js/juego.js?v=31"></script>
-<script src="js/progreso.js?v=31"></script>
-<script src="js/poderes.js?v=31"></script>
-<script src="js/cofres.js?v=31"></script>
-<script src="js/dones.js?v=31"></script>
-<script src="js/jefes-ataques.js?v=31"></script>
-<script src="js/biblioteca.js?v=31"></script>
-<script src="js/pantano.js?v=31"></script>
-<script src="js/abismo.js?v=31"></script>
-<script src="js/ui.js?v=31"></script>
-<script src="js/seleccion.js?v=31"></script>
-<script src="js/arbol.js?v=31"></script>
-<script src="js/sim.js?v=31"></script>
-<script src="js/main.js?v=31"></script>
+<script src="js/base.js?v=32"></script>
+<script src="js/sonido.js?v=32"></script>
+<script src="js/render.js?v=32"></script>
+<script src="js/personajes.js?v=32"></script>
+<script src="js/jefes.js?v=32"></script>
+<script src="js/mundo.js?v=32"></script>
+<script src="js/particulas.js?v=32"></script>
+<script src="js/efectos.js?v=32"></script>
+<script src="js/enemigos.js?v=32"></script>
+<script src="js/jugador.js?v=32"></script>
+<script src="js/datos.js?v=32"></script>
+<script src="js/juego.js?v=32"></script>
+<script src="js/progreso.js?v=32"></script>
+<script src="js/poderes.js?v=32"></script>
+<script src="js/cofres.js?v=32"></script>
+<script src="js/dones.js?v=32"></script>
+<script src="js/jefes-ataques.js?v=32"></script>
+<script src="js/biblioteca.js?v=32"></script>
+<script src="js/pantano.js?v=32"></script>
+<script src="js/abismo.js?v=32"></script>
+<script src="js/ui.js?v=32"></script>
+<script src="js/seleccion.js?v=32"></script>
+<script src="js/arbol.js?v=32"></script>
+<script src="js/sim.js?v=32"></script>
+<script src="js/main.js?v=32"></script>
 </body>
 </html>

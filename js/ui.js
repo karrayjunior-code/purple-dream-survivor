@@ -148,7 +148,7 @@ function renderBuild() {
     + `<div class="row"><div class="ttl">Reliquias</div><div class="slots${relicSlots() > 6 ? ' s7' : ''}">${slots(Object.keys(P.passives), PASSIVES, relicSlots())}</div></div>`
     + `<div class="row"><div class="ttl">Objetos especiales</div><div class="slots">${[0, 1, 2].map(i => { const k = P.items[i]; return k ? `<div class="slot item r-${ITEMS[k].rarity}" title="${itemTitle(k)}: ${ITEMS[k].desc}">${icon(ITEMS[k].ic)}</div>` : '<div class="slot empty"></div>'; }).join('')}</div></div>`
     + (Object.keys(P.gifts).length ? `<div class="row"><div class="ttl">Dones del Sueño</div><div class="slots">${Object.keys(P.gifts).map(k => `<div class="slot gift r-${DB.gifts[k].rarity}" title="${DB.gifts[k].name}: ${DB.gifts[k].desc}">${icon(DB.gifts[k].ic)}</div>`).join('')}</div></div>` : '')
-    + `<div class="info">${CHAR.name} · Tiempo <b>${fmt(time)}</b> · Nivel <b>${P.lvl}</b> · Enemigos <b>${P.kills}</b> · Vida <b>${Math.ceil(P.hp)}/${P.maxHp}</b></div>`;
+    + `<div class="info">${CHAR.name}, Tiempo <b>${fmt(time)}</b>, Nivel <b>${P.lvl}</b>, Enemigos <b>${P.kills}</b>, Vida <b>${Math.ceil(P.hp)}/${P.maxHp}</b></div>`;
 }
 // Reparto del daño por poder (pantalla de muerte)
 function dmgRowsHtml() {
@@ -197,17 +197,19 @@ $('creditsBack').onclick = () => $('credits').classList.add('hidden');
 const getUnlock = () => TEST_ALL ? DB.modes.length - 1 : SAVE.unlock;
 function setUnlock(v) { SAVE.unlock = v; writeSave(); }
 function showModes() {
-  const box = $('modes'), u = getUnlock(); box.innerHTML = '';
+  const box = $('modes'), u = getUnlock(); box.innerHTML = '<div class="mtit">Elige tu pesadilla</div>';
   DB.modes.forEach((m, i) => {
-    const b = document.createElement('button'); b.className = 'btn'; b.disabled = i > u;
-    b.innerHTML = m.name + `<small>${i > u ? 'Gana ' + DB.modes[i - 1].name + ' para abrirlo' : m.dur + ' min · jefes en los min ' + m.at.map(s => s / 60).join(', ')}</small>`;
+    const b = document.createElement('button'); b.className = 'tinta'; b.disabled = i > u; b.style.setProperty('--i', i);
+    b.innerHTML = m.name + `<small>${i > u ? 'gana en ' + DB.modes[i - 1].name + ' para abrirlo' : m.dur + ' minutos, ' + m.at.length + ' jefes'}</small>`;
     b.onclick = () => startGame(m); box.appendChild(b);
   });
-  $('playBtn').classList.add('hidden'); box.classList.remove('hidden');
+  const v = document.createElement('button'); v.className = 'linkbtn'; v.textContent = 'Volver'; v.onclick = hideModes; box.appendChild(v);
+  $('start').classList.add('modos'); box.classList.remove('hidden');
 }
+function hideModes() { $('start').classList.remove('modos'); $('modes').classList.add('hidden'); }
 function startGame(m) {
   MODE = m; SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner(STAGE.intro);
-  $('playBtn').classList.remove('hidden'); $('modes').classList.add('hidden');
+  hideModes();
 }
 $('againBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('over').classList.add('hidden'); state = 'play'; };
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
@@ -219,6 +221,10 @@ function setBest(v) { SAVE.best = v; writeSave(); }
 const fmtN = n => Math.floor(n).toLocaleString('es-ES');
 function refreshMenu() { const b = getBest(); $('best').innerHTML = (b ? '<span>' + icon('star') + 'Mejor sueño: ' + fmt(b) + '</span>' : '') + '<span>' + icon('dust') + 'Polvo de Sueño: ' + fmtN(SAVE.dust) + '</span>'; }
 refreshMenu();
+// Anillo de runas alrededor de Jugar (trazos de tinta propios, sin caracteres especiales)
+{ const R = ['M0-3v6M0-3l3 2', 'M-2-3v6M-2 0h4M2-3v6', 'M-2 3l2-6 2 6', 'M0-3v6M-2-1l2 2 2-2', 'M-2-3h4l-4 6h4', 'M-2 3V-3l4 3-4 3'];
+  $('runas1').innerHTML = Array.from({ length: 18 }, (_, i) => `<path transform="rotate(${i * 20}) translate(0 -42.5)" d="${R[i % R.length]}"/>`).join(''); }
+setTimeout(() => document.querySelector('.portada').remove(), 1500);   // la portada solo se abre la primera vez (dura 1,25 s)
 // Volver al menú desde la muerte o la victoria (guarda el progreso en reset)
 function toMenu() {
   DUEL = null; $('pause').classList.add('hidden'); reset(); for (const id of ['over', 'win', 'hud']) $(id).classList.add('hidden'); SND.music(null); setStage(DB.stages.indexOf(STAGE));   // apaga el aviso de las casillas

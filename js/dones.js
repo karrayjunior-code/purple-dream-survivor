@@ -104,7 +104,7 @@ function renderPicks(swapFor) {
   const list = swapFor ? P.items : R.opts;
   list.forEach((k, i) => {
     const b = document.createElement('button'); b.className = 'card frame item r-' + ITEMS[k].rarity;
-    b.innerHTML = `<span class="key">${i + 1}</span>` + itemCard(k, swapFor ? ' · soltar' : ''); box.appendChild(b);
+    b.innerHTML = `<span class="key">${i + 1}</span>` + itemCard(k, swapFor ? ', soltar' : ''); box.appendChild(b);
     b.onclick = e => { e.stopPropagation(); pickItem(i); };
   });
 }
