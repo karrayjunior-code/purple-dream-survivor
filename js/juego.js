@@ -36,7 +36,7 @@ function clearArr(arr, key) { for (const o of arr) { const m = key ? o[key] : o;
 function reset() {
   clearArr(enemies, 'g'); clearArr(bolts, 'mesh'); clearArr(gems, 'mesh'); clearArr(zones, 'mesh'); clearArr(portals, 'mesh'); clearArr(shrooms, 'mesh'); for (const m of meteors) scene.remove(m.warn); clearArr(meteors, 'mesh'); clearArr(ivies, 'mesh'); clearArr(lavas, 'mesh'); clearArr(clocks, 'mesh'); clearArr(flames, 'mesh'); clearArr(pools, 'mesh');
   for (const f of fx) { scene.remove(f.obj); } fx.length = 0;
-  for (const d of dying) scene.remove(d.g); dying.length = 0; corpses.length = 0; mageReset(); clearParticles();
+  for (const d of dying) scene.remove(d.g); dying.length = 0; corpses.length = 0; mageReset(); clearParticles(); resetJuice();
   W.moons.forEach(m => scene.remove(m)); W.moons.length = 0; W.moths.forEach(m => scene.remove(m.mesh)); W.moths.length = 0;
   for (const k of ['eyes', 'beams', 'choir']) { W[k].forEach(m => scene.remove(m)); W[k].length = 0; } for (const k of ['faro', 'bigClock']) if (W[k]) { scene.remove(W[k]); W[k] = null; }
   resetExtras();   // élites, cofres, altar y setas curativas (cofres.js)
@@ -65,9 +65,9 @@ function spawnEnemy(type, x, z) {
   if (!def.boss) { const q = { x, z }; pushOut(q, def.r * 0.8); x = q.x; z = q.z; }   // nunca dentro de un obstáculo
   g.position.set(x, 0, z); if (!rk) scene.add(g);
   const t = tEq(), hpMul = (def.boss ? bossDef().hp / def.hp : DB.curve.hp(t) * enemyHpK() * MODE.hp) * stageMul(def.boss), dmgK = def.boss ? 1 : DB.curve.dmg(t), spK = def.boss ? 1 : DB.curve.speed(t);
-  const e = { big: !!def.boss, fear: 0, bleedT: 0, bleedD: 0, rootCd: 0, hold: 0, type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? bossDef().dmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1, side: 1, sideT: 0, stun: 0, tslow: 0, tslowK: 1, burnT: 0, burnD: 0, burnTick: 0 };
+  const e = { big: !!def.boss, fear: 0, bleedT: 0, bleedD: 0, rootCd: 0, hold: 0, type, def, g, hp: def.hp * hpMul, maxHp: def.hp * hpMul, r: def.r, speed: def.speed * spK * rand(0.9, 1.1), dmg: (def.boss ? bossDef().dmg : def.dmg) * dmgK, hitT: 0, moonCd: 0, slow: 0, shootT: rand(1.5, 3.5), ph: rand(0, TAU), sc: def.sc, dead: false, rk, hitA: -1, side: 1, sideT: 0, stun: 0, tslow: 0, tslowK: 1, burnT: 0, burnD: 0, burnTick: 0, born: time, numT: 0 };
   if (!def.boss && time > 20 && Math.random() < BAL.rare.p) { e.rare = true; e.hp = e.maxHp = e.hp * BAL.rare.hp; }   // variante rara: dorada, más vida y Polvo extra
-  enemies.push(e); return e;
+  enemies.push(e); spawnFx(e); return e;   // sale del suelo o de una nube (efectos.js)
 }
 // multiplicador del escenario; con ramp, empieza en ×1 y llega al completo en 'ramp' minutos equivalentes (los jefes, siempre completo)
 const stageMul = boss => !STAGE.ramp || boss ? STAGE.mul : 1 + (STAGE.mul - 1) * Math.min(1, tEq() / STAGE.ramp);
@@ -81,11 +81,16 @@ function chooseType() {
 function hurt(e, dmg, src, raw) {
   if (e.dead) return; if (!raw) { if (src && P.fuseSrc[src]) dmg *= 1.5; if (src) dmg *= itemDmgK(src); }   // Espejo del Mago y Escama del Dragón
   if (e.chrono) { e.chronoAcc[src || ''] = (e.chronoAcc[src || ''] || 0) + dmg; e.hitT = 0.12; return; }   // Reloj roto: se acumula
+  let crit = false;
   if (P.critOn && src) {   // Encapuchado Rojo y Ojo Certero del árbol (P.critK/P.stealK se recalculan cada fotograma en updateDust)
-    if (!raw && Math.random() < P.critK) dmg *= 2;                                    // crítico: golpe ×2
+    if (!raw && Math.random() < P.critK) { dmg *= 2; crit = true; }                 // crítico: golpe ×2
     if (Math.random() < P.stealK) P.hp = Math.min(P.maxHp, P.hp + healK());          // robo de vida: probabilidad de curar 1 por golpe
   }
-  if (e.def.boss && e.firstHit === undefined) e.firstHit = time; if (src) P.dmgBy[src] = (P.dmgBy[src] || 0) + Math.min(dmg, Math.max(0, e.hp)); e.hp -= dmg; e.hitT = 0.12; SND.play('hit');
+  if (e.def.boss && e.firstHit === undefined) e.firstHit = time; if (src) P.dmgBy[src] = (P.dmgBy[src] || 0) + Math.min(dmg, Math.max(0, e.hp)); e.hp -= dmg; SND.play('hit');
+  dmgNum(e, dmg, crit);   // número de daño (efectos.js)
+  if (e.hitT <= 0 && !e.big && P.pos) { const dx = e.g.position.x - P.pos.x, dz = e.g.position.z - P.pos.z, d = Math.hypot(dx, dz) || 1; e.g.position.x += dx / d * 0.12; e.g.position.z += dz / d * 0.12; }   // pequeño retroceso
+  if (e.def.boss && dmg >= e.maxHp * 0.012 && time - (e.stopAt || -9) > 0.7) { e.stopAt = time; hitStop(0.06); shake(0.12, 0.15); }   // golpe fuerte a un jefe: pausa de impacto
+  e.hitT = 0.12;
   if (e.hitA < -0.25) e.hitA = HIT_DUR;
   if (e.hp <= 0) kill(e, src);
 }
@@ -104,9 +109,9 @@ function kill(e, src) {
   if (time - P.multiT > 0.4) { P.multiT = time; P.multiN = 0; }
   if (++P.multiN % 8 === 0) { burst(p.x, 1, p.z, 50, pick([0xb04aff, 0x3ef0ff, 0xffb300]), 8, 6, 0.7); groundRing(p.x, p.z, 0xe2c4ff, 0.8, 0.5, 5, 0.5); SND.play('nova'); }
   if (e.def.boss) dying.push({ g: e.g, t: 0 });
-  else { e.g.scale.setScalar(e.sc); e.g.updateMatrix(); corpses.push({ rk: e.rk, m: e.g.matrix.clone(), t: 0 }); if (corpses.length > 160) corpses.shift(); }
+  else { e.g.scale.setScalar(e.sc); e.g.updateMatrix(); corpses.push({ rk: e.rk, m: e.g.matrix.clone(), t: 0, col: e.def.color }); if (corpses.length > 160) corpses.shift(); }
   puff(p.x, p.z, e.def.color, e.def.boss ? 4 : 1); onKill(e);   // gnomos aliados y Pieza de la Reina (dones.js)
-  burst(p.x, 0.8, p.z, e.def.boss ? 60 : 5, e.def.boss ? 0xffb300 : 0xb04aff, e.def.boss ? 9 : 2.5, 3, 0.5);
+  burst(p.x, 0.8, p.z, e.def.boss ? 60 : 5, e.def.boss ? 0xffb300 : e.def.color, e.def.boss ? 9 : 2.5, 3, 0.5);   // partículas de su color
   if (e.def.boss) { bossDie(e); return; }
   if (e.rare) { dropDust(p.x, p.z, BAL.rare.dust); dropGem(p.x + 0.6, p.z, 25); burst(p.x, 1, p.z, 24, 0xffb300, 4, 4, 0.6); }
   if (e.elite) eliteDie(e); else if (Math.random() < 1 / DB.dust.bagEvery) dropDust(p.x, p.z, DB.dust.bag);   // bolsita de Polvo de Sueño
@@ -131,6 +136,7 @@ function damagePlayer(d, src) {
   if (Math.random() < bonus('dodge')) { burst(P.pos.x, 1.2, P.pos.z, 6, 0xe2c4ff, 2, 1, 0.3); return; }   // esquiva (aún sin fuentes)
   d = Math.max(1, d * MODE.dmg * stageMul() - armor());   // daño de la dificultad y del escenario   // armadura: resta por golpe, mínimo 1 de daño
   if (src) P.hurtBy[src] = (P.hurtBy[src] || 0) + d; if (SIM && boss) SIM.cur.bossHurt[boss.idx] = (SIM.cur.bossHurt[boss.idx] || 0) + d / P.maxHp;   // vida perdida contra cada jefe
+  if (d >= P.maxHp * 0.12) shake(0.25, 0.3);   // golpe grande: temblor leve (se quita en la pausa)
   P.hp -= d; P.inv = BAL.invuln; mageUpper('hit'); SND.play('hurt'); onHurt();   // Espejismo (dones.js)
   const f = $('dmgflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .35s'; f.style.opacity = 0; });
 }

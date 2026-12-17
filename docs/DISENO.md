@@ -476,3 +476,12 @@ Hacerlo con capturas del modo de prueba (Duelo 1 vs 1) a distancia de juego y de
   - Pendiente: medir otra vez la Biblioteca y bajar la Pesadilla del escenario 1 hacia el 50%.
 - **Fase 7, escenario 3 (hecha): Pantano Ácido** (ver «Escenarios»). ×1,9, 5 enemigos con variante élite y rara, 3 jefes con segunda fase e invocaciones, regla de los charcos de ácido y música propia. Objetos nuevos: Corazón de Espora y Escama de Cristal; la Raíz Madre pasa al Árbol Vivo.
   - Pantano en Fácil (3 rondas de 20 partidas, medio árbol / árbol completo): ronda 1: 0/20 / 14/20, muerte mediana 3,4 min (los sapos hacían el 46% del daño; la Madre Seta quitaba el 117% de vida) → sapos con menos daño (1,5) y saltos más cortos, Madre Seta 1500 → 1200 de vida. Ronda 2: 3/20 / 15/20. Ronda 3 (Madre Seta 1000 de vida, contacto 4, soplido 3): 0/20 / 14/20; con el árbol completo la Madre Seta quita un 91% de vida, la Serpiente un 129% y el Árbol Vivo un 78%. Es el escenario para quien ya ha vencido a la Biblioteca (con el árbol casi completo).
+- **Fase 8, primera mitad (hecha): sensación de juego** (`js/efectos.js`).
+  - Números de daño: etiquetas reutilizadas (24 en PC, 14 en móvil, nunca más a la vez), uno por enemigo cada 0,3 s; críticos en oro y más grandes (siempre salen), en jefes y élites algo más grandes y anaranjados. Suben y se desvanecen en 0,7 s.
+  - Golpe: parpadeo blanco (el color de instancia alto lo detecta `charShader`) y retroceso de 0,12 m (no a élites ni jefes). Muerte: partículas de su color al caer y, al acabar la animación, el cuerpo encoge y se deshace en otra nube de su color.
+  - Jefes: pausa de impacto de 0,06 s en golpes de más del 1,2% de su vida (como mucho una cada 0,7 s) y cámara lenta de 1,2 s al morir.
+  - Subir de nivel: anillo de luz de 7 m que empuja a los enemigos cercanos (no a élites ni jefes).
+  - Temblor leve: golpes al jugador de más del 12% de su vida, golpes al suelo de jefes y élites y muerte de un jefe. Se quita en la pausa (botón Temblor, `pds_shake`).
+  - Animaciones: los enemigos salen del suelo (los voladores crecen desde una nube) en 0,45 s; cada tipo tiene su balanceo al andar (giro de lado, bote y ritmo, `SWAY`); el élite late en rojo mientras carga su golpe y los jefes tienen un brillo rojo encima mientras preparan un ataque (avisos en el suelo o lanzando).
+  - Rendimiento: lo que cuesta (números y partículas de aparición y disolución) se apaga con la calidad Baja (`Q.jc`); balanceo, parpadeo y temblor no añaden draw calls.
+  - Pendiente (segunda mitad): ajuste final del equilibrio.

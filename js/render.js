@@ -71,11 +71,12 @@ function resize() {
   renderer.getDrawingBufferSize(_dbs); postRT.setSize(_dbs.x, _dbs.y); postMat.uniforms.uRcp.value.set(1 / _dbs.x, 1 / _dbs.y);
 }
 // Niveles de efectos (de lo que más pesa y menos se nota a lo que más se nota): FXAA y partículas, decoración lejana y luces puntuales, post-proceso entero
+// jc: números de daño y partículas extra de la Fase 8 (aparición y disolución de enemigos), fuera en Baja
 const FX = [
-  { fxaa: 1, post: 1, part: 1, decoD: 999, lights: 1 },
-  { fxaa: 0, post: 1, part: 0.6, decoD: 999, lights: 1 },
-  { fxaa: 0, post: 1, part: 0.45, decoD: 42, lights: 0 },
-  { fxaa: 0, post: 0, part: 0.3, decoD: 32, lights: 0 },
+  { fxaa: 1, post: 1, part: 1, decoD: 999, lights: 1, jc: 1 },
+  { fxaa: 0, post: 1, part: 0.6, decoD: 999, lights: 1, jc: 1 },
+  { fxaa: 0, post: 1, part: 0.45, decoD: 42, lights: 0, jc: 1 },
+  { fxaa: 0, post: 0, part: 0.3, decoD: 32, lights: 0, jc: 0 },
 ];
 const QUALITY = { auto: 'Auto', high: 'Alta', mid: 'Media', low: 'Baja' }, QFIX = { high: 0, mid: 2, low: 3 };
 let quality = 'auto', fxLv = -1, Q = FX[0];

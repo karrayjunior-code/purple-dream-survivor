@@ -53,7 +53,7 @@ function bossDie(e) {
   if (SIM) SIM.cur.bossKill[e.idx] = time - (e.firstHit !== undefined ? e.firstHit : e.spawnT);   // tiempo de combate: desde el primer golpe
   for (const w of warns) scene.remove(w.mesh); warns.length = 0;
   boss = null; bossIdx++; P.bosses++; qAdd('bosses'); qAdd('b_' + e.type); gainDust(DB.dust.boss); bossLight.intensity = 0; $('bosswrap').style.display = 'none';
-  SND.play('bossDie'); SND.music('calm');
+  SND.play('bossDie'); SND.music('calm'); slowMo(1.2); shake(0.4, 0.6);   // cámara lenta al morir (efectos.js)
   { const un = DB.stages.find(s => s.q === 'b_' + e.type); if (un && !SIM && stat(un.q) === 1) setTimeout(() => banner('¡Desbloqueado: ' + un.name + '!', 3, un.ic), 3200); }   // se abre el escenario siguiente
   if (last && !DUEL) { banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '!', 3, info.ic); winT = 2.5; }
   else banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '! Sigue sobreviviendo…', 3, 'star');
@@ -116,7 +116,7 @@ function updateWarns(dt) {
 // Golpe de un ataque de jefe: si el jugador está dentro del aviso, recibe daño
 const bossHit = (w, dmg, src) => { if (inWarn(w, P.pos.x, P.pos.z, pRad() - 0.3) && P.inv <= 0) damagePlayer(dmg, src); };
 function shockFx(x, z, r, c1, c2) {
-  SND.play('slam'); burst(x, 0.3, z, 34, c1, r * 2.5, 3, 0.6); burst(x, 0.3, z, 16, c2, r * 2, 2, 0.7); groundRing(x, z, c1, 0.9, 0.3, r, 0.35);
+  SND.play('slam'); shake(Math.min(0.35, 0.08 + r * 0.04)); burst(x, 0.3, z, 34, c1, r * 2.5, 3, 0.6); burst(x, 0.3, z, 16, c2, r * 2, 2, 0.7); groundRing(x, z, c1, 0.9, 0.3, r, 0.35);
 }
 
 // ---------- Comportamiento de cada jefe ----------
@@ -142,10 +142,14 @@ function updateBoss(e, dt) {
     const S = BAL.bossSummon, n = S.n[e.idx] + (e.p2 ? S.p2 : 0); e.sumT = e.p2 ? S.every[1] : S.every[0];
     for (let i = 0; i < n; i++) {
       const an = rand(0, TAU), r = rand(7, 10), x = P.pos.x + Math.cos(an) * r, z = P.pos.z + Math.sin(an) * r;
-      warnCircle(x, z, 0.9, 1.2, w => { if (enemies.length < MAX_ENEMIES) { spawnEnemy(STAGE.summon[e.idx], w.x, w.z); burst(w.x, 0.5, w.z, 10, 0xb04aff, 3, 3, 0.5); } }, 0xb04aff);
+      warnCircle(x, z, 0.9, 1.2, w => { if (enemies.length < MAX_ENEMIES) { spawnEnemy(STAGE.summon[e.idx], w.x, w.z); burst(w.x, 0.5, w.z, 10, 0xb04aff, 3, 3, 0.5); } }, 0xb04aff).sum = true;   // portal de invocación: no cuenta como aviso de ataque
     }
   }
   BOSS_AI[e.type](e, dt, d, dx / d, dz / d);
+  // aviso antes de atacar: brillo rojo que late sobre el jefe mientras carga un ataque (avisos en el suelo o lanzando)
+  if (!e.tell) { e.tell = glowSprite(0xff2a4a, e.r * 3.2); e.tell.material.opacity = 0; e.tell.position.y = e.r * 1.4; g.add(e.tell); }
+  const on = !!e.casting || warns.some(w => !w.sum && !w.candle && !w.spore && !w.zap), m = e.tell.material;   // los avisos de velas, setas y medusas no son del jefe
+  m.opacity += ((on ? 0.45 + 0.3 * Math.sin(time * 16) : 0) - m.opacity) * Math.min(1, dt * 10);
 }
 // Elige el siguiente ataque al azar sin repetir el último
 function nextAtk(e, list) { const opts = list.filter(a => a !== e.atkLast); const a = pick(opts.length ? opts : list); e.atkLast = a; return a; }

@@ -21,7 +21,7 @@
 
 // ---------- Bucle principal ----------
 function update(dt) {
-  dt *= introStep(dt);   // presentación de un jefe: 2 s a cámara lenta
+  dt *= introStep(dt) * juiceStep(dt);   // presentación de un jefe (2 s a cámara lenta), pausa de impacto y cámara lenta al morir (efectos.js)
   time += dt;
   while (waveIdx < WAVES.length && tEq() * 60 >= WAVES[waveIdx].t) { if (WAVES[waveIdx].msg) banner(WAVES[waveIdx].msg, 2.5, WAVES[waveIdx].ic); waveIdx++; }
 
@@ -210,6 +210,7 @@ function loop(now) {
   if (state === 'play' || state === 'start' || state === 'select') perfTick(raw);
   if (state === 'play') { update(dt); updateHud(); }
   if (state === 'play' || state === 'start' || state === 'select') updateFx(dt);
+  if (state === 'play') updateNums(dt);
   if (state === 'select') player.rotation.y += dt * 0.9;   // selección de personaje: el modelo gira
   if (state === 'play' || state === 'chest' || state === 'pause' || markPool.length) updateMarks();
   if (state === 'start') {   // menú: el mago recorre el sueño en un gran círculo
@@ -233,7 +234,9 @@ function loop(now) {
   }
   updateSky();
   renderEnemies();
+  const shk = state === 'play' && shakeCam(dt);   // temblor: solo para dibujar este fotograma
   renderFrame(now / 1000);
+  if (shk) camera.position.sub(_shk);
   requestAnimationFrame(loop);
 }
 setFx(quality === 'auto' ? 0 : QFIX[quality]);   // aquí ya existen todas las luces

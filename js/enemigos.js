@@ -137,15 +137,19 @@ function renderEnemies() {
   for (const rk in GFX) for (const anim in GFX[rk]) for (const fm of GFX[rk][anim]) fm.n = 0;
   for (const e of enemies) {
     if (e.dead || !e.rk || !GFX[e.rk]) continue;
-    const T = GFX[e.rk]; let fm;
+    const T = GFX[e.rk]; let fm = null;
     if (e.hitA > 0) fm = T.hit[Math.min(T.hit.length - 1, Math.floor((1 - e.hitA / HIT_DUR) * T.hit.length))];
-    else { const ph = ((time * (0.55 + e.speed * 0.32) + e.ph / TAU) % 1 + 1) % 1; fm = T.walk[Math.floor(ph * T.walk.length) % T.walk.length]; }
-    e.g.updateMatrix(); putInst(fm, e.g.matrix, e.hitT > 0 ? 2.6 : 1, e.rare);
+    const ph = ((time * (0.55 + e.speed * 0.32) + e.ph / TAU) % 1 + 1) % 1;
+    if (!fm) fm = T.walk[Math.floor(ph * T.walk.length) % T.walk.length];
+    e.g.updateMatrix();
+    // golpe: parpadeo blanco (color > 6,5 en charShader); élite que carga su golpe: late en rojo
+    if (e.warn && e.hitT <= 0) { const k = 0.5 + 0.5 * Math.sin(time * 22); _flash.setRGB(1.6 + k, 0.5, 0.45 + k * 0.3); if (fm.n < fm.cap) { fm.im.setMatrixAt(fm.n, enemyMatrix(e, ph, _im)); fm.im.setColorAt(fm.n, _flash); fm.n++; } continue; }
+    putInst(fm, enemyMatrix(e, ph, _im), e.hitT > 0 ? 3 : 1, e.rare);
   }
   for (const c of corpses) {
     const T = GFX[c.rk]; if (!T) continue;
     const f = Math.min(T.die.length - 1, Math.floor(c.t / DIE_DUR * T.die.length));
-    _im.copy(c.m); if (c.t > DIE_DUR) _im.elements[13] -= (c.t - DIE_DUR) * 1.6;
+    _im.copy(c.m); if (c.t > DIE_DUR) { const k = Math.max(0.01, 1 - (c.t - DIE_DUR) / 0.5); _im.multiply(_sm.makeScale(k, k * k, k)); }   // se disuelve: encoge hacia el suelo
     putInst(T.die[f], _im, 1);
   }
   for (const rk in GFX) for (const anim in GFX[rk]) for (const fm of GFX[rk][anim]) {
@@ -154,7 +158,11 @@ function renderEnemies() {
   }
 }
 function updateCorpses(dt) {
-  for (let i = corpses.length - 1; i >= 0; i--) { corpses[i].t += dt; if (corpses[i].t > DIE_DUR + 0.5) corpses.splice(i, 1); }
+  for (let i = corpses.length - 1; i >= 0; i--) {
+    const c = corpses[i], t0 = c.t; c.t += dt;
+    if (t0 <= DIE_DUR && c.t > DIE_DUR && c.col !== undefined && Q.jc) { const e = c.m.elements; burst(e[12], 0.6, e[14], 7, c.col, 1.2, 2.2, 0.7); }   // se deshace en partículas de su color
+    if (c.t > DIE_DUR + 0.5) corpses.splice(i, 1);
+  }
   for (let i = dying.length - 1; i >= 0; i--) {
     const d = dying[i]; d.t += dt; const k = Math.min(1, d.t / 1.3);
     d.g.rotation.y += dt * (3 + k * 16); d.g.scale.setScalar(Math.max(0.01, 1 - k * k)); d.g.position.y = k * 2.5;

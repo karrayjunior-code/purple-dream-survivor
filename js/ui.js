@@ -14,7 +14,9 @@ function openLevelUp(again) {
   if (!again) {
     SND.play('levelup', 2.2);   // más fuerte y con destello dorado
     if (!SIM) { const f = $('lvflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; }); }
-    burst(P.pos.x, 1.2, P.pos.z, 40, 0xffb300, 6, 6, 0.7); groundRing(P.pos.x, P.pos.z, 0xffb300, 0.9, 0.5, 5, 0.5);
+    burst(P.pos.x, 1.2, P.pos.z, 40, 0xffb300, 6, 6, 0.7); groundRing(P.pos.x, P.pos.z, 0xffb300, 0.9, 0.5, 7, 0.6); groundRing(P.pos.x, P.pos.z, 0xfff0c0, 0.8, 0.3, 5, 0.35);
+    // anillo de luz que empuja a los enemigos cercanos (no a élites ni jefes)
+    for (const e of enemiesNear(P.pos.x, P.pos.z, 7)) if (!e.big) { const p = e.g.position, dx = p.x - P.pos.x, dz = p.z - P.pos.z, d = Math.hypot(dx, dz) || 1, k = (7 - d) * 0.7; p.x += dx / d * k; p.z += dz / d * k; pushOut(p, e.r * 0.8); }
   }
   // Ruleta del Soñador: una reliquia al azar (nueva o que ya tienes) en vez de elegir; si no queda ninguna, se elige normal
   if (hasGift('roulette')) {

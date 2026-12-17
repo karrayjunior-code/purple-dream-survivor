@@ -52,7 +52,7 @@ function updateElites(dt) {
       e.warn.t -= dt; const k = 1 - e.warn.t / E.warn;
       e.warn.position.set(p.x, 0.13, p.z); e.warn.userData.fill.scale.setScalar(Math.max(0.01, k)); e.warn.userData.edge.material.opacity = 0.5 + 0.5 * Math.sin(time * 30);
       if (e.warn.t <= 0) {
-        scene.remove(e.warn); e.warn = null; e.hold = 0.3; SND.play('slam');
+        scene.remove(e.warn); e.warn = null; e.hold = 0.3; SND.play('slam'); shake(0.15, 0.2);
         burst(p.x, 0.3, p.z, 30, 0xff5a00, E.slamR * 2.5, 3, 0.6); burst(p.x, 0.3, p.z, 14, 0xb0001e, E.slamR * 2, 2, 0.7); groundRing(p.x, p.z, 0xff2a4a, 0.9, 0.3, E.slamR, 0.35);
         if (d < E.slamR + 0.3 && P.inv <= 0) damagePlayer(E.slam * DB.curve.dmg(tEq()), 'élite');
       }

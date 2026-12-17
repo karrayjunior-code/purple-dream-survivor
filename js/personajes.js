@@ -12,19 +12,21 @@ float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 function charShader(sh, o = {}) {
   const inst = !o.mage;
   sh.vertexShader = sh.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying vec2 vFx;' + (inst ? '\nattribute vec3 rest; attribute vec2 fx;' : ''))
-    .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (inst ? 'vRest = rest; vFx = fx;' : 'vRest = position * ' + o.scale.toFixed(4) + '; vFx = vec2(0.0);'));
+    .replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying vec2 vFx; varying float vFl;' + (inst ? '\nattribute vec3 rest; attribute vec2 fx;' : ''))
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (inst ? 'vRest = rest; vFx = fx;' : 'vRest = position * ' + o.scale.toFixed(4) + '; vFx = vec2(0.0);')
+      + '\nvFl = 0.0;\n#ifdef USE_INSTANCING_COLOR\nvFl = step(6.5, instanceColor.r + instanceColor.g + instanceColor.b);\n#endif');   // golpe: color de instancia muy alto = parpadeo blanco
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying vec2 vFx;' + NOISE_GLSL)
+    .replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying vec2 vFx; varying float vFl;' + NOISE_GLSL)
     .replace('#include <color_fragment>', `#include <color_fragment>
       ${o.mage ? STAR_GLSL : ''}
       ${o.grain ? 'diffuseColor.rgb *= 0.78 + 0.22 * n3(vRest * 38.0) + 0.18 * n3(vRest * 9.0);' : ''}
       ${o.decor ? '' : `float mot = n3(vRest * 11.0) * 0.55 + n3(vRest * 29.0) * 0.45;
-      diffuseColor.rgb *= mix(1.0, 0.4 + 1.1 * mot, 1.0 - vFx.x);`}`)
+      diffuseColor.rgb *= mix(1.0, 0.4 + 1.1 * mot, 1.0 - vFx.x);`}
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0, 0.96, 1.0), vFl * 0.8);`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.4);
       totalEmissiveRadiance += RIM_COLOR * rim;
-      totalEmissiveRadiance += diffuseColor.rgb * vFx.x * 1.7;
+      totalEmissiveRadiance += diffuseColor.rgb * vFx.x * 1.7 + vec3(0.7) * vFl;
       if (vFx.y > 0.0) {
         float vn = n3(vRest * VEIN_SCALE * 5.0) * 0.65 + n3(vRest * VEIN_SCALE * 12.0) * 0.35;
         float vein = 1.0 - smoothstep(0.0, 0.06, abs(vn - 0.5));
