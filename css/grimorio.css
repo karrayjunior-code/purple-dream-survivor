@@ -1,12 +1,9 @@
 /* Purple Dream Survivor: estilo Grimorio para todas las pantallas (va después del CSS de index.html y lo sobrescribe).
    Papel morado quemado con tinta oscura, cuero con cantoneras de oro, botones de tinta y cartas que caen sobre el libro. */
 /* texturas (grano, manchas, borde quemado) pintadas una vez en canvas por ui.js (texturasPapel): las SVG con filtros eran lentas en móvil */
-:root{--grano:none;--manchas:none;--quemaImg:none;--granoC:none}
+:root{--papelImg:none;--quemaImg:none;--granoC:none}
 :root{--tn:#1a0428;--tn2:#3d1660;--tnT:#4a0634;--tnV:#0d4400;--tnR:#7a0016;--tnA:#0a2a8a;--oro:#c8902a;--oroD:#6b4512;
-  --papel:radial-gradient(28% 22% at 78% 72%,rgba(60,10,60,.3),transparent 70%),radial-gradient(18% 14% at 22% 30%,rgba(80,20,30,.25),transparent 70%),radial-gradient(40% 30% at 40% 85%,rgba(120,60,40,.14),transparent 70%),
-    var(--grano),
-    var(--manchas),
-    linear-gradient(165deg,#c2a0ec,#a884de 45%,#9670d2);
+  --papel:var(--papelImg) 0 0/256px 256px,#a884de;   /* una sola imagen (tono, manchas y grano): con varias capas y degradados las cartas tardaban ~100 ms en pintarse en móvil */
   --quema:var(--quemaImg) 0 0/100% 100%;
   --cuero:var(--granoC);
   --rayaOro:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 14' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23ffb300' stroke-linecap='round'%3E%3Cpath d='M4 8q40-6 86-1M196 8q-40-6-86-1' stroke-width='1.8'/%3E%3Cpath d='M90 7q10-9 20 0-10 9-20 0z' stroke-width='1.6'/%3E%3Ccircle cx='100' cy='7' r='2' fill='%23ffb300'/%3E%3C/g%3E%3C/svg%3E")}
@@ -101,6 +98,7 @@ h2::after{content:'';display:block;width:4.6em;max-width:80%;height:.26em;margin
 #mesa{visibility:hidden;opacity:0;position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,rgba(26,6,56,.45),rgba(12,2,22,.9) 78%);transition:opacity .25s,visibility 0s .25s}
 body:has(:is(#levelup,#gift,#fusemenu,#reveal):not(.hidden)) #mesa{visibility:visible;opacity:1;transition:opacity .25s}
 :is(#levelup,#gift,#fusemenu,#reveal){background:none}
+#mesa .papel{-webkit-mask:none;mask:none}
 #mesa .lib{position:absolute;left:50%;top:52%;width:min(94vw,1060px);aspect-ratio:1.6;transform:translate(-50%,-50%) rotate(-1deg);opacity:.92}
 @keyframes mesaIn{from{transform:translate(-50%,-30%) rotate(-4deg);opacity:0}}
 .tapa{position:absolute;inset:-3% -2.4% -4.4%;border-radius:1.1em;background:var(--cuero),radial-gradient(70% 60% at 50% 40%,#4a1690,#24093f);

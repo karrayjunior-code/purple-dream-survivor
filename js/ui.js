@@ -3,16 +3,19 @@
 
 // Texturas del papel y el cuero (css/grimorio.css): se pintan una vez en canvas; las SVG con filtros se repintaban al abrir cada pantalla y daban tirones en móvil
 (function texturasPapel() {
-  const cv = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); return 'url(' + c.toDataURL() + ')'; };
-  const grano = (r, g, b, k) => (x, n) => { const d = x.createImageData(n, n); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = r; d.data[i + 1] = g; d.data[i + 2] = b; d.data[i + 3] = Math.random() * k; } x.putImageData(d, 0, 0); };
   const st = document.documentElement.style;
-  st.setProperty('--grano', cv(128, grano(51, 13, 64, 72)));
-  st.setProperty('--granoC', cv(128, grano(0, 0, 13, 115)));
-  st.setProperty('--manchas', cv(256, (x, n) => {   // manchas grandes y suaves que se repiten sin costura
-    for (let i = 0; i < 26; i++) { const cx = Math.random() * n, cy = Math.random() * n, r = 20 + Math.random() * 60, a = Math.random() * 0.3;
-      for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { const g = x.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, r); g.addColorStop(0, `rgba(31,5,41,${a})`); g.addColorStop(1, 'rgba(31,5,41,0)'); x.fillStyle = g; x.fillRect(cx + ox - r, cy + oy - r, r * 2, r * 2); } }
+  // como blob: (enlace corto); con toDataURL la variable CSS llevaba cientos de KB de texto y recalcular estilos al abrir cada pantalla costaba >100 ms en móvil
+  const cv = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); return c; };
+  const put = (k, c) => c.toBlob(b => st.setProperty(k, 'url(' + URL.createObjectURL(b) + ')'));
+  const grano = (r, g, b, k) => (x, n) => { const d = x.createImageData(n, n); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = r; d.data[i + 1] = g; d.data[i + 2] = b; d.data[i + 3] = Math.random() * k; } x.putImageData(d, 0, 0); };
+  put('--granoC', cv(128, grano(0, 0, 13, 115)));
+  put('--papelImg', cv(256, (x, n) => {   // papel: tono, manchas grandes que se repiten sin costura y grano, todo en una imagen
+    x.fillStyle = '#a884de'; x.fillRect(0, 0, n, n);
+    for (let i = 0; i < 26; i++) { const cx = Math.random() * n, cy = Math.random() * n, r = 20 + Math.random() * 60, a = Math.random() * 0.25, c = Math.random() < 0.3 ? '255,235,255' : '31,5,41';
+      for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { const g = x.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, r); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); x.fillStyle = g; x.fillRect(cx + ox - r, cy + oy - r, r * 2, r * 2); } }
+    const d = x.getImageData(0, 0, n, n); for (let i = 0; i < d.data.length; i += 4) { const k = 1 - Math.random() * 0.22; d.data[i] *= k; d.data[i + 1] *= k; d.data[i + 2] *= k; } x.putImageData(d, 0, 0);
   }));
-  st.setProperty('--quemaImg', cv(256, (x, n) => {   // borde quemado irregular (máscara)
+  put('--quemaImg', cv(256, (x, n) => {   // borde quemado irregular (máscara)
     const m = 7, pts = []; let j = 0;
     const lado = (x0, y0, x1, y1) => { for (let t = 0; t < 1; t += 1 / 40) { j = Math.max(-m + 1, Math.min(m - 1, j + (Math.random() - 0.5) * 3)); const nx = y1 - y0 ? 1 : 0, ny = x1 - x0 ? 1 : 0; pts.push([x0 + (x1 - x0) * t + nx * j, y0 + (y1 - y0) * t + ny * j]); } };
     lado(m, m, n - m, m); lado(n - m, m, n - m, n - m); lado(n - m, n - m, m, n - m); lado(m, n - m, m, m);
