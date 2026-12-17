@@ -1,6 +1,25 @@
 // Purple Dream Survivor — Interfaz: subida de nivel, mensajes, controles, pausa, créditos, botones y game over.
 // Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
 
+// Texturas del papel y el cuero (css/grimorio.css): se pintan una vez en canvas; las SVG con filtros se repintaban al abrir cada pantalla y daban tirones en móvil
+(function texturasPapel() {
+  const cv = (n, f) => { const c = document.createElement('canvas'); c.width = c.height = n; f(c.getContext('2d'), n); return 'url(' + c.toDataURL() + ')'; };
+  const grano = (r, g, b, k) => (x, n) => { const d = x.createImageData(n, n); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = r; d.data[i + 1] = g; d.data[i + 2] = b; d.data[i + 3] = Math.random() * k; } x.putImageData(d, 0, 0); };
+  const st = document.documentElement.style;
+  st.setProperty('--grano', cv(128, grano(51, 13, 64, 72)));
+  st.setProperty('--granoC', cv(128, grano(0, 0, 13, 115)));
+  st.setProperty('--manchas', cv(256, (x, n) => {   // manchas grandes y suaves que se repiten sin costura
+    for (let i = 0; i < 26; i++) { const cx = Math.random() * n, cy = Math.random() * n, r = 20 + Math.random() * 60, a = Math.random() * 0.3;
+      for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { const g = x.createRadialGradient(cx + ox, cy + oy, 0, cx + ox, cy + oy, r); g.addColorStop(0, `rgba(31,5,41,${a})`); g.addColorStop(1, 'rgba(31,5,41,0)'); x.fillStyle = g; x.fillRect(cx + ox - r, cy + oy - r, r * 2, r * 2); } }
+  }));
+  st.setProperty('--quemaImg', cv(256, (x, n) => {   // borde quemado irregular (máscara)
+    const m = 7, pts = []; let j = 0;
+    const lado = (x0, y0, x1, y1) => { for (let t = 0; t < 1; t += 1 / 40) { j = Math.max(-m + 1, Math.min(m - 1, j + (Math.random() - 0.5) * 3)); const nx = y1 - y0 ? 1 : 0, ny = x1 - x0 ? 1 : 0; pts.push([x0 + (x1 - x0) * t + nx * j, y0 + (y1 - y0) * t + ny * j]); } };
+    lado(m, m, n - m, m); lado(n - m, m, n - m, n - m); lado(n - m, n - m, m, n - m); lado(m, n - m, m, m);
+    x.fillStyle = '#000'; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.fill();
+  }));
+})();
+
 // ---------- Subida de nivel ----------
 // Cada bolita recogida: Gula de Cristal da +50% de exp; en los niveles 10, 20, 30… se gana un Don del Sueño (dones.js)
 function addXP(v) {
@@ -13,7 +32,6 @@ let curOpts = [];
 function openLevelUp(again) {
   if (!again) {
     SND.play('levelup', 2.2);   // más fuerte y con destello dorado
-    if (!SIM) { const f = $('lvflash'); f.style.transition = 'none'; f.style.opacity = 1; requestAnimationFrame(() => { f.style.transition = 'opacity .6s'; f.style.opacity = 0; }); }
     burst(P.pos.x, 1.2, P.pos.z, 40, 0xffb300, 6, 6, 0.7); groundRing(P.pos.x, P.pos.z, 0xffb300, 0.9, 0.5, 7, 0.6); groundRing(P.pos.x, P.pos.z, 0xfff0c0, 0.8, 0.3, 5, 0.35);
     // anillo de luz que empuja a los enemigos cercanos (no a élites ni jefes)
     for (const e of enemiesNear(P.pos.x, P.pos.z, 7)) if (!e.big) { const p = e.g.position, dx = p.x - P.pos.x, dz = p.z - P.pos.z, d = Math.hypot(dx, dz) || 1, k = (7 - d) * 0.7; p.x += dx / d * k; p.z += dz / d * k; pushOut(p, e.r * 0.8); }
@@ -84,11 +102,11 @@ let chosing = false;
 function choose(i) {
   const o = curOpts[i]; if (!o || chosing) return;
   if (banning) { if (o.kind === 'heal') return; P.banned.push(o.key); P.fate.ban--; return openLevelUp(true); }
-  // la carta elegida brilla en oro y se hunde en el libro; las demás caen (0,6 s con el juego aún en pausa)
+  // la carta elegida brilla en oro y se hunde en el libro; las demás caen (1,1 s con el juego aún en pausa)
   const cs = $('cards').children;
   if (!SIM && state === 'levelup' && cs[i]) {
     chosing = true; $('levelup').classList.add('eligiendo'); [...cs].forEach((c, j) => c.classList.add(j === i ? 'elegida' : 'fuera'));
-    return setTimeout(() => { chosing = false; $('levelup').classList.remove('eligiendo'); applyChoice(o); }, 600);
+    return setTimeout(() => { chosing = false; $('levelup').classList.remove('eligiendo'); applyChoice(o); }, 1100);
   }
   applyChoice(o);
 }
