@@ -283,11 +283,14 @@ function tryRevive() {
   else if (hasGift('doubleSoul') && !P.soulUsed) { P.soulUsed = true; k = 0.5; nm = 'Alma Doble'; ic = 'soul'; }
   else if (P.rev > 0) { P.rev--; k = 0.3; nm = 'Segundo Sueño'; ic = 'soul'; }   // Árbol de los Sueños
   if (!k) return false;
+  revive(k, nm, ic); return true;
+}
+function revive(k, nm, ic) {
   P.hp = P.maxHp * k; P.inv = 2.5; P.revives++;
   for (const e of enemiesNear(P.pos.x, P.pos.z, 7)) { if (e.big) continue; const p = e.g.position, dx = p.x - P.pos.x, dz = p.z - P.pos.z, l = Math.hypot(dx, dz) || 1; p.x += dx / l * 4; p.z += dz / l * 4; stunE(e, 1.5); }
   groundRing(P.pos.x, P.pos.z, 0xffb300, 0.95, 0.5, 7, 0.7); burst(P.pos.x, 1.2, P.pos.z, 60, 0xff5a00, 6, 6, 0.8); burst(P.pos.x, 1.2, P.pos.z, 30, 0xfff08a, 4, 5, 0.7);
   if (!SIM) { banner(nm + ': ¡renaces!', 2.5, ic); SND.play('evolve'); }
-  renderPowers(); return true;
+  renderPowers();
 }
 function queenBoard(x, z) {
   const st = DB.powers.chess.st, lv = P.powers.chess || 4, size = 10 * areaMul(), life = 6 * durMul();

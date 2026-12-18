@@ -261,7 +261,7 @@ function fmt(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); return S
 const getBest = () => SAVE.best;
 function setBest(v) { SAVE.best = v; writeSave(); }
 // Menú: mejor tiempo y Polvo de Sueño guardado
-const fmtN = n => Math.floor(n).toLocaleString('es-ES');
+const fmtN = n => Math.floor(n).toLocaleString(LANG === 'en' ? 'en-US' : 'es-ES');
 function refreshMenu() { const b = getBest(); $('best').innerHTML = (b ? '<span>' + icon('star') + 'Mejor sueño: ' + fmt(b) + '</span>' : '') + '<span>' + icon('dust') + 'Polvo de Sueño: ' + fmtN(SAVE.dust) + '</span>'; fitMenu(); }
 // Si la página derecha del menú no cabe (récord, aviso del escenario, más opciones…), compacta el sello y las opciones
 function fitMenu() {
@@ -270,6 +270,8 @@ function fitMenu() {
 }
 addEventListener('resize', fitMenu); document.fonts.ready.then(fitMenu);
 refreshMenu();
+// Idioma (lang.js): cambia y recarga la página (solo en el menú de inicio)
+$('langBtn').onclick = () => setLang(LANG === 'en' ? 'es' : 'en');
 // Anillo de runas alrededor de Jugar (trazos de tinta propios, sin caracteres especiales)
 { const R = ['M0-3v6M0-3l3 2', 'M-2-3v6M-2 0h4M2-3v6', 'M-2 3l2-6 2 6', 'M0-3v6M-2-1l2 2 2-2', 'M-2-3h4l-4 6h4', 'M-2 3V-3l4 3-4 3'];
   $('runas1').innerHTML = Array.from({ length: 18 }, (_, i) => `<path transform="rotate(${i * 20}) translate(0 -42.5)" d="${R[i % R.length]}"/>`).join(''); }
@@ -279,9 +281,26 @@ function toMenu() {
   DUEL = null; $('pause').classList.add('hidden'); reset(); for (const id of ['over', 'win', 'hud']) $(id).classList.add('hidden'); SND.music(null); setStage(DB.stages.indexOf(STAGE));   // apaga el aviso de las casillas
   $('start').classList.remove('hidden'); state = 'start'; refreshMenu();
 }
-$('overMenu').onclick = toMenu; $('winMenu').onclick = toMenu;
+// Fase 9: anuncio intermedio solo al volver al menú tras morir o ganar (si falla, se vuelve igual)
+$('overMenu').onclick = $('winMenu').onclick = () => CZ.ad('midgame', toMenu);
 // Polvo de la partida en la pantalla de muerte o victoria (ya está guardado)
-const dustRow = () => `<span class="k">${icon('dust')}Polvo de Sueño</span><b>+${fmtN(P.dustRun)}</b><span class="k">${icon('dust')}Total</span><b>${fmtN(SAVE.dust)}</b>`;
+const dustRow = () => `<span class="dustrow" style="display:contents"><span class="k">${icon('dust')}Polvo de Sueño</span><b>+${fmtN(P.dustRun)}</b><span class="k">${icon('dust')}Total</span><b>${fmtN(SAVE.dust)}</b></span>`;
+// Anuncios con recompensa (solo con el SDK): duplicar el Polvo de la partida (una vez) y revivir con el 50% de vida (una vez)
+function showAdBtns() {
+  const dust = CZ.ads && !DUEL && !P.dustAd && P.dustRun >= 1;
+  for (const b of document.querySelectorAll('.dustAd')) b.classList.toggle('hidden', !dust);
+  $('reviveBtn').classList.toggle('hidden', !CZ.ads || !!DUEL || !!P.adRevived);
+  $('overAds').classList.toggle('hidden', !CZ.ads || !!DUEL || (!!P.adRevived && !dust));
+}
+for (const b of document.querySelectorAll('.dustAd')) b.onclick = () => CZ.ad('rewarded', ok => {
+  if (!ok || P.dustAd) return; P.dustAd = true; const d = Math.floor(P.dustRun); SAVE.dust += d; P.dustRun += d; writeSave();
+  for (const r of document.querySelectorAll('.dustrow')) r.outerHTML = dustRow();
+  refreshMenu(); showAdBtns(); SND.play('chest');
+});
+$('reviveBtn').onclick = () => CZ.ad('rewarded', ok => {
+  if (!ok || P.adRevived || state !== 'over') return; P.adRevived = true;
+  $('over').classList.add('hidden'); state = 'play'; mageReset(); SND.music(boss ? 'boss' : 'calm'); revive(0.5, 'Segunda oportunidad', 'soul');
+});
 
 function gameOver() {
   if (SIM) return simEnd('muerte');
@@ -290,7 +309,7 @@ function gameOver() {
   const row = (ic, k, v) => `<span class="k">${icon(ic)}${k}</span><b>${v}</b>`;
   $('overStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + row('star', 'Mejor sueño', fmt(best)) + dustRow()
     + (time >= best && time > 1 ? '<span class="rec">¡Nuevo récord!</span>' : '') + dmgRowsHtml();
-  refreshMenu();
+  refreshMenu(); showAdBtns();
   $('over').classList.remove('hidden');
 }
 

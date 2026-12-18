@@ -16,7 +16,8 @@
     setHero(CHAR.k);
     btn.disabled = false; btn.textContent = txt;
     if (SIM) simStart();
-  }).catch(err => { console.error(err); btn.textContent = 'Error al cargar'; });
+    CZ.loaded();
+  }).catch(err => { console.error(err); btn.textContent = 'Error al cargar'; CZ.loaded(); });
 }
 
 // ---------- Bucle principal ----------
@@ -206,6 +207,8 @@ function loop(now) {
     if (SIM.cur && !SIM.done) { const t0 = performance.now(); while (performance.now() - t0 < 50 && !SIM.done) simStep(1 / 30); }
     if (!SIM.done) requestAnimationFrame(loop); return;
   }
+  if (CZ.adOn) { last = now; requestAnimationFrame(loop); return; }   // anuncio en pantalla: juego parado y sin dibujar
+  CZ.play(state === 'play' && !document.hidden);   // aviso de partida a CrazyGames (pausa, menús y cartas = parada)
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
   if (state === 'play' || state === 'start' || state === 'select') perfTick(raw);
   if (state === 'play') { update(dt); updateHud(); }

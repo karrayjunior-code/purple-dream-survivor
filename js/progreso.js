@@ -3,16 +3,17 @@
 // Script clásico: comparte el ámbito global con los demás archivos de js/ (orden en index.html).
 
 // ---------- Guardado ----------
-// Todo el progreso va en un solo JSON con versión ('pds_save'). STORE tiene la misma API (getItem/setItem) que
-// window.CrazyGames.SDK.data: para pasarlo a la nube en la Fase 9 basta con cambiar esta línea.
-const STORE = localStorage, SAVE_KEY = 'pds_save', SAVE_V = 1;
+// Todo el progreso va en un solo JSON con versión ('pds_save').
+// Fase 9: en CrazyGames, SDK.data (nube); si no, localStorage. Lo que hubiera en localStorage se migra la primera vez.
+const STORE = CZ.data || localStorage, SAVE_KEY = 'pds_save', SAVE_V = 1;
+const LS = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const SAVE0 = () => ({ v: SAVE_V, dust: 0, best: 0, unlock: 0, stats: {}, quests: {}, chars: { mage: 1 }, tree: {}, winChars: [], mastery: {}, skin: {} });
 let SAVE = SAVE0();
-try { const s = JSON.parse(STORE.getItem(SAVE_KEY)); if (s && s.v) SAVE = Object.assign(SAVE0(), s); else migrateSave(); } catch (e) {}
+try { const s = JSON.parse(STORE.getItem(SAVE_KEY) || LS(SAVE_KEY)); if (s && s.v) SAVE = Object.assign(SAVE0(), s); else migrateSave(); } catch (e) {}
 // v0 (Fases 1-5): claves sueltas pds_quest / pds_best / pds_unlock. Los personajes ya desbloqueados se conservan gratis.
 function migrateSave() {
-  let q = {}; try { q = JSON.parse(STORE.getItem('pds_quest')) || {}; } catch (e) {}
-  const num = k => { try { return +STORE.getItem(k) || 0; } catch (e) { return 0; } };
+  let q = {}; try { q = JSON.parse(LS('pds_quest')) || {}; } catch (e) {}
+  const num = k => +LS(k) || 0;
   SAVE.best = num('pds_best'); SAVE.unlock = num('pds_unlock');
   Object.assign(SAVE.stats, { time: Math.max(q.time || 0, SAVE.best), gnomes: q.gnomes || 0, orbs: q.orbs || 0, b_helioth: q.helioth || 0, evo: q.evo || 0, bossesRun: q.bosses || 0 });
   for (const k in DB.chars) if (DB.chars[k].q && stat(DB.chars[k].q) >= DB.chars[k].n) SAVE.chars[k] = 1;
@@ -37,8 +38,8 @@ const qAdd = (k, v = 1) => { P.q[k] = (P.q[k] || 0) + v; };
 // ---------- Desbloqueos ----------
 // Poderes y reliquias con misión ('un') bloqueados hasta cumplirla. En el simulador todo está abierto salvo con &locked=1.
 const LOCKS = {}; for (const q of DB.quests) if (q.un) LOCKS[q.un] = q;
-// TEMPORAL para probar: todo desbloqueado (escenarios, dificultades, personajes, poderes y reliquias). Poner a false antes de publicar.
-const TEST_ALL = true;
+// Modo prueba: todo desbloqueado (escenarios, dificultades, personajes, poderes y reliquias) y Duelo, solo con ?test en la URL.
+const TEST_ALL = /[?&]test\b/.test(location.search);
 let DUEL = null;   // modo prueba: duelo 1 vs 1 { t: tipo, boss, i } (ui.js); null = partida normal
 const avail = (kind, k) => { const q = LOCKS[kind + ':' + k]; return !q || (SIM ? !SIM.locked : TEST_ALL || !!SAVE.quests[q.id]); };
 const questDone = k => TEST_ALL || !DB.chars[k].q || stat(DB.chars[k].q) >= DB.chars[k].n;   // misión del personaje

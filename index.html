@@ -425,7 +425,7 @@
         <button class="tinta hidden" id="duelBtn"><svg class="i"><use href="#g-espada"/></svg>Duelo (prueba)</button>
       </div>
       <div id="duel" class="hidden"></div>
-      <div class="pie"><div id="best"></div><button class="mini" id="qBtn"></button></div>
+      <div class="pie"><div id="best"></div><button class="mini" id="qBtn"></button><button class="mini" id="langBtn">Idioma: Español</button></div>
     </div></div>
     <div class="pliegue"></div>
     <div class="tabs" id="stageTabs"></div>
@@ -518,6 +518,7 @@
   <h2 id="winTitle">¡Has vencido al sueño!</h2>
   <div class="hint" id="winHint">El Gigante de Piedra ha caído. ¿Te atreves a seguir soñando?</div>
   <div class="stats frame" id="winStats"></div>
+  <button class="btn btn2 dustAd hidden">Duplicar Polvo (anuncio)</button>
   <button class="btn" id="nightBtn">Seguir sin fin</button>
   <button class="linkbtn" id="winAgainBtn">Volver a empezar</button>
   <button class="linkbtn" id="winMenu">Menú</button>
@@ -527,35 +528,22 @@
 <div id="over" class="overlay hidden">
   <h2>Has despertado…</h2>
   <div class="stats frame" id="overStats"></div>
+  <div class="pbtns hidden" id="overAds"><button class="btn" id="reviveBtn">Revivir (anuncio)</button><button class="btn btn2 dustAd">Duplicar Polvo (anuncio)</button></div>
   <div class="pbtns"><button class="btn" id="againBtn">Otra vez</button><button class="btn btn2" id="overMenu">Menú</button></div>
 </div>
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="js/base.js?v=43"></script>
-<script src="js/sonido.js?v=43"></script>
-<script src="js/render.js?v=43"></script>
-<script src="js/personajes.js?v=43"></script>
-<script src="js/jefes.js?v=43"></script>
-<script src="js/mundo.js?v=43"></script>
-<script src="js/particulas.js?v=43"></script>
-<script src="js/efectos.js?v=43"></script>
-<script src="js/enemigos.js?v=43"></script>
-<script src="js/jugador.js?v=43"></script>
-<script src="js/datos.js?v=43"></script>
-<script src="js/juego.js?v=43"></script>
-<script src="js/progreso.js?v=43"></script>
-<script src="js/poderes.js?v=43"></script>
-<script src="js/cofres.js?v=43"></script>
-<script src="js/dones.js?v=43"></script>
-<script src="js/jefes-ataques.js?v=43"></script>
-<script src="js/biblioteca.js?v=43"></script>
-<script src="js/pantano.js?v=43"></script>
-<script src="js/abismo.js?v=43"></script>
-<script src="js/ui.js?v=43"></script>
-<script src="js/seleccion.js?v=43"></script>
-<script src="js/arbol.js?v=43"></script>
-<script src="js/sim.js?v=43"></script>
-<script src="js/main.js?v=43"></script>
+<script src="js/lang.js?v=44"></script>
+<script src="js/crazy.js?v=44"></script>
+<script>
+// El juego se carga cuando el SDK de CrazyGames está listo (o no está): scripts clásicos en orden (async = false).
+// Para un archivo nuevo, añádelo a la lista en su sitio; sube V al cambiar cualquier .js (caché del móvil).
+CZ.ready.then(() => { const V = 44;
+  for (const f of ['base', 'sonido', 'render', 'personajes', 'jefes', 'mundo', 'particulas', 'efectos', 'enemigos', 'jugador', 'datos', 'juego', 'progreso',
+    'poderes', 'cofres', 'dones', 'jefes-ataques', 'biblioteca', 'pantano', 'abismo', 'ui', 'seleccion', 'arbol', 'sim', 'main']) {
+    const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + V; s.async = false; document.body.appendChild(s);
+  } });
+</script>
 </body>
 </html>

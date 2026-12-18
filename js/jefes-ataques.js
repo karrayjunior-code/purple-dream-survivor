@@ -53,7 +53,7 @@ function bossDie(e) {
   if (SIM) SIM.cur.bossKill[e.idx] = time - (e.firstHit !== undefined ? e.firstHit : e.spawnT);   // tiempo de combate: desde el primer golpe
   for (const w of warns) scene.remove(w.mesh); warns.length = 0;
   boss = null; bossIdx++; P.bosses++; qAdd('bosses'); qAdd('b_' + e.type); gainDust(DB.dust.boss); bossLight.intensity = 0; $('bosswrap').style.display = 'none';
-  SND.play('bossDie'); SND.music('calm'); slowMo(1.2); shake(0.4, 0.6);   // cámara lenta al morir (efectos.js)
+  CZ.happy(); SND.play('bossDie'); SND.music('calm'); slowMo(1.2); shake(0.4, 0.6);   // cámara lenta al morir (efectos.js)
   { const un = DB.stages.find(s => s.q === 'b_' + e.type); if (un && !SIM && stat(un.q) === 1) setTimeout(() => banner('¡Desbloqueado: ' + un.name + '!', 3, un.ic), 3200); }   // se abre el escenario siguiente
   if (last && !DUEL) { banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '!', 3, info.ic); winT = 2.5; }
   else banner('¡Has derrotado ' + (info.to || 'al ') + info.name + '! Sigue sobreviviendo…', 3, 'star');
@@ -75,7 +75,7 @@ function showVictory() {
   $('winHint').innerHTML = fin ? 'El Soñador abre por fin los ojos… y todo lo que has recorrido —el prado morado, la biblioteca infinita, el pantano ácido y este abismo— se deshace en estrellas.<br>Ya no eres parte de su sueño: <b>ahora el sueño es tuyo</b>.'
     : lastB.full + ' ha caído. ¿Te atreves a seguir soñando?';
   $('winStats').innerHTML = row('haste', 'Tiempo', fmt(time)) + row('power', 'Nivel', P.lvl) + row('skull', 'Enemigos', P.kills) + row('sun', 'Jefes', P.bosses) + row('chest', 'Cofres', P.chests) + (P.evoAt.length ? row('star', 'Evoluciones', P.evoAt.length) : '') + dustRow() + dmgRowsHtml() + (unl ? `<span class="rec">¡Desbloqueado: ${DB.modes[mi + 1].name}!</span>` : '');
-  refreshMenu();
+  refreshMenu(); showAdBtns(); CZ.happy();
   $('win').classList.remove('hidden');
 }
 $('nightBtn').onclick = () => {
