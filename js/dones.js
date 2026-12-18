@@ -110,7 +110,7 @@ function renderPicks(swapFor) {
 }
 function pickItem(i) {
   const R = revealPick; if (!R || revealStage < 2) return;
-  if (revealSwap) { const drop = P.items[i]; if (!drop) return; const k = revealSwap; revealPick = null; R.take(k, drop); closeReveal(); return; }
+  if (revealSwap) { const drop = P.items[i]; if (!drop || chosing) return; const k = revealSwap; return cardAnim($('revealPicks').children[i], () => { revealPick = null; R.take(k, drop); closeReveal(); }); }
   const k = R.opts[i]; if (!k || chosing) return;
   if (P.items.length >= MAX_ITEMS) return renderPicks(k);
   cardAnim($('revealPicks').children[i], () => { revealPick = null; R.take(k); closeReveal(); });
