@@ -228,19 +228,20 @@ $('creditsBack').onclick = () => $('credits').classList.add('hidden');
 // Jugar: elegir dificultad (Normal se abre al ganar Fácil y Pesadilla al ganar Normal)
 const getUnlock = () => TEST_ALL ? DB.modes.length - 1 : SAVE.unlock;
 function setUnlock(v) { SAVE.unlock = v; writeSave(); }
+// botón Volver de las subpáginas del menú (flecha dibujada, sin caracteres especiales)
+const VOLVER = f => `<button class="mini volver" onclick="${f}"><svg viewBox="0 0 10 10"><path d="M7 1L3 5l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Volver</button>`;
 function showModes() {
-  const box = $('modes'), u = getUnlock(); box.innerHTML = '<div class="mtit">Elige tu pesadilla</div>';
+  const box = $('modes'), u = getUnlock(); box.innerHTML = VOLVER('hideModes()') + '<div class="mtit">Elige tu pesadilla</div>';
   DB.modes.forEach((m, i) => {
     const b = document.createElement('button'); b.className = 'tinta'; b.disabled = i > u; b.style.setProperty('--i', i);
     b.innerHTML = m.name + `<small>${i > u ? 'gana en ' + DB.modes[i - 1].name + ' para abrirlo' : m.dur + ' minutos, ' + m.at.length + ' jefes'}</small>`;
     b.onclick = () => startGame(m); box.appendChild(b);
   });
-  const v = document.createElement('button'); v.className = 'linkbtn'; v.textContent = 'Volver'; v.onclick = hideModes; box.appendChild(v);
   $('start').classList.add('modos'); box.classList.remove('hidden');
 }
 // Menús: el botón tocado destella en oro y su acción llega 0,2 s después, para que se vea el toque
 document.addEventListener('click', e => {
-  const b = e.target.closest(':is(#start,#charsel,#tree,#quests,#credits) :is(.tinta,.jugar,.btn,.linkbtn,.cinta)');
+  const b = e.target.closest(':is(#start,#charsel,#tree,#quests,#credits) :is(.tinta,.jugar,.btn,.linkbtn,.mini,.cinta)');
   if (!b || b.dataset.ya) return;
   e.stopImmediatePropagation(); e.preventDefault();
   if (b.classList.contains('pulsa')) return;   // segundo toque mientras destella: no repite la acción (comprar, empezar…)
@@ -294,7 +295,7 @@ let duelT = 0;
 $('duelBtn').classList.toggle('hidden', !TEST_ALL);
 $('duelBtn').onclick = () => {
   const box = $('duel'); box.classList.remove('hidden'); $('start').classList.add('duelo');
-  box.innerHTML = '<button class="linkbtn" onclick="hideDuel()">Volver</button>';
+  box.innerHTML = VOLVER('hideDuel()');
   DB.stages.forEach((s, si) => {
     const list = [...new Set(s.waves.map(w => w.type))].map(t => ({ t, si, name: DUEL_N[t] || t, ic: DUEL_I[t] || 'skull' }))
       .concat(s.bosses.map((b, i) => ({ t: b.type, si, boss: true, i, name: BOSS_INFO[b.type].name, ic: BOSS_INFO[b.type].ic })));
