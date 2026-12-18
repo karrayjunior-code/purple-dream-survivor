@@ -140,7 +140,8 @@ body:has(:is(#levelup,#gift,#fusemenu,#reveal):not(.hidden)) #mesa{visibility:vi
 .pag.i .hint{font-size:1.25em;color:var(--tn2);text-shadow:none;max-width:16em}
 /* Jugar: sello de tinta con anillo de runas de oro que gira */
 .sello{position:relative;align-self:center;width:9.4em;height:9.4em;flex:none;display:grid;place-items:center;border-radius:50%;margin-top:-.4em;
-  background:radial-gradient(circle,#3a1270 0,#1a0638 62%,#12041f 70%,transparent 71%);animation:late 2.6s ease-in-out infinite}
+  background:radial-gradient(circle,#3a1270 0,#1a0638 62%,#12041f 70%,transparent 71%);animation:selloIn .6s cubic-bezier(.3,1.5,.5,1) both,late 2.6s ease-in-out .6s infinite}
+@keyframes selloIn{from{opacity:0;transform:scale(.6) rotate(-25deg)}}
 @keyframes late{50%{filter:drop-shadow(0 0 .6em rgba(255,179,0,.55))}}
 .runas{position:absolute;inset:-6%;width:112%;height:112%;overflow:visible;pointer-events:none}
 .runas .r0{fill:none;stroke:var(--oro);stroke-width:1.2}
@@ -168,7 +169,15 @@ body:has(:is(#levelup,#gift,#fusemenu,#reveal):not(.hidden)) #mesa{visibility:vi
 .pie .linkbtn{align-self:flex-start;font-size:1.2em;padding:0;color:var(--tn2);text-shadow:none}
 .pie .linkbtn:hover{color:var(--tnT)}
 /* dificultad: en la misma página, en lugar de Jugar */
-#start.modos :is(.sello,.ops,.raya){display:none}
+#start:is(.modos,.duelo) :is(.sello,.ops,.raya,.cinta){display:none}   /* la cinta de Créditos solo en la primera página */
+/* entrada escalonada de las opciones (se repite al volver a la página) */
+.ops .tinta,.escen,.pie{animation:entra .45s ease-out both}
+.escen{animation-delay:.1s}.ops .tinta:nth-child(1){animation-delay:.18s}.ops .tinta:nth-child(2){animation-delay:.26s}.ops .tinta:nth-child(3){animation-delay:.34s}.pie{animation-delay:.4s}
+/* toque en un botón de los menús: destello de oro y la pantalla cambia 0,2 s después (ui.js) */
+html :is(#start,#charsel,#tree,#quests,#credits) .pulsa{animation:pulsa .25s ease-out}
+@keyframes pulsa{45%{transform:scale(.93);filter:brightness(1.4) drop-shadow(0 0 .4em #ffb300);color:#ffd23a}}
+#start.duelo #duel{max-height:none;flex:1}
+#duel{display:flex;flex-wrap:wrap;gap:.2em;align-content:flex-start}#duel .linkbtn{width:100%;text-align:left;color:var(--tn2);text-shadow:none;font-size:1.25em;padding:0}
 #modes{display:flex;flex-direction:column;align-items:flex-start;gap:.5em;margin-top:.6em}
 #modes .mtit{font-family:'Pix';font-size:1.3em;color:var(--tn2)}
 #modes .tinta{flex-direction:column;align-items:flex-start;gap:0;font-size:2em;animation:entra .4s ease-out both;animation-delay:calc(var(--i) * .08s)}

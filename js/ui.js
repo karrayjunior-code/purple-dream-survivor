@@ -238,6 +238,16 @@ function showModes() {
   const v = document.createElement('button'); v.className = 'linkbtn'; v.textContent = 'Volver'; v.onclick = hideModes; box.appendChild(v);
   $('start').classList.add('modos'); box.classList.remove('hidden');
 }
+// Menús: el botón tocado destella en oro y su acción llega 0,2 s después, para que se vea el toque
+document.addEventListener('click', e => {
+  const b = e.target.closest(':is(#start,#charsel,#tree,#quests,#credits) :is(.tinta,.jugar,.btn,.linkbtn,.cinta)');
+  if (!b || b.dataset.ya) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  if (b.classList.contains('pulsa')) return;   // segundo toque mientras destella: no repite la acción (comprar, empezar…)
+  b.classList.add('pulsa');
+  setTimeout(() => { b.dataset.ya = 1; b.click(); delete b.dataset.ya; }, 200);
+  setTimeout(() => b.classList.remove('pulsa'), 260);
+}, true);
 function hideModes() { $('start').classList.remove('modos'); $('modes').classList.add('hidden'); }
 function startGame(m) {
   MODE = m; SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner(STAGE.intro);
@@ -283,16 +293,18 @@ const DUEL_I = { goblin: 'skull', eye: 'eye', gnome: 'gnome', skeleton: 'skull',
 let duelT = 0;
 $('duelBtn').classList.toggle('hidden', !TEST_ALL);
 $('duelBtn').onclick = () => {
-  const box = $('duel'); if (box.classList.toggle('hidden')) return;   // segundo toque: lo cierra
-  box.innerHTML = '';
+  const box = $('duel'); box.classList.remove('hidden'); $('start').classList.add('duelo');
+  box.innerHTML = '<button class="linkbtn" onclick="hideDuel()">Volver</button>';
   DB.stages.forEach((s, si) => {
     const list = [...new Set(s.waves.map(w => w.type))].map(t => ({ t, si, name: DUEL_N[t] || t, ic: DUEL_I[t] || 'skull' }))
       .concat(s.bosses.map((b, i) => ({ t: b.type, si, boss: true, i, name: BOSS_INFO[b.type].name, ic: BOSS_INFO[b.type].ic })));
     for (const d of list) { const b = document.createElement('button'); b.className = 'btn' + (d.boss ? '' : ' btn2'); b.innerHTML = icon(d.ic) + d.name; b.onclick = () => startDuel(d); box.appendChild(b); }
   });
 };
+function hideDuel() { $('start').classList.remove('duelo'); $('duel').classList.add('hidden'); }
+addEventListener('keydown', e => { if (state === 'start' && e.key === 'Escape') { hideModes(); hideDuel(); } });
 function startDuel(d) {
-  setStage(d.si); refreshStageBtn(); DUEL = d; duelT = 1; $('duel').classList.add('hidden');
+  setStage(d.si); refreshStageBtn(); DUEL = d; duelT = 1; hideDuel();
   startGame(DB.modes[1]); banner('Duelo: ' + d.name + ' (pausa → Menú para salir)', 3, d.ic);
 }
 // reaparece 2 s después de morir; los jefes, delante del jugador con su presentación

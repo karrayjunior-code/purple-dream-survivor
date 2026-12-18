@@ -229,6 +229,6 @@ refreshMute();
 addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { SND.setMuted(!SND.muted); refreshMute(); } });
 
 // Sonidos de la interfaz: papel al tocar un botón y página al abrir una pantalla (el cofre ya tiene el suyo)
-document.addEventListener('click', e => { if (!e.target.closest('button')) return; if (state === 'start' || state === 'select') SND.init(); SND.play('ui'); }, true);   // en la pausa el audio sigue suspendido
+document.addEventListener('click', e => { if (!e.target.closest('button') || e.target.closest('[data-ya]')) return; if (state === 'start' || state === 'select') SND.init(); SND.play('ui'); }, true);   // en la pausa el audio sigue suspendido
 const pageMO = new MutationObserver(ms => { for (const m of ms) if (!m.target.classList.contains('hidden') && m.oldValue.includes('hidden') && m.target.id !== 'reveal') SND.play('page', 0.8); });
 document.querySelectorAll('.overlay').forEach(o => pageMO.observe(o, { attributes: true, attributeFilter: ['class'], attributeOldValue: true }));
