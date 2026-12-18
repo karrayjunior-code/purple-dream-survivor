@@ -16,8 +16,8 @@
     const d = x.getImageData(0, 0, n, n); for (let i = 0; i < d.data.length; i += 4) { const k = 1 - Math.random() * 0.22; d.data[i] *= k; d.data[i + 1] *= k; d.data[i + 2] *= k; } x.putImageData(d, 0, 0);
   }));
   put('--quemaImg', cv(256, (x, n) => {   // borde quemado irregular (máscara)
-    const m = 7, pts = []; let j = 0;
-    const lado = (x0, y0, x1, y1) => { for (let t = 0; t < 1; t += 1 / 40) { j = Math.max(-m + 1, Math.min(m - 1, j + (Math.random() - 0.5) * 3)); const nx = y1 - y0 ? 1 : 0, ny = x1 - x0 ? 1 : 0; pts.push([x0 + (x1 - x0) * t + nx * j, y0 + (y1 - y0) * t + ny * j]); } };
+    const m = 3, pts = []; let j = 0;
+    const lado = (x0, y0, x1, y1) => { for (let t = 0; t < 1; t += 1 / 40) { j = Math.max(-m + 1, Math.min(m - 1, j + (Math.random() - 0.5) * 1.6)); const nx = y1 - y0 ? 1 : 0, ny = x1 - x0 ? 1 : 0; pts.push([x0 + (x1 - x0) * t + nx * j, y0 + (y1 - y0) * t + ny * j]); } };
     lado(m, m, n - m, m); lado(n - m, m, n - m, n - m); lado(n - m, n - m, m, n - m); lado(m, n - m, m, m);
     x.fillStyle = '#000'; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.fill();
   }));
@@ -262,7 +262,13 @@ const getBest = () => SAVE.best;
 function setBest(v) { SAVE.best = v; writeSave(); }
 // Menú: mejor tiempo y Polvo de Sueño guardado
 const fmtN = n => Math.floor(n).toLocaleString('es-ES');
-function refreshMenu() { const b = getBest(); $('best').innerHTML = (b ? '<span>' + icon('star') + 'Mejor sueño: ' + fmt(b) + '</span>' : '') + '<span>' + icon('dust') + 'Polvo de Sueño: ' + fmtN(SAVE.dust) + '</span>'; }
+function refreshMenu() { const b = getBest(); $('best').innerHTML = (b ? '<span>' + icon('star') + 'Mejor sueño: ' + fmt(b) + '</span>' : '') + '<span>' + icon('dust') + 'Polvo de Sueño: ' + fmtN(SAVE.dust) + '</span>'; fitMenu(); }
+// Si la página derecha del menú no cabe (récord, aviso del escenario, más opciones…), compacta el sello y las opciones
+function fitMenu() {
+  const c = document.querySelector('.pag.d .c'), st = $('start'); if (!c || st.classList.contains('hidden')) return;
+  st.classList.remove('apretado'); if (c.scrollHeight > c.clientHeight + 1) st.classList.add('apretado');
+}
+addEventListener('resize', fitMenu); document.fonts.ready.then(fitMenu);
 refreshMenu();
 // Anillo de runas alrededor de Jugar (trazos de tinta propios, sin caracteres especiales)
 { const R = ['M0-3v6M0-3l3 2', 'M-2-3v6M-2 0h4M2-3v6', 'M-2 3l2-6 2 6', 'M0-3v6M-2-1l2 2 2-2', 'M-2-3h4l-4 6h4', 'M-2 3V-3l4 3-4 3'];

@@ -557,6 +557,7 @@ function refreshStageBtn() {
   const box = $('stageTabs'); if (!box) return; const cur = DB.stages.indexOf(STAGE);
   box.innerHTML = DB.stages.map((s, j) => `<button class="tab${j === cur ? ' on' : ''}${stageOpen(j) ? '' : ' lock'}" style="--c:${TAB_C[j]}" data-i="${j}" aria-label="${s.name}">${icon(s.ic)}<span class="tabn">${s.name}${stageOpen(j) ? '' : '<small>' + s.need + '</small>'}</span></button>`).join('');
   $('stageName').innerHTML = STAGE.name + (STAGE.mul > 1 ? ` <small>enemigos x${String(STAGE.mul).replace('.', ',')}</small>` : '');
+  if (typeof fitMenu === 'function') fitMenu();   // ui.js carga después
 }
 $('stageTabs').onclick = e => {
   const b = e.target.closest('.tab'); if (!b) return; const i = +b.dataset.i;
