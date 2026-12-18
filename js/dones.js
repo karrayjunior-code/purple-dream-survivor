@@ -110,7 +110,8 @@ function renderPicks(swapFor) {
 }
 function pickItem(i) {
   const R = revealPick; if (!R || revealStage < 2) return;
-  if (revealSwap) { const drop = P.items[i]; if (!drop || chosing) return; const k = revealSwap; return cardAnim($('revealPicks').children[i], () => { revealPick = null; R.take(k, drop); closeReveal(); }); }
+  if (revealSwap) { const drop = P.items[i]; if (!drop || chosing) return; const k = revealSwap; const el = $('revealPicks').children[i]; if (el && !SIM) el.classList.add('quema');   // el objeto que sueltas se quema en rojo
+    return cardAnim(el, () => { revealPick = null; R.take(k, drop); closeReveal(); }); }
   const k = R.opts[i]; if (!k || chosing) return;
   if (P.items.length >= MAX_ITEMS) return renderPicks(k);
   cardAnim($('revealPicks').children[i], () => { revealPick = null; R.take(k); closeReveal(); });
