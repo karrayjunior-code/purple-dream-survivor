@@ -175,12 +175,12 @@ function openFuseMenu() {
   for (const { k, f, done, ok } of list) {
     const b = document.createElement('button'); b.className = 'card frame' + (ok ? '' : ' off'); b.disabled = !ok;
     b.innerHTML = `<div class="tile fuse">${icon(POWERS[f.a].ic)}${icon(POWERS[f.b].ic)}</div><div><div class="nm">${f.name}</div><div class="lv${ok ? ' new' : ''}">${done ? 'Ya fundida' : ok ? 'Lista para fundir' : 'Necesitas: ' + lv(f.a) + ' + ' + lv(f.b)}</div><div class="ds">${f.desc}</div></div>`;
-    if (ok) b.onclick = () => { $('fusemenu').classList.add('hidden'); state = 'play'; fuse(k); };
+    if (ok) b.onclick = () => { if (!chosing) cardAnim(b, () => { $('fusemenu').classList.add('hidden'); state = 'play'; fuse(k); }); };
     box.appendChild(b);
   }
   $('fusemenu').classList.remove('hidden');
 }
-function closeFuseMenu() { $('fusemenu').classList.add('hidden'); nextOverlay(); }
+function closeFuseMenu() { if (chosing) return; $('fusemenu').classList.add('hidden'); nextOverlay(); }
 $('fuseExit').onclick = closeFuseMenu;
 addEventListener('keydown', e => { if (state === 'fusemenu' && e.key === 'Escape') closeFuseMenu(); });
 function fuse(k) {

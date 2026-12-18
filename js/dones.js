@@ -111,9 +111,9 @@ function renderPicks(swapFor) {
 function pickItem(i) {
   const R = revealPick; if (!R || revealStage < 2) return;
   if (revealSwap) { const drop = P.items[i]; if (!drop) return; const k = revealSwap; revealPick = null; R.take(k, drop); closeReveal(); return; }
-  const k = R.opts[i]; if (!k) return;
+  const k = R.opts[i]; if (!k || chosing) return;
   if (P.items.length >= MAX_ITEMS) return renderPicks(k);
-  revealPick = null; R.take(k); closeReveal();
+  cardAnim($('revealPicks').children[i], () => { revealPick = null; R.take(k); closeReveal(); });
 }
 
 // ---------- Cofre maldito: aparece al azar lejos del jugador si te queda hueco de objeto ----------
@@ -163,9 +163,11 @@ function openGift() {
   $('gift').classList.remove('hidden');
 }
 function takeGift(i) {
-  const k = giftOpts[i]; if (!k || state !== 'gift') return;
-  P.gifts[k] = true; giftOpts = []; applyStats();
-  $('gift').classList.add('hidden'); nextOverlay();
+  const k = giftOpts[i]; if (!k || state !== 'gift' || chosing) return;
+  cardAnim($('giftCards').children[i], () => {
+    P.gifts[k] = true; giftOpts = []; applyStats();
+    $('gift').classList.add('hidden'); nextOverlay();
+  });
 }
 // Después de una subida de nivel, cofre o altar: más subidas pendientes, luego Dones, luego a jugar
 function nextOverlay() {

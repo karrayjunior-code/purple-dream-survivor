@@ -101,17 +101,18 @@ function renderFate() {
     box.appendChild(b);
   }
 }
+// Carta elegida (subida de nivel, Dones, objetos y fusiones): brilla en oro y se hunde en el libro; las demás caen (1,1 s con el juego aún en pausa)
 let chosing = false;
+function cardAnim(el, fn) {
+  if (SIM || !el) return fn();
+  const ov = el.closest('.overlay'); chosing = true; ov.classList.add('eligiendo');
+  [...el.parentNode.children].forEach(c => c.classList.add(c === el ? 'elegida' : 'fuera'));
+  setTimeout(() => { chosing = false; ov.classList.remove('eligiendo'); fn(); }, 1100);
+}
 function choose(i) {
   const o = curOpts[i]; if (!o || chosing) return;
   if (banning) { if (o.kind === 'heal') return; P.banned.push(o.key); P.fate.ban--; return openLevelUp(true); }
-  // la carta elegida brilla en oro y se hunde en el libro; las demás caen (1,1 s con el juego aún en pausa)
-  const cs = $('cards').children;
-  if (!SIM && state === 'levelup' && cs[i]) {
-    chosing = true; $('levelup').classList.add('eligiendo'); [...cs].forEach((c, j) => c.classList.add(j === i ? 'elegida' : 'fuera'));
-    return setTimeout(() => { chosing = false; $('levelup').classList.remove('eligiendo'); applyChoice(o); }, 1100);
-  }
-  applyChoice(o);
+  cardAnim(state === 'levelup' && $('cards').children[i], () => applyChoice(o));
 }
 function applyChoice(o) {
   if (o.kind === 'power') P.powers[o.key] = o.lvl;
