@@ -467,6 +467,7 @@
   <div class="pbtns"><button class="btn" id="resumeBtn">Seguir</button><button class="btn btn2" id="grimBtn">Grimorio</button><button class="btn btn2" id="duelMenu">Inicio</button></div>
   <button class="mini" id="qBtn2"></button>
   <button class="mini" id="shakeBtn"></button>
+  <button class="mini" id="langBtn2">Idioma: Español</button>
 </div>
 
 <div id="reveal" class="overlay hidden">
@@ -534,12 +535,12 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="js/lang.js?v=44"></script>
-<script src="js/crazy.js?v=44"></script>
+<script src="js/lang.js?v=45"></script>
+<script src="js/crazy.js?v=45"></script>
 <script>
 // El juego se carga cuando el SDK de CrazyGames está listo (o no está): scripts clásicos en orden (async = false).
 // Para un archivo nuevo, añádelo a la lista en su sitio; sube V al cambiar cualquier .js (caché del móvil).
-CZ.ready.then(() => { const V = 44;
+CZ.ready.then(() => { const V = 45;
   for (const f of ['base', 'sonido', 'render', 'personajes', 'jefes', 'mundo', 'particulas', 'efectos', 'enemigos', 'jugador', 'datos', 'juego', 'progreso',
     'poderes', 'cofres', 'dones', 'jefes-ataques', 'biblioteca', 'pantano', 'abismo', 'ui', 'seleccion', 'arbol', 'sim', 'main']) {
     const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + V; s.async = false; document.body.appendChild(s);

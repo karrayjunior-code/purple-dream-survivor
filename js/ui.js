@@ -270,8 +270,8 @@ function fitMenu() {
 }
 addEventListener('resize', fitMenu); document.fonts.ready.then(fitMenu);
 refreshMenu();
-// Idioma (lang.js): cambia y recarga la página (solo en el menú de inicio)
-$('langBtn').onclick = () => setLang(LANG === 'en' ? 'es' : 'en');
+// Idioma (lang.js): se cambia en el momento, en el menú y en la pausa
+for (const id of ['langBtn', 'langBtn2']) $(id).onclick = e => { e.stopPropagation(); setLang(LANG === 'en' ? 'es' : 'en'); fitMenu(); };
 // Anillo de runas alrededor de Jugar (trazos de tinta propios, sin caracteres especiales)
 { const R = ['M0-3v6M0-3l3 2', 'M-2-3v6M-2 0h4M2-3v6', 'M-2 3l2-6 2 6', 'M0-3v6M-2-1l2 2 2-2', 'M-2-3h4l-4 6h4', 'M-2 3V-3l4 3-4 3'];
   $('runas1').innerHTML = Array.from({ length: 18 }, (_, i) => `<path transform="rotate(${i * 20}) translate(0 -42.5)" d="${R[i % R.length]}"/>`).join(''); }
