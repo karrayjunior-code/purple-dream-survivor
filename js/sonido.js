@@ -3,7 +3,7 @@
 
 // ---------- Sonido: todo sintetizado con Web Audio (no pesa nada) ----------
 const SND = (() => {
-  let ctx = null, master, sfxBus, musBus, calmBus, bossBus, echoIn, noiseBuf, muted = false, voices = {}, schedTimer = null;
+  let ctx = null, master, sfxBus, musBus, calmBus, bossBus, echoIn, noiseBuf, muted = false, cgMute = false, voices = {}, schedTimer = null;
   try { muted = localStorage.getItem('pds_mute') === '1'; } catch (e) {}
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   function init() {
@@ -11,7 +11,7 @@ const SND = (() => {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC();
     const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 6; comp.connect(ctx.destination);
-    master = ctx.createGain(); master.gain.value = muted ? 0 : 1.4; master.connect(comp);
+    master = ctx.createGain(); master.gain.value = muted || cgMute ? 0 : 1.4; master.connect(comp);
     sfxBus = ctx.createGain(); sfxBus.gain.value = 0.55; sfxBus.connect(master);
     musBus = ctx.createGain(); musBus.gain.value = 0.5; musBus.connect(master);
     calmBus = ctx.createGain(); calmBus.gain.value = 0; calmBus.connect(musBus);
@@ -97,7 +97,7 @@ const SND = (() => {
     chest: [1, 0.5], evolve: [1, 0.5], elite: [1, 1], slam: [2, 0.1], eat: [1, 0.2], sprout: [1, 0.5], checkmate: [3, 0.05], nova: [1, 0.5], jump: [1, 0.3], summon: [1, 0.5], beam: [1, 0.3], charge: [2, 0.2], victory: [1, 2] };
   let gemN = 0, gemT = 0; const lastStart = {};
   function play(key, k = 1) {
-    if (!ctx || muted || ctx.state !== 'running') return;
+    if (!ctx || muted || cgMute || ctx.state !== 'running') return;
     const now = ctx.currentTime, [max, gap] = LIMIT[key] || [4, 0], list = (voices[key] = (voices[key] || []).filter(t => t > now));
     if (list.length >= max || now - (lastStart[key] !== undefined ? lastStart[key] : -9) < gap) return;
     const v = k / (1 + list.length * 0.6);   // los repetidos suenan más bajo
@@ -213,10 +213,13 @@ const SND = (() => {
   }
   function setMuted(m) {
     muted = m; try { localStorage.setItem('pds_mute', m ? '1' : '0'); } catch (e) {}
-    if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(m ? 0 : 1.4, ctx.currentTime, 0.05); }
+    gain();
   }
+  function gain() { if (ctx) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(muted || cgMute ? 0 : 1.4, ctx.currentTime, 0.05); } }
+  // CrazyGames (muteAudio): silencia aunque el jugador tenga el sonido activado
+  function setCgMute(m) { cgMute = m; gain(); }
   return {
-    init, play, music, setMuted, get muted() { return muted; },
+    init, play, music, setMuted, setCgMute, get muted() { return muted; },
     pause(on) { if (!ctx) return; on ? ctx.suspend() : ctx.resume(); },
   };
 })();
@@ -225,7 +228,7 @@ function refreshMute() {   // muteBtn2 es la vela del libro del menú: apagada =
   for (const id of ['muteBtn', 'muteBtn2']) { const b = $(id); if (id === 'muteBtn') b.innerHTML = icon(SND.muted ? 'mute' : 'sound'); else b.classList.toggle('apagada', SND.muted); b.setAttribute('aria-label', SND.muted ? 'Activar sonido' : 'Silenciar'); }
 }
 for (const id of ['muteBtn', 'muteBtn2']) $(id).onclick = e => { e.stopPropagation(); SND.setMuted(!SND.muted); refreshMute(); };
-refreshMute();
+refreshMute(); CZ.watchMute();
 addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { SND.setMuted(!SND.muted); refreshMute(); } });
 
 // Sonidos de la interfaz: papel al tocar un botón y página al abrir una pantalla (el cofre ya tiene el suyo)

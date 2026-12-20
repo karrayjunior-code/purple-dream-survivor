@@ -12,7 +12,10 @@ CZ.ready = new Promise(done => {
     sdk.init().then(() => {
       const env = sdk.environment;   // 'crazygames' | 'local' | 'disabled' (otra web)
       if (env !== 'disabled') { CZ.sdk = sdk; CZ.ads = true; czCall('game', 'loadingStart'); }
-      if (env === 'crazygames' && sdk.data) CZ.data = sdk.data;   // guardado en la nube (misma API que localStorage)
+      // guardado en la nube (misma API que localStorage); si el módulo está desactivado lanza dataModuleDisabled: entonces localStorage
+      if (env === 'crazygames' && sdk.data) try { sdk.data.getItem('pds_save'); CZ.data = sdk.data; } catch (e) { console.warn('CrazyGames data', e); }
+      const loc = sdk.user && sdk.user.systemInfo && sdk.user.systemInfo.locale;   // idioma de CrazyGames si el jugador no ha elegido otro
+      if (env === 'crazygames' && loc) { let saved = null; try { saved = localStorage.getItem('pds_lang'); } catch (e) {} const want = /^es\b/i.test(loc) ? 'es' : 'en'; if (!saved && want !== LANG) setLang(want, false); }
     }).catch(e => console.warn('CrazyGames SDK', e)).finally(() => { clearTimeout(t); done(); });
   };
   document.head.appendChild(s);
@@ -20,6 +23,8 @@ CZ.ready = new Promise(done => {
 function czCall(mod, fn, ...a) { try { if (CZ.sdk) return CZ.sdk[mod][fn](...a); } catch (e) { console.warn('CrazyGames', fn, e); } }
 CZ.loaded = () => czCall('game', 'loadingStop');
 CZ.happy = () => czCall('game', 'happytime');
+// Ajuste muteAudio de CrazyGames: manda sobre el botón de sonido (sonido.js llama a CZ.watchMute al cargar)
+CZ.watchMute = () => { if (!CZ.sdk) return; const f = () => SND.setCgMute(!!(CZ.sdk.game.settings && CZ.sdk.game.settings.muteAudio)); f(); czCall('game', 'addSettingsChangeListener', f); };
 // Llamado en cada fotograma desde main.js: avisa solo de los cambios (jugando ↔ pausa, menús, cartas, anuncios)
 CZ.play = on => { if (on === CZ.playing) return; CZ.playing = on; czCall('game', on ? 'gameplayStart' : 'gameplayStop'); };
 // Anuncio 'midgame' o 'rewarded': durante el anuncio, sin sonido y sin dibujar. done(true) si se vio entero.

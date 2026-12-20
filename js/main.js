@@ -208,7 +208,7 @@ function loop(now) {
     if (!SIM.done) requestAnimationFrame(loop); return;
   }
   if (CZ.adOn) { last = now; requestAnimationFrame(loop); return; }   // anuncio en pantalla: juego parado y sin dibujar
-  CZ.play(state === 'play' && !document.hidden);   // aviso de partida a CrazyGames (pausa, menús y cartas = parada)
+  CZ.play(state === 'play');   // aviso de partida a CrazyGames (pausa, menús y cartas = parada; cambiar de pestaña ya pausa)
   const raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
   if (state === 'play' || state === 'start' || state === 'select') perfTick(raw);
   if (state === 'play') { update(dt); updateHud(); }

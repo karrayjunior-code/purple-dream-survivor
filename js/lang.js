@@ -226,8 +226,8 @@ function trNode(n) {
   for (const a of TR_ATTR) trAttr(n, a);
   for (let c = n.firstChild; c; c = c.nextSibling) trNode(c);
 }
-function setLang(l) {
-  LANG = l; document.documentElement.lang = l; try { localStorage.setItem('pds_lang', l); } catch (e) {}
+function setLang(l, save = true) {   // save = elegido por el jugador (se recuerda)
+  LANG = l; document.documentElement.lang = l; if (save) try { localStorage.setItem('pds_lang', l); } catch (e) {}
   if (l === 'en') { trNode(document.body); trObs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TR_ATTR }); }
   else {
     trObs.disconnect(); const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_ALL); let n;
@@ -235,4 +235,4 @@ function setLang(l) {
   }
   if (typeof refreshMenu === 'function') refreshMenu();   // números con el formato del idioma
 }
-setLang(LANG);
+setLang(LANG, false);

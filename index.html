@@ -535,12 +535,12 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="js/lang.js?v=45"></script>
-<script src="js/crazy.js?v=45"></script>
+<script src="js/lang.js?v=46"></script>
+<script src="js/crazy.js?v=46"></script>
 <script>
 // El juego se carga cuando el SDK de CrazyGames está listo (o no está): scripts clásicos en orden (async = false).
 // Para un archivo nuevo, añádelo a la lista en su sitio; sube V al cambiar cualquier .js (caché del móvil).
-CZ.ready.then(() => { const V = 45;
+CZ.ready.then(() => { const V = 46;
   for (const f of ['base', 'sonido', 'render', 'personajes', 'jefes', 'mundo', 'particulas', 'efectos', 'enemigos', 'jugador', 'datos', 'juego', 'progreso',
     'poderes', 'cofres', 'dones', 'jefes-ataques', 'biblioteca', 'pantano', 'abismo', 'ui', 'seleccion', 'arbol', 'sim', 'main']) {
     const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + V; s.async = false; document.body.appendChild(s);
