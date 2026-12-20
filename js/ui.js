@@ -151,12 +151,14 @@ function banner(txt, dur = 2.5, ic) {
 
 // ---------- Controles ----------
 const keys = {};
+// WASD por posición física (en AZERTY son ZQSD); el resto por la letra
+const keyOf = e => /^Key[WASD]$/.test(e.code) ? e.code[3].toLowerCase() : e.key.toLowerCase();
 addEventListener('keydown', e => {
-  keys[e.key.toLowerCase()] = true;
+  keys[keyOf(e)] = true;
   if (state === 'levelup' && ['1', '2', '3', '4'].includes(e.key)) choose(+e.key - 1);
   if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && (state === 'play' || state === 'pause')) togglePause();
 });
-addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+addEventListener('keyup', e => { keys[keyOf(e)] = false; });
 const joy = { id: null, ox: 0, oy: 0, x: 0, y: 0 };
 function hideJoy() { joy.id = null; joy.x = joy.y = 0; $('joy').style.display = 'none'; }
 canvas.addEventListener('pointerdown', e => {
@@ -254,7 +256,7 @@ function startGame(m) {
   MODE = m; SND.init(); SND.music('calm'); reset(); $('start').classList.add('hidden'); $('hud').classList.remove('hidden'); state = 'play'; banner(STAGE.intro);
   hideModes();
 }
-$('againBtn').onclick = () => { SND.init(); SND.music('calm'); reset(); $('over').classList.add('hidden'); state = 'play'; };
+$('againBtn').onclick = () => midgame(() => { SND.init(); SND.music('calm'); reset(); $('over').classList.add('hidden'); state = 'play'; })();
 document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') togglePause(); });
 
 function fmt(t) { const m = Math.floor(t / 60), s = Math.floor(t % 60); return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); }
@@ -282,23 +284,28 @@ function toMenu() {
   $('start').classList.remove('hidden'); state = 'start'; refreshMenu();
 }
 // Fase 9: anuncio intermedio solo al volver al menú tras morir o ganar (si falla, se vuelve igual)
-$('overMenu').onclick = $('winMenu').onclick = () => CZ.ad('midgame', toMenu);
+// (no se juntan en la misma pantalla un anuncio intermedio y Revivir con anuncio: regla de CrazyGames)
+const midgame = f => () => $('over').classList.contains('hidden') || $('reviveBtn').classList.contains('hidden') ? CZ.ad('midgame', f) : f();
+$('overMenu').onclick = $('winMenu').onclick = midgame(toMenu);
 // Polvo de la partida en la pantalla de muerte o victoria (ya está guardado)
 const dustRow = () => `<span class="dustrow" style="display:contents"><span class="k">${icon('dust')}Polvo de Sueño</span><b>+${fmtN(P.dustRun)}</b><span class="k">${icon('dust')}Total</span><b>${fmtN(SAVE.dust)}</b></span>`;
 // Anuncios con recompensa (solo con el SDK): duplicar el Polvo de la partida (una vez) y revivir con el 50% de vida (una vez)
 function showAdBtns() {
   const dust = CZ.ads && !DUEL && !P.dustAd && P.dustRun >= 1;
   for (const b of document.querySelectorAll('.dustAd')) b.classList.toggle('hidden', !dust);
-  $('reviveBtn').classList.toggle('hidden', !CZ.ads || !!DUEL || !!P.adRevived);
-  $('overAds').classList.toggle('hidden', !CZ.ads || !!DUEL || (!!P.adRevived && !dust));
+  const rev = CZ.ads && !DUEL && !P.adRevived && time >= 180;   // Revivir: una vez y solo en partidas de 3 min o más (no en cada muerte)
+  $('reviveBtn').classList.toggle('hidden', !rev);
+  $('overAds').classList.toggle('hidden', !rev && !dust);
 }
 for (const b of document.querySelectorAll('.dustAd')) b.onclick = () => CZ.ad('rewarded', ok => {
-  if (!ok || P.dustAd) return; P.dustAd = true; const d = Math.floor(P.dustRun); SAVE.dust += d; P.dustRun += d; writeSave();
+  if (!ok) return b.classList.add('hidden');   // sin anuncio (o AdBlock): el botón no se queda sin efecto
+  if (P.dustAd) return; P.dustAd = true; const d = Math.floor(P.dustRun); SAVE.dust += d; P.dustRun += d; writeSave();
   for (const r of document.querySelectorAll('.dustrow')) r.outerHTML = dustRow();
   refreshMenu(); showAdBtns(); SND.play('chest');
 });
 $('reviveBtn').onclick = () => CZ.ad('rewarded', ok => {
-  if (!ok || P.adRevived || state !== 'over') return; P.adRevived = true;
+  if (!ok) return $('reviveBtn').classList.add('hidden');
+  if (P.adRevived || state !== 'over') return; P.adRevived = true;
   $('over').classList.add('hidden'); state = 'play'; mageReset(); SND.music(boss ? 'boss' : 'calm'); revive(0.5, 'Segunda oportunidad', 'soul');
 });
 

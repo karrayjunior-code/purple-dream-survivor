@@ -40,7 +40,8 @@ function closeSelect(go) {
   if (go) { CHAR = DB.chars[selK]; try { localStorage.setItem('pds_char', selK); } catch (e) {} showModes(); }
   setHero(CHAR.k);
 }
-$('playBtn').onclick = openSelect;
+// Primera vez (solo el Mago y solo Fácil, nada que comprar): Jugar entra directo a la partida (CrazyGames: máx. 1 clic)
+$('playBtn').onclick = () => !TEST_ALL && !getUnlock() && Object.keys(DB.chars).every(k => k === 'mage' || (!owned(k) && !questDone(k))) ? (CHAR = DB.chars.mage, setHero('mage'), startGame(DB.modes[0])) : openSelect();
 // Comprar con Polvo (misión ya cumplida) o elegir
 $('csGo').onclick = () => {
   const c = DB.chars[selK];

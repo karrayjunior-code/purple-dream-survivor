@@ -20,7 +20,7 @@
     box-shadow:inset 0 0 0 2px var(--ink),inset 0 0 0 4px #5a22b4,inset 0 4px 0 4px rgba(226,196,255,.18),inset 0 -4px 0 4px rgba(0,0,0,.35)}
 
   /* ---------- HUD ---------- */
-  #hud{position:fixed;inset:0;pointer-events:none}
+  #hud{position:fixed;inset:var(--safe-area-inset-top,0px) var(--safe-area-inset-right,0px) var(--safe-area-inset-bottom,0px) var(--safe-area-inset-left,0px);pointer-events:none}
   #xpbar{position:fixed;top:0;left:0;right:0;height:10px;background:var(--ink);border-bottom:2px solid var(--ink);box-shadow:0 2px 0 #5a22b4}
   #xpfill{height:100%;width:0;background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(18,4,31,.55) 9px 10px),linear-gradient(180deg,#9ffbff,var(--cyan) 40%,var(--elec));box-shadow:0 0 10px var(--cyan)}
   .top{position:fixed;top:16px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -65,7 +65,7 @@
   #dmgflash{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 140px rgba(176,0,30,.9);opacity:0;transition:opacity .25s}
 
   /* ---------- Pantallas ---------- */
-  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:14px;box-sizing:border-box;overflow:auto;
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;padding:calc(20px + var(--safe-area-inset-top,0px)) calc(20px + var(--safe-area-inset-right,0px)) calc(20px + var(--safe-area-inset-bottom,0px)) calc(20px + var(--safe-area-inset-left,0px));gap:14px;box-sizing:border-box;overflow:auto;
     background:radial-gradient(ellipse at 50% 45%,rgba(42,10,82,.55),rgba(18,4,31,.92) 75%)}
   h2{font-family:'Pira';font-weight:400;font-size:clamp(34px,7vw,54px);margin:0;line-height:1.05;color:transparent;background:linear-gradient(180deg,#fffbe0,var(--goldl) 40%,var(--gold) 60%,var(--fire));-webkit-background-clip:text;background-clip:text;
     filter:drop-shadow(0 3px 0 #5a1400) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 0 14px rgba(255,90,0,.55))}
@@ -535,12 +535,12 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="js/lang.js?v=46"></script>
-<script src="js/crazy.js?v=46"></script>
+<script src="js/lang.js?v=47"></script>
+<script src="js/crazy.js?v=47"></script>
 <script>
 // El juego se carga cuando el SDK de CrazyGames está listo (o no está): scripts clásicos en orden (async = false).
 // Para un archivo nuevo, añádelo a la lista en su sitio; sube V al cambiar cualquier .js (caché del móvil).
-CZ.ready.then(() => { const V = 46;
+CZ.ready.then(() => { const V = 47;
   for (const f of ['base', 'sonido', 'render', 'personajes', 'jefes', 'mundo', 'particulas', 'efectos', 'enemigos', 'jugador', 'datos', 'juego', 'progreso',
     'poderes', 'cofres', 'dones', 'jefes-ataques', 'biblioteca', 'pantano', 'abismo', 'ui', 'seleccion', 'arbol', 'sim', 'main']) {
     const s = document.createElement('script'); s.src = 'js/' + f + '.js?v=' + V; s.async = false; document.body.appendChild(s);

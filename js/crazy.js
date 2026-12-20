@@ -31,7 +31,8 @@ CZ.play = on => { if (on === CZ.playing) return; CZ.playing = on; czCall('game',
 // Si falla o no hay SDK, done(false) enseguida y el juego sigue.
 CZ.ad = (type, done) => {
   if (!CZ.ads || CZ.adOn) return done(false);
-  let fin = false; const end = ok => { if (fin) return; fin = true; CZ.adOn = false; SND.pause(false); done(ok); };
+  let fin = false; const end = ok => { if (fin) return; fin = true; CZ.adOn = false; document.body.style.pointerEvents = ''; SND.pause(false); done(ok); };
+  document.body.style.pointerEvents = 'none';   // nada se puede tocar hasta adFinished o adError
   try {
     CZ.sdk.ad.requestAd(type, {
       adStarted: () => { CZ.adOn = true; CZ.play(false); SND.pause(true); },

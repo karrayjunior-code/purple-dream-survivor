@@ -3,8 +3,10 @@
 
 // ---------- Sonido: todo sintetizado con Web Audio (no pesa nada) ----------
 const SND = (() => {
-  let ctx = null, master, sfxBus, musBus, calmBus, bossBus, echoIn, noiseBuf, muted = false, cgMute = false, voices = {}, schedTimer = null;
+  let held = false, ctx = null, master, sfxBus, musBus, calmBus, bossBus, echoIn, noiseBuf, muted = false, cgMute = false, voices = {}, schedTimer = null;
   try { muted = localStorage.getItem('pds_mute') === '1'; } catch (e) {}
+  // iOS deja el audio 'interrupted'/'suspended' al volver de otra app: solo se reanuda con un toque
+  document.addEventListener('touchend', () => { if (ctx && !held && ctx.state !== 'running') ctx.resume(); });
   const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
   function init() {
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
@@ -220,7 +222,7 @@ const SND = (() => {
   function setCgMute(m) { cgMute = m; gain(); }
   return {
     init, play, music, setMuted, setCgMute, get muted() { return muted; },
-    pause(on) { if (!ctx) return; on ? ctx.suspend() : ctx.resume(); },
+    pause(on) { held = on; if (!ctx) return; on ? ctx.suspend() : ctx.resume(); },
   };
 })();
 // Botones de silencio (menú y partida), recuerdan la elección
