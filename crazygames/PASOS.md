@@ -3,7 +3,7 @@
 Contenido de esta carpeta:
 - `purple-dream-survivor.zip` — el juego (subir tal cual; `index.html` en la raíz del ZIP). Se regenera con `crazygames/build-zip.sh`.
 - `covers/` — portadas `cover-landscape-1920x1080.png`, `cover-portrait-800x1200.png`, `cover-square-800x800.png`.
-- `video/` — vídeos de 17 s sin sonido: `preview-landscape-1920x1080.mp4` y `preview-portrait-1080x1620.mp4`.
+- Vídeos de 18 s sin sonido (en la rama `crazygames-media`, para que no pesen en `main`): [horizontal](https://github.com/karrayjunior-code/purple-dream-survivor/raw/crazygames-media/preview-landscape-1920x1080.mp4) y [vertical](https://github.com/karrayjunior-code/purple-dream-survivor/raw/crazygames-media/preview-portrait-1080x1620.mp4). Descárgalos de esos enlaces.
 - `FICHA_EN.md` — textos en inglés para copiar. `REQUISITOS.md` — revisión de requisitos.
 
 > No he podido abrir el portal de desarrolladores (solo la documentación), así que los nombres exactos de los botones pueden variar un poco.
@@ -31,7 +31,7 @@ Contenido de esta carpeta:
 - **Short description, Description, Controls:** los de `FICHA_EN.md`.
 - **Category:** Action. **Tags:** las de `FICHA_EN.md` que ofrezca la lista.
 - **Covers:** sube las tres de `covers/` (landscape, portrait, square).
-- **Preview videos:** horizontal `video/preview-landscape-1920x1080.mp4` y vertical `video/preview-portrait-1080x1620.mp4`.
+- **Preview videos:** horizontal `preview-landscape-1920x1080.mp4` y vertical `preview-portrait-1080x1620.mp4` (de la rama `crazygames-media`).
 
 ## 4. Opciones técnicas del formulario (qué marcar)
 - **Platforms / Devices:** ☑ Desktop ☑ Mobile (☑ Tablet si sale aparte).

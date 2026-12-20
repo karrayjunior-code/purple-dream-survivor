@@ -57,4 +57,4 @@
 | Requisito | Estado |
 |---|---|
 | 1920×1080, 800×1200, 800×800, solo el título, sin bordes ni logos | ✅ (`covers/`) |
-| Vídeo 15-20 s, 1080p horizontal y vertical 2:3, sin sonido, empieza con la portada | ✅ (`video/`) |
+| Vídeo 15-20 s, 1080p horizontal y vertical 2:3, sin sonido, empieza con la portada | ✅ (rama `crazygames-media`) |
